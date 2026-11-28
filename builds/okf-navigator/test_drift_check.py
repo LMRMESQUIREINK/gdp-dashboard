@@ -85,6 +85,7 @@ def main() -> None:
         ("trading-jarvis", REPO_BUILDS / "trading-jarvis", REPO_BUILDS / "trading-jarvis" / "okf_knowledge"),
         ("interface-lift-toolkit", REPO_BUILDS / "interface-lift-toolkit", REPO_BUILDS / "interface-lift-toolkit" / "okf_knowledge"),
         ("policy-control-plane", REPO_BUILDS / "policy-control-plane", REPO_BUILDS / "policy-control-plane" / "okf_knowledge"),
+        ("dsh-thread-mandate", REPO_BUILDS / "dsh-thread-mandate", REPO_BUILDS / "dsh-thread-mandate" / "okf_knowledge"),
     ]
     for name, source_dir, bundle_dir in real_targets:
         if not bundle_dir.is_dir():

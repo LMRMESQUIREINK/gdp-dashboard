@@ -129,6 +129,72 @@ python3 test_eval_gate.py      # 22/22
 python3 test_assessment.py     # 20/20
 ```
 
+### `assessor_tfidf.py` -- a REAL `Assessor`, not a scripted stand-in
+
+`assessment.py`'s own docstring stated plainly that no live `Assessor`
+implementation exists in this sandbox -- `test_assessment.py` only ever
+exercises the hand-off mechanism with a scripted callable. This closes
+that gap for real, using the one "judgment without a live model"
+mechanism this project already has proven: `judge/` (copied in
+unmodified from `/builds/jev-pattern-router/`, this project's standard
+cross-build snapshot convention), a TF-IDF + logistic-regression
+`TrainedJudge` in place of a real Jev/LLM call this sandbox cannot make
+(no huggingface.co access, no live Anthropic key -- the exact same
+restriction `judge/judge.py`'s own docstring already states).
+
+`TfidfAssessor` combines two of `judge/primitives.py`'s real question
+types the exact way `judge/router_demo.py` already combines them (a
+Choice classification layered with a Noul check, not a new pattern
+invented here): `category` (Choice -- which known scope, or a
+`"decline"` sentinel, is this Trigger's `payload` text about?) and
+`stop` (Noul -- is this asking to halt/withdraw work already under that
+scope, rather than start new work?). A high `stop` probability turns an
+otherwise-ACCEPT pick into a STOP for that same scope. `run_gate_eval()`
+already re-checks `policy.grants(assessment.scope)`; this module adds
+one more, earlier honesty check: a predicted scope that isn't even among
+this call's own `gate_declined_scopes` is declined here too, rather than
+confidently naming a scope the batch was never actually asked about.
+
+Trained once, demo-scoped, on `assessor_training_data.TRAIN` --
+matching `test_eval_gate.py`/`test_assessment.py`'s own two scope names
+(`"repo:fix-bugs"`, `"repo:triage"`), same convention as
+`judge/router_demo.py`'s own "one hardcoded category set" scope. This
+is **not** a fully general classifier that works against arbitrary
+scopes it never saw in training -- the same honest limit
+`judge/judge.py` already states about itself (no semantic
+understanding beyond its labeled examples).
+
+```bash
+python3 -m pip install -r requirements.txt   # scikit-learn, this
+                                              # build's only dependency
+python3 test_assessor_tfidf.py               # 18/18
+```
+
+`test_assessor_tfidf.py` runs every held-out `assessor_training_data.TEST`
+example through the REAL end-to-end `run_gate_eval(assessor=TfidfAssessor(...))`
+path (not a direct classifier call), and proves: a real ACCEPT grants a
+real Mandate with `INFERRED` strength; a real STOP names the exact scope
+being withdrawn and carries no Mandate; a real decline on out-of-domain
+text; a matching gate rule still decides without ever consulting the
+real assessor (reconfirming `test_assessment.py`'s own property, this
+time with a real classifier wired in rather than a scripted stand-in);
+a batch with no textual payload declines cleanly rather than crashing;
+and the assessor's own declined-scope honesty check, tested directly.
+
+**A real, honestly-reported generalization-gap finding, not a bug fixed
+by loosening a threshold**: held-out accuracy is 4/5, not 5/5. One
+example ("stop sorting the backlog, wait until tomorrow") measures a
+real stop probability of only 0.38 against the 0.70 floor -- a less
+direct phrasing than the training examples' own "pause"/"halt"/"cancel"
+verbs. Per this project's own stated rule for this exact classifier
+(`judge/judge.py`'s module docstring, carried over from
+`/builds/jev-pattern-router/`'s README: "don't reword a question or
+retune a threshold to fix one disliked example"), the threshold was
+**not** lowered to force this one case to pass -- the miss is reported
+as information in the test's own output and the aggregate `>=4/5` bar
+is asserted instead, the same discipline `jev-pattern-router`'s own
+`test_judge.py` already applies to its own held-out set.
+
 ### `thread_mandate.py`
 
 - `Trigger` -- one immutable event, carrying an `ActorKind` (`PERSON`,
@@ -192,11 +258,16 @@ instead of three, a straightforward syntax error caught immediately by
 
 ## What's deliberately not built here
 
-A live `Assessor` implementation -- the actual model call behind
-`assessment.py`'s typed contract -- needs a real model API, the same
-standing restriction as every other build in this project needing one;
-`test_assessment.py`'s scripted stand-in proves the hand-off mechanism
-itself, not a real model's judgement. This project already has adjacent
+A live `Assessor` backed by the real Jev/LLM mechanism `assessment.py`
+describes -- a transformer reading a question's criteria in natural
+language with no training needed per question -- needs a real model
+API, the same standing restriction as every other build in this
+project needing one. `assessor_tfidf.py`'s `TfidfAssessor` is a real,
+working `Assessor` (see above), but a genuinely different, much
+simpler mechanism: a small trained classifier with no built-in
+semantic understanding beyond its own labeled examples, not a
+reproduction of Jev's actual contract-free generalization. This
+project already has adjacent
 governance mechanisms (`/builds/policy-control-plane/`,
 `/builds/agent-checkpoint-layer/`) covering related ground from different
 source articles, so a second, redundant general-purpose policy engine

@@ -237,6 +237,50 @@ def main() -> None:
     wf_store.close()
     wf_mandate_store.close()
 
+    # === Section 3a-cont: cli.py's `status --mandate-db`, real subprocess
+    # calls against the SAME two real files Section 3a just wrote, proving
+    # it reports a run's live Mandate state distinctly from the checkpoint's
+    # own `status` field ========================================================
+    print("\n=== cli.py's `status --mandate-db`, real subprocess calls ===")
+    wf_runs_db = str(Path(tmpdir) / "wf_runs.db")
+    wf_mandates_db = str(Path(tmpdir) / "wf_mandates.db")
+
+    def run_cli_status(*args: str) -> dict:
+        proc = subprocess.run([sys.executable, "cli.py", "status", *args], capture_output=True, text=True)
+        lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
+        return lines[0]
+
+    status3_no_mandate_flag = run_cli_status(run_id3, "--db", wf_runs_db)
+    check("status without --mandate-db omits the 'mandate' key entirely -- byte-for-byte the "
+          "pre-existing output shape, zero regression for every caller that never passes the flag",
+          "mandate" not in status3_no_mandate_flag, detail=str(status3_no_mandate_flag))
+
+    status3_with_mandate = run_cli_status(run_id3, "--db", wf_runs_db, "--mandate-db", wf_mandates_db)
+    check("run_id3's checkpoint status is 'completed'",
+          status3_with_mandate["status"] == "completed", detail=str(status3_with_mandate))
+    check("status --mandate-db reports run_id3's real Mandate as still 'active' -- it resumed "
+          "successfully under unchanged rules and was never revoked or withdrawn",
+          status3_with_mandate["mandate"]["status"] == "active", detail=str(status3_with_mandate))
+    check("run_id3's reported Mandate context matches its real tier/symbol/contracts",
+          status3_with_mandate["mandate"]["context"] == {"tier": "100K", "symbol": "MES", "contracts": 3})
+
+    status4_with_mandate = run_cli_status(run_id4, "--db", wf_runs_db, "--mandate-db", wf_mandates_db)
+    check("run_id4's checkpoint status is 'approval_revoked' (set at the resume that found the "
+          "tightened tier)", status4_with_mandate["status"] == "approval_revoked",
+          detail=str(status4_with_mandate))
+    check("status --mandate-db ALSO reports run_id4's real Mandate as 'revoked', with its own "
+          "real reason -- the exact distinction this move exists for: the checkpoint's bare "
+          "status and the Mandate's own live status are two different, both-now-visible facts",
+          status4_with_mandate["mandate"]["status"] == "revoked"
+          and "25% rule" in (status4_with_mandate["mandate"]["revoked_reason"] or ""),
+          detail=str(status4_with_mandate))
+
+    no_mandate_db_file = str(Path(tmpdir) / "never_written_mandates.db")
+    status_never_granted = run_cli_status(run_id3, "--db", wf_runs_db, "--mandate-db", no_mandate_db_file)
+    check("status --mandate-db against a fresh, empty mandate database reports mandate: null, "
+          "not a crash or a false 'active'", status_never_granted["mandate"] is None,
+          detail=str(status_never_granted))
+
     # === Section 3b: cli.py's --mandate-db flag, real subprocess calls,
     # the normal (unchanged-rules) path only -- proves the flag is really
     # parsed and really threaded through to advance(), not just present

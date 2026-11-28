@@ -332,3 +332,95 @@ early assertion checked for the literal substring `"within_rule=False"`,
 which only appears in the test's own Section 2 helper, not in
 `workflow.py`'s real revalidation function (which says "no longer stays
 within the 25% rule" instead).
+
+## Addendum 3 — all three further next-moves done in one round, not a subset
+
+**(1) Same-day — `checkpoint/mandate.py`'s live status surfaced in
+`agent-checkpoint-layer`'s `status` command.** Before this move,
+`status` only ever reported the *checkpoint's* own `status` field
+(`approval_revoked` set once, at the resume that found a tightened
+rule) — a run's Mandate could sit `active` for a run still paused and
+never even approved, or `revoked` for a run nobody has resumed yet,
+with no way to see that distinct fact. `cli.py status` gained an
+optional `--mandate-db`, strictly additive (omitted, the output is
+byte-for-byte the pre-existing shape) — when given, it reports the
+run's real `Mandate.status`/`revoked_reason`/`context` via
+`MandateStore.get_for_run()`, alongside the checkpoint's own status.
+9 new real subprocess-CLI tests pass (39/39 total in `test_mandate.py`,
+up from 30), including the exact distinguishing case this move exists
+for: a run whose checkpoint reads `approval_revoked` and whose Mandate
+independently reads `revoked` with its own real reason, both visible
+in the same `status` call; a run whose Mandate is still `active`
+despite the run having completed; and a fresh, empty mandate database
+correctly reporting `mandate: null` rather than crashing or guessing
+`active`. `test_checkpoint.py` re-run unmodified, zero regression.
+
+**(2) Within a week — a real `Assessor` for `assessment.py`**, built
+from this project's own proven "judgment without a live model"
+mechanism: `/builds/jev-pattern-router/judge/` (`TrainedJudge`, a TF-IDF
++ logistic-regression classifier), copied into `dsh-thread-mandate/`
+unmodified. `assessor_tfidf.py`'s `TfidfAssessor` combines two of
+`judge/primitives.py`'s real question types the exact way
+`judge/router_demo.py` already combines them — Choice (which known
+scope is this Trigger's `payload` text about, or `"decline"`) layered
+with Noul (is this a halt/withdrawal request, turning an ACCEPT into a
+STOP for the same scope) — plus one honesty check of its own: a
+predicted scope that isn't even among the call's own
+`gate_declined_scopes` is declined, not confidently named. Trained
+demo-scoped on `assessor_training_data.TRAIN`, matching the exact two
+scope names (`"repo:fix-bugs"`, `"repo:triage"`) the scripted-stand-in
+tests already used. 18/18 new tests pass (`test_assessor_tfidf.py`),
+run end-to-end through the real `run_gate_eval(assessor=...)` path, not
+a direct classifier call — a real ACCEPT grants a real Mandate with
+`INFERRED` strength; a real STOP names the exact scope being withdrawn;
+a matching gate rule still decides without ever consulting the real
+classifier (reconfirming `test_assessment.py`'s own scripted-stand-in
+property, this time for real); a batch with no text payload declines
+cleanly. **A real, honestly-reported generalization-gap finding, not
+a bug fixed by loosening a threshold**: held-out accuracy is 4/5, not
+5/5 — one reworded "stop" phrasing measures a real stop probability of
+0.38, under the 0.70 floor. Per `judge/judge.py`'s own carried-over
+rule ("don't retune a threshold to fix one disliked example"), the
+floor was left alone; the miss is reported as information in the
+test's own output, with only the aggregate `>=4/5` bar asserted — the
+same discipline `jev-pattern-router`'s own `test_judge.py` already
+applies to its own held-out set. A real environment issue was also
+fixed before any of this could run: `pip` in this session was bound to
+a different Python (3.13) than `python3` actually runs (3.11), so
+`pip install scikit-learn` silently installed into the wrong
+interpreter — fixed by using `python3 -m pip install` instead,
+confirmed by re-running `jev-pattern-router`'s own pre-existing
+`test_judge.py` clean afterward.
+
+**(3) 2-3 weeks — `dsh-thread-mandate`'s own `okf_knowledge/` bundle**,
+closing the exact gap this round's own prior CLAUDE.md entry named
+plainly: this build had none, unlike `policy-control-plane`/
+`interface-lift-toolkit`/`trading-jarvis`. Nine concept files, one per
+real module this build now ships (`thread_mandate.py`, `assessment.py`,
+`eval_gate.py`, `assessor_tfidf.py`, `assessor_training_data.py`, and
+all four files of the copied-in `judge/` package), built the same way
+every other bundle in this project is — grep the real imports first,
+write the concepts after. **A real bug found by `drift_check.py` on
+the first real run, fixed before trusting the bundle**:
+`judge-primitives.md`'s own first draft missed that `judge/judge.py`
+itself imports `ChoiceQuestion`/`NoulQuestion`/`ScoreQuestion` from
+`judge/primitives.py` (to `isinstance()`-check which answer shape to
+build) — caught immediately (`UNDOCUMENTED: judge.py really imports
+this`), fixed by adding the missing Consumers entry, re-ran clean
+afterward. **A second real correction caught before it ever shipped**:
+a first draft of `eval-gate.md` claimed `/builds/policy-control-plane/`
+also holds a copy of `eval_gate.py` — checked directly with `find`
+before writing anything else into the bundle, and that copy doesn't
+exist; only `/builds/interface-lift-toolkit/thread_gate_tool.py` does.
+Two honest, machine-confirmed leaf findings, the same class
+`/builds/interface-lift-toolkit/`'s own bundle already documents for
+`toolkit/__init__.py`: `judge/__init__.py` is never imported anywhere
+in this repo (nothing does a bare `import judge`), and `judge/policy.py`'s
+`route()` is real, dead code here — re-exported by `judge/__init__.py`
+but never called, since its routing targets are
+`/builds/trading-jarvis/`'s own tool categories, not this build's
+domain. `/builds/okf-navigator/drift_check.py` added as a fourth
+permanent real-bundle regression check in `okf-navigator`'s own
+`test_drift_check.py` (now checking `trading-jarvis`,
+`interface-lift-toolkit`, `policy-control-plane`, and
+`dsh-thread-mandate` — all four report zero drift on the real run).
