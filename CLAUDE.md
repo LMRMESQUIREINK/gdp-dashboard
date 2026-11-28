@@ -6063,6 +6063,86 @@ yourself every time.
   `/builds/trading-jarvis/`'s own tool categories). Added as a fourth
   permanent real-bundle regression check in `okf-navigator`'s own
   `test_drift_check.py` — all four bundles now report zero drift.
+- **Deep analysis + new build from a pasted Medium article: "Claude Code
+  Just Changed Video Editing Forever. Here's How to Set It Up for
+  Free."** (Sabrina Ramonov, Part 1/5) — a free Claude Code video-
+  editing pipeline (script → faceless video → footage edit → post to
+  social) built on an open-source project, ContentSkills, linked
+  directly at `https://github.com/blotato/contentskills`, plus a
+  Blotato posting integration. Full write-up in
+  `/notes/contentskills-pitch-analysis.md`. Cloned the real repo fresh
+  rather than trusting the article's paraphrase: real, substantial,
+  actively maintained (2,524 files, AGPL-3.0-only, `"private": true`,
+  latest commit dated the literal day of this analysis). Nearly every
+  checkable claim held up exactly or understated the real repo, the
+  less common direction: the install command and Claude Code plugin-
+  marketplace manifest both match verbatim; the agent-compatibility
+  list ("ChatGPT Codex, Grok Bot, Hermes, and Cursor") undercounts the
+  real README's broader list (adds OpenClaw, Gemini CLI, GitHub
+  Copilot); "1000+ themes & video effects" checked precisely by summing
+  the real `items` arrays across all 132 of the repo's own
+  `catalog.json` files — **2,036** real catalog-registered content
+  pieces, an understatement once measured; "29 sound effects, all
+  synthesized" is an exact match; the free-local-voice/transcription
+  claim confirmed via real `kokoro_onnx`/`faster_whisper` local ML
+  models in `pipeline/setup.mjs`, no API key; CLAUDE.md/GEMINI.md's
+  one-line `@AGENTS.md` import structure confirmed exactly. One small,
+  real, internal off-by-one found in the repo's own README (a
+  "(13 themes)" comment next to its own 14-row themes table).
+  **The finding that matters**: the article's own headline promise,
+  repeated three times ("Claude Code edits your videos for free... the
+  only cost is your Claude tokens"; "Unlimited & Free (except tokens)"),
+  never discloses that step 7 — posting, via Blotato, a separate paid
+  product the SAME author (Sabrina Ramonov) founded — needs a real,
+  separately-paid subscription. Checked directly: the real
+  `skills/post-scheduler/SKILL.md` states plainly, under "Setting Up
+  Blotato," "Prerequisite: MCP access needs a paid Blotato plan and at
+  least one connected social account." Web-verified Blotato's real
+  pricing: no permanent free tier with API/MCP access, a card-required
+  7-day trial, $29/month minimum for MCP access — and independently
+  confirmed Sabrina Ramonov as Blotato's real founder. **Not an error
+  introduced by the Medium paraphrase**: the repo's own top-level
+  README makes the identical blanket claim ("consuming only tokens...
+  no expensive 'credits'") in the same breath as listing "Post to
+  Instagram and TikTok" as an ordinary usage row, with the real
+  prerequisite stated only one level deeper, in a skill file most
+  readers would never open first. Checked for fairness: the same
+  README **does** disclose a different optional paid dependency
+  honestly (`generate/ Optional paid AI footage through kie.ai`),
+  proving the project knows how to disclose a cost when it chooses to —
+  credited directly rather than folded into the Blotato finding.
+  **Built**: checked `/builds/` first — `content-provenance-check` and
+  `listicle-integrity-checker` are the nearest adjacent tools (textual
+  reuse, self-referential-ranking/metric-drift), but neither checks
+  whether a pitch's own blanket cost claim is contradicted by a
+  feature's real, separately-stated paid prerequisite — a genuinely new
+  gap — `/builds/pitch-cost-disclosure-check/`: `check_disclosure()`
+  takes a pitch text, a setup doc, and a caller-supplied feature keyword
+  (never auto-detected via NLP entity extraction — the same "the caller
+  supplies what it already knows, the module never guesses" discipline
+  `/builds/dsh-thread-mandate/assessment.py`'s `AssessmentRequest.
+  gate_declined_scopes` already applies to a different mechanism),
+  returning one of four verdicts: `NO_PAID_PREREQUISITE_FOUND`,
+  `NOT_MENTIONED_IN_PITCH`, `DISCLOSED`, or `UNDISCLOSED` (with
+  `is_contradiction=True` specifically when the pitch also makes a
+  blanket free-cost claim elsewhere). 21/21 tests pass against **real**
+  committed fixtures (the actual pasted article, and the real repo's own
+  README/SKILL.md, not synthetic stand-ins for the core finding),
+  proving all four real cases (article×Blotato → UNDISCLOSED; README×
+  Blotato → UNDISCLOSED, the sharper repo-level finding; README×kie.ai →
+  DISCLOSED, a genuine correctly-labeled exception; article×kie.ai →
+  NOT_MENTIONED, since the article's own walkthrough never touches AI
+  footage), plus a small synthetic pair proving the mechanism
+  generalizes beyond Blotato's exact wording. **A real bug found and
+  fixed on the first test run, not a fixture-authoring mistake**: the
+  first draft of `_split_units()` split text on every literal `.`,
+  which silently destroyed the one feature keyword this build needed to
+  find — `kie.ai` split into `kie`/`ai` across the cut, so no resulting
+  fragment ever contained the literal string `kie.ai` again, invisibly
+  missing a real, correctly-worded disclosure line on the very first
+  real run. Fixed by only treating a period as a sentence boundary when
+  followed by whitespace or end-of-text, confirmed directly against
+  both the broken and fixed behavior before trusting the suite.
 
 ---
 
