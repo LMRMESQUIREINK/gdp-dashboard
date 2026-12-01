@@ -6180,6 +6180,76 @@ yourself every time.
   fetching the page from a reachable environment and running
   `python3 price_drift_check.py blotato <fetched-file>` — the mechanism
   is built and tested; only the one blocked network hop remains.
+- **Seventh `ruthless-gate` round**: a pasted article, "What One AI
+  System That Runs a Whole Business Actually Does" (branded
+  "ReStructure AI"), plus one embedded architecture-diagram screenshot
+  — triggered by the standard gate phrase, no other instruction
+  attached. Full pointer in the build itself; verdict page at
+  `/builds/restructure-ai-gate/`. Measured first: the pasted text is
+  28 lines/639 words/3603 chars (`wc`), the diagram is a real
+  1352x520px JPEG — parsed by hand via `struct.unpack` on its SOF0
+  header since PIL is broken in this sandbox
+  (`ImportError: cannot import name '_imaging' from 'PIL'`) — folder
+  fingerprint `bb1cab2f747ed3df`. The diagram's labels were below
+  legible size at native resolution; ImageMagick cropped four
+  overlapping 300x225px quadrants and upscaled each 4x to 1200x900px
+  to actually read the box text, recovering a real "00: Knowledge
+  Layer"/"00: The Brain - Orchestration" (Chief of Staff/Priority/
+  Business Analyst sub-agents) layer, an Approval Agent/Watchdog Agent
+  pair, six fully-labeled department boxes (Marketing, Sales, Customer
+  Success, Operations, Finance, Risk & Legal), and an "08: Human
+  Checkpoint" layer (You-Approvals/You-Closing Calls/Your Clients/Your
+  Vendors) — real, specific structure, credited directly. Checked
+  Claude Code's actual architecture against the article's "runs
+  continuously" framing via the `claude-code-guide` agent fetching
+  Anthropic's own live docs (2026-12-01): headless mode (`claude -p`)
+  exits with a status code and caps idle time at 10 minutes by
+  default, not a daemon — two separate named products exist for that
+  (the self-hosted Agent SDK, the hosted Claude Managed Agents beta),
+  and a closer-fitting real mechanism is Cloud scheduled tasks/
+  "routines," credited as a genuine building block the article itself
+  never names. **The round's central finding**: both of the article's
+  headline numbers ("41 agents," "nine departments") match a real,
+  independently-published, differently-branded project found by web
+  search — Alessandro Binda's SARA/S.C.A.L.A. AI OS. The article's own
+  actual hosting pages (javascript.plainenglish.io and its dev.to
+  mirror) were both unreachable from this sandbox
+  (`getaddrinfo ENOTFOUND`, the same blocked-domain class already
+  documented for medium.com/arxiv.org/Hugging Face/agentskills.io), so
+  rather than stop at a web-search snippet, the one reachable primary
+  source this round could find was cloned directly
+  (`github.com/Alessandro114/sara`) and its real README read in full:
+  a materially different system — 20 industry verticals/13 "brains"
+  (restaurant/clinic/salon/real-estate, not business departments), a
+  Groq→Cerebras→SambaNova→Mistral provider chain (not Claude+Jev), and
+  zero mentions anywhere in the file of "Jev," "ReStructure," "Claude
+  Code," or any department name. Reported as an **unresolved
+  coincidence**, explicitly not a plagiarism claim, per this project's
+  own content-provenance discipline (`/builds/content-provenance-
+  check/`) of never asserting reuse without directly comparing both
+  full texts — the actual blog article, where a closer match might
+  live, could not be read. Also found: the prose names only three of
+  the diagram's six departments (a real, stated-direction
+  understatement), no falsifiable outcome metric anywhere in the
+  piece, and the diagram's own visible scroll-cutoff means whether a
+  true nine departments exist below the fold could be neither
+  confirmed nor refuted — kept as a coverage limitation, never scored
+  as a false headline claim, per the skill's own rule. 15 findings (7
+  credit, 8 stop), all three business rules correctly `n/a` (no
+  commercial offer anywhere in the pasted text). **One real bug found
+  and fixed in this build's own test suite, not the source**: the
+  first fingerprint-recompute check failed because Node's
+  `fpRows.join("\n")` omits the trailing newline that the original
+  `echo ... | sort | sha256sum` command produces, silently computing a
+  different hash from the real one — caught immediately by the first
+  real run, fixed by appending the missing `"\n"`, confirmed against
+  bash's own output directly before trusting it. Both new detectors
+  (the fingerprint check, the opinion-only-stop-evidence check) proven
+  to actually fire via a planted counterexample before being restored
+  to a clean run. 119/119 assertions pass, including a real Chromium
+  render at 1280px and 375px, zero console errors, zero overflow, and
+  the embedded diagram confirmed rendering at its exact real
+  1352x520px size rather than a broken-image placeholder.
 
 ---
 
