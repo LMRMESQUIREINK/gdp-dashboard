@@ -6251,12 +6251,25 @@ yourself every time.
   the embedded diagram confirmed rendering at its exact real
   1352x520px size rather than a broken-image placeholder.
 - **Two of `restructure-ai-gate`'s three suggested next-moves done
-  same-day, one genuinely still blocked.** Full addendum in
+  same-day, one genuinely still blocked after actively trying to
+  unblock it.** Full addendum in
   `/builds/restructure-ai-gate/README.md`. (1) **Same-day move —
-  genuinely can't be done yet**: `deepest-est-03`'s gap needs the real
-  ReStructure AI/SARA blog article text to actually arrive pasted into
-  this project; no such text exists, stated plainly rather than guessed
-  at. (2) **The "periodically re-check the blocked domains" move, done
+  actively tried to unblock `deepest-est-03`, confirmed it can't be
+  from this sandbox**: `web.archive.org`/`cache.google.com` tried as
+  mirror routes for the blocked article, both also return `403
+  connect_rejected` — no sandbox-side workaround exists. A second,
+  more targeted web search did surface one genuinely new detail as a
+  richer snippet (still not the full article text): the article's own
+  text states "41 agent tools across 9 business functions and **20
+  industry verticals**" plus a real `€2,000/month, 14-day free trial`
+  price — the "20 industry verticals" figure is the article's own
+  stated number, a closer match to SARA's real structure than the
+  original gate round's snippet-only read showed, and it separates "9
+  business functions" from "9 departments" as a looser paraphrase
+  rather than a second structural claim. The only remaining path:
+  paste the real article text directly, the same resolution every
+  other blocked-domain gap in this project has used. (2) **The
+  "periodically re-check the blocked domains" move, done
   now rather than deferred**: re-ran `curl` against
   `javascript.plainenglish.io`/`dev.to` directly — both still
   unreachable, but with a different failure shape this time (a real
