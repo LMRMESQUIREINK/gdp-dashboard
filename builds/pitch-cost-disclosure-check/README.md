@@ -98,9 +98,36 @@ python3 cli.py fixtures/contentskills-README.md fixtures/contentskills-README.md
 
 No automatic "find every product name in this pitch and check all of
 them" mode — the caller names the feature explicitly, by design (see
-above). No crawling of the live `blotato.com/pricing` page at check
-time (pricing was web-verified once, by hand, for this round's own
-analysis; a tool that re-fetches live pricing on every run would need
-real, ongoing network access this sandbox's egress policy doesn't
-guarantee, and would turn a text-comparison tool into a pricing-scraper,
-a different and much larger scope).
+above).
+
+## Price drift check (`price_drift_check.py`)
+
+A scoped follow-up, not a scheduled crawler: `extract_prices()`/
+`check_price_drift()` compare a previously-recorded price claim
+(`BLOTATO_CLAIM` — "$29/month", recorded during the original analysis)
+against freshly-fetched pricing-page text, reporting `CONFIRMED`,
+`DRIFTED` (a different price now appears), or `NOT_FOUND` (no $/month
+statement on the page at all — the structure changed, or it wasn't the
+pricing page). It deliberately reports **every** price found rather
+than guessing which plan is "the floor" — that judgment needs reading
+plan-name context around each number, which stays a human/future-round
+decision, not something this module fabricates from text alone.
+
+`fetch_page_text()` tries a real HTTP GET and raises a typed
+`FetchUnavailable` on any failure — checked directly, not assumed: as
+of this module's own writing, this sandbox's egress proxy refuses
+`blotato.com` outright (a 403 at the CONNECT-tunnel level via `curl`,
+and a separate DNS-level `ENOTFOUND` failure via the WebFetch path,
+both confirmed live in this same round) — the same restriction class as
+EODHD/FMP/Hugging Face/arXiv/agentskills.io documented throughout this
+project, now extended to Blotato. `python3 price_drift_check.py
+--try-fetch` demonstrates this real, currently-failing path rather than
+mocking around it. 19/19 tests pass, including that real blocked-fetch
+attempt running live against the real host and a bogus unreachable host
+as a second confirmation, plus CONFIRMED/DRIFTED/NOT_FOUND all proven
+against real fixture text (including a real multi-plan page, proving
+the "report every price, pick none" design choice rather than assuming
+it). To actually re-check the live Blotato price: fetch
+`https://www.blotato.com/pricing` from an environment where it's
+reachable, save the text to a file, then run
+`python3 price_drift_check.py blotato <that-file>`.

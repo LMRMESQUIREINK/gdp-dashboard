@@ -158,3 +158,58 @@ line (`Optional paid AI footage through kie.ai`) was invisibly missed.
 Fixed by only treating a period as a sentence boundary when it's
 followed by whitespace or the end of the text, confirmed directly
 against both the broken and fixed behavior before trusting the suite.
+
+## Addendum: all three suggested next-moves, one deferred honestly
+
+Per this project's own "when all three next-moves are picked, do all
+three in one round" convention. Two were done for real; the third
+genuinely couldn't be, and is stated plainly rather than faked.
+
+1. **Same-day — wired into the skill layer.** New
+   `.claude/skills/pitch-cost-disclosure-check/SKILL.md`, matching the
+   existing `humanizer` skill's shape (a thin pointer to the real
+   `/builds/` module plus usage guidance, not a reimplementation). Wired
+   as a one-line reference into `sales-page-engine`'s self-check step 6
+   and `launch-pad`'s Rules section — run only when drafted copy names a
+   specific third-party integration the offer depends on, same "a style
+   rule is only real once it's an actual check" discipline the don't-say-
+   list grep already applies. Verified with this project's own
+   `skill-md-validator`: the new skill passes clean (one `description-
+   over-recommended` warning, same class already carried by four other
+   real skills here, not an error). Six hardcoded skill-count assertions
+   across `test_skill_md_validator.py` needed updating (17→18 skills,
+   and the "skills over the 500-char recommendation" set growing from
+   five to six) — found and fixed by actually re-running that suite, not
+   assumed clean. 37/37 tests pass there afterward.
+2. **Within a week — genuinely nothing to extend yet.** Parts 2–5 of
+   Sabrina Ramonov's series haven't been pasted into this project. No
+   article text exists to check the Blotato non-disclosure against, so
+   nothing was built or guessed at for this move — it stays queued for
+   whenever (if ever) those parts arrive, same as every other "named but
+   not yet supplied" gap this project states rather than fabricates
+   content for.
+3. **2-3 weeks — the live-pricing-drift check, built and proven against
+   the real, currently-blocked path rather than skipped.** Checked
+   directly before writing anything: `curl` to `blotato.com`/
+   `www.blotato.com` both fail with a 403 at this sandbox's own egress-
+   proxy CONNECT-tunnel level, and a separate WebFetch-agent attempt
+   fails with a DNS-level `ENOTFOUND` — the same restriction class as
+   EODHD/FMP/Hugging Face/arXiv/agentskills.io documented throughout
+   this project, now extended to Blotato, confirmed live in this round
+   rather than assumed from the original analysis's own note. Built
+   `price_drift_check.py` anyway, scoped as a real, runnable comparison
+   tool rather than a scheduled crawler: `extract_prices()`/
+   `check_price_drift()` compare the recorded `$29/month` claim against
+   freshly-fetched page text (`CONFIRMED`/`DRIFTED`/`NOT_FOUND`,
+   deliberately reporting every price found rather than guessing which
+   plan is "the floor"), and `fetch_page_text()` raises a typed
+   `FetchUnavailable` on any failure instead of a raw exception or a
+   silent guess. 19/19 tests pass, including the real blocked-fetch
+   attempt run live against the actual host (not mocked) and a second
+   confirmation against a bogus unreachable host, proving the clean-
+   failure path generally rather than as a one-off. Re-checking the
+   real live price now just needs fetching
+   `https://www.blotato.com/pricing` from a reachable environment and
+   running `python3 price_drift_check.py blotato <fetched-file>` — the
+   mechanism is built and tested; only the one blocked network hop
+   stands between it and a real answer.

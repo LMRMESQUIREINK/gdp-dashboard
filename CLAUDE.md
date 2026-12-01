@@ -6143,6 +6143,43 @@ yourself every time.
   real run. Fixed by only treating a period as a sentence boundary when
   followed by whitespace or end-of-text, confirmed directly against
   both the broken and fixed behavior before trusting the suite.
+- **All three suggested next-moves on `pitch-cost-disclosure-check`
+  attempted in one round — two done, one honestly deferred.** Addendum
+  in `/notes/contentskills-pitch-analysis.md`. (1) **Same-day — wired
+  into the skill layer**: new `.claude/skills/pitch-cost-disclosure-
+  check/SKILL.md` (matching `humanizer`'s thin-pointer shape), with a
+  one-line reference added to `sales-page-engine`'s self-check step 6
+  and `launch-pad`'s Rules section — run only when drafted copy names a
+  specific third-party integration the offer depends on. Verified with
+  `skill-md-validator`: passes clean with one `description-over-
+  recommended` warning (the same class five other real skills here
+  already carry). Six hardcoded skill-count assertions in
+  `test_skill_md_validator.py` needed real updates (17→18 skills, five→
+  six over-500-char skills), found and fixed by actually re-running
+  that suite rather than assumed clean — 37/37 pass afterward. (2)
+  **Within a week — genuinely nothing to extend**: Parts 2–5 of Sabrina
+  Ramonov's series haven't been pasted, so nothing was built or guessed
+  at for this move; stated plainly rather than fabricated, left queued
+  for if/when those parts arrive. (3) **2-3 weeks — the live-pricing-
+  drift check, built and proven against the real blocked path rather
+  than skipped**: checked directly this round (not assumed from the
+  original analysis) that `blotato.com`/`www.blotato.com` both fail
+  with a real 403 at this sandbox's own egress-proxy CONNECT-tunnel
+  level, confirmed a second way via a DNS-level `ENOTFOUND` from a
+  WebFetch-agent attempt — the same restriction class as EODHD/FMP/
+  Hugging Face/arXiv/agentskills.io, now extended to Blotato. Built
+  `price_drift_check.py` anyway: `extract_prices()`/`check_price_drift()`
+  compare the recorded `$29/month` claim against freshly-fetched page
+  text (`CONFIRMED`/`DRIFTED`/`NOT_FOUND`, deliberately reporting every
+  price found rather than guessing which plan is "the floor"), and
+  `fetch_page_text()` raises a typed `FetchUnavailable` on any failure
+  instead of a raw exception or silent guess. 19/19 tests pass,
+  including the real blocked-fetch attempt run live against the actual
+  host (not mocked) plus a second confirmation against a bogus
+  unreachable host. Re-checking the live price for real now just needs
+  fetching the page from a reachable environment and running
+  `python3 price_drift_check.py blotato <fetched-file>` — the mechanism
+  is built and tested; only the one blocked network hop remains.
 
 ---
 

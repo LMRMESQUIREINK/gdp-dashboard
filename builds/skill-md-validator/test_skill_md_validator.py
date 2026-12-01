@@ -235,9 +235,10 @@ class TestAgainstThisRepositorysRealSkills(unittest.TestCase):
     (three real external skills vendored in -- `impeccable`,
     `emil-design-eng`, `design-taste-frontend`; see ATTRIBUTION.md in
     each), then to 16 (`reference-builder`, vendored from the Motion
-    Sites Method guide), then to the real, current 17
-    (`agent-brief-grader`) -- found as a side effect of touching this
-    test each of those rounds, not chased down separately."""
+    Sites Method guide), then to 17 (`agent-brief-grader`), then to the
+    real, current 18 (`pitch-cost-disclosure-check`) -- found as a side
+    effect of touching this test each of those rounds, not chased down
+    separately."""
 
     def test_real_skills_directory_exists(self):
         skills_dir = REPO_ROOT / ".claude" / "skills"
@@ -257,7 +258,7 @@ class TestAgainstThisRepositorysRealSkills(unittest.TestCase):
         fail is not a bug to force-fix" case in this project."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         reports = validate_skills_root(skills_dir, repo_root=REPO_ROOT)
-        self.assertEqual(len(reports), 17, "expected exactly the seventeen real skills this project has shipped")
+        self.assertEqual(len(reports), 18, "expected exactly the eighteen real skills this project has shipped")
         failing = {r.skill_dir.name: codes(r) for r in reports if not r.ok}
         self.assertEqual(set(failing), {"design-taste-frontend", "emil-design-eng"})
         # and only for the expected, documented reason -- nothing else
@@ -271,28 +272,31 @@ class TestAgainstThisRepositorysRealSkills(unittest.TestCase):
                 self.assertTrue(r.ok, f"{r.skill_dir.name} should pass cleanly: {codes(r)}")
 
     def test_five_real_skills_now_warn_over_the_real_500char_recommendation(self):
-        """A real finding from an earlier round, extended by this one:
+        """A real finding from an earlier round, extended twice since:
         reading coreyhaines31/marketingskills' own dated measurement
         (/notes/marketingskills-analysis.md) and checking it against
         this project's own skills found four whose descriptions
         genuinely exceed the 500-char recommendation --
         launch-kit-writer (721 chars), sales-page-engine (613),
         voice-extractor (576), launch-pad (519). Vendoring
-        design-taste-frontend this round adds a fifth, its real,
-        unedited description running 922 chars. (A first draft of this
-        test only named three, having miscounted launch-pad's 519 as
-        under the line when it isn't -- corrected to match a recount,
-        not forced to match the original miscount.) Still a warning,
-        not an error, for the four skills this project itself wrote --
-        design-taste-frontend separately fails for its own, unrelated,
-        documented reason (broken-reference), checked in the test above
-        rather than conflated with this one."""
+        design-taste-frontend added a fifth, its real, unedited
+        description running 922 chars. Shipping
+        pitch-cost-disclosure-check this round adds a sixth (532
+        chars). (A first draft of this test only named three, having
+        miscounted launch-pad's 519 as under the line when it isn't --
+        corrected to match a recount, not forced to match the original
+        miscount.) Still a warning, not an error, for the five skills
+        this project itself wrote -- design-taste-frontend separately
+        fails for its own, unrelated, documented reason
+        (broken-reference), checked in the test above rather than
+        conflated with this one."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         reports = validate_skills_root(skills_dir, repo_root=REPO_ROOT)
         over_recommended = {r.skill_dir.name for r in reports if "description-over-recommended" in codes(r)}
         self.assertEqual(
             over_recommended,
-            {"launch-kit-writer", "sales-page-engine", "voice-extractor", "launch-pad", "design-taste-frontend"},
+            {"launch-kit-writer", "sales-page-engine", "voice-extractor", "launch-pad",
+             "design-taste-frontend", "pitch-cost-disclosure-check"},
         )
         still_passing = over_recommended - {"design-taste-frontend"}
         for r in reports:
@@ -324,12 +328,12 @@ class TestPackDescriptionBudget(unittest.TestCase):
 
     def test_real_run_against_this_repos_own_skills_is_nowhere_near_the_budget(self):
         """A real, honest 'no problem found' result, not a manufactured
-        one: this project's own 17 skills (13 written here, plus 4
-        vendored) total around 7.9k characters, far under even the warn
+        one: this project's own 18 skills (14 written here, plus 4
+        vendored) total around 8.4k characters, far under even the warn
         threshold."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         descriptions = _collect_descriptions(skills_dir)
-        self.assertEqual(len(descriptions), 17)
+        self.assertEqual(len(descriptions), 18)
         total = sum(len(d) for d in descriptions.values())
         self.assertLess(total, 19_000)
         self.assertEqual(check_pack_description_budget(descriptions), [])
@@ -373,11 +377,11 @@ class TestDescriptionOverlap(unittest.TestCase):
         self.assertEqual(len(findings), 1)
 
     def test_real_run_against_this_repos_own_skills_finds_no_overlap(self):
-        """This project's 17 skills cover genuinely distinct domains
+        """This project's 18 skills cover genuinely distinct domains
         (copy, SEO-adjacent pSEO, voice, launch, review process, agent-
-        brief grading, plus four vendored design/animation/taste/
-        reference skills) -- confirmed by actually running the check,
-        not assumed."""
+        brief grading, third-party cost disclosure, plus four vendored
+        design/animation/taste/reference skills) -- confirmed by
+        actually running the check, not assumed."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         descriptions = _collect_descriptions(skills_dir)
         findings = check_description_overlap(descriptions, threshold=0.4)
@@ -388,7 +392,7 @@ class TestValidatePack(unittest.TestCase):
     def test_returns_per_skill_reports_and_pack_findings_separately(self):
         skills_dir = REPO_ROOT / ".claude" / "skills"
         reports, pack_findings = validate_pack(skills_dir, repo_root=REPO_ROOT)
-        self.assertEqual(len(reports), 17)
+        self.assertEqual(len(reports), 18)
         self.assertEqual(pack_findings, [])  # real repo is well under budget, no overlap
 
     def test_cli_prints_a_pack_level_section_when_findings_exist(self):

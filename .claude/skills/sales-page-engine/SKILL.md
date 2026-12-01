@@ -115,4 +115,9 @@ done rule applies in full, no exception:
 4. Fix anything off, re-screenshot. Minimum two passes.
 5. Grep the rendered page's text content for every word/phrase in
    `design-rules.md`'s don't-say list — zero matches required.
-6. Only then hand it off, and say plainly what was checked.
+6. If the copy names a specific third-party integration/tool the offer
+   depends on, run `.claude/skills/pitch-cost-disclosure-check` against
+   it before shipping any "free"/"included" claim — don't let a real
+   paid prerequisite go undisclosed the way
+   `/notes/contentskills-pitch-analysis.md` found in the wild.
+7. Only then hand it off, and say plainly what was checked.
