@@ -187,3 +187,39 @@ the specific reason recorded against each rule.
 - Anthropic's live documentation (`code.claude.com`,
   `platform.claude.com`), fetched via the `claude-code-guide` agent,
   2026-12-01.
+
+## Addendum: the three suggested next-moves, two done, one still blocked
+
+1. **Same-day — genuinely still can't be done.** `deepest-est-03`'s gap
+   (the real companion article is only reachable via a WebSearch
+   result-snippet, never a full read) needs the actual ReStructure AI
+   or SARA blog article text to arrive pasted into this project — no
+   such text exists yet. Stated plainly rather than guessed at or
+   faked; nothing built or extended this round for this move.
+2. **2-3 weeks (done same-day instead) — re-checked the blocked
+   domains directly.** `curl` against both `javascript.plainenglish.io`
+   and `dev.to` was re-run (2026-12-01): both still fail, this time
+   with a distinct error shape from the original round's
+   `getaddrinfo ENOTFOUND` — a `403 connect_rejected` at this sandbox's
+   own egress-proxy CONNECT-tunnel level. Same effective restriction
+   (unreachable), different failure signature, worth recording exactly
+   since this project tracks the precise shape of each blocked-domain
+   failure elsewhere too (Blotato's 403-vs-DNS-ENOTFOUND distinction in
+   `/notes/contentskills-pitch-analysis.md`'s own addendum). Nothing
+   changed; re-check again whenever the sandbox's egress policy might
+   plausibly have shifted.
+3. **Within a week (done same-day instead) — built the generalized
+   checker.** `/builds/partial-capture-count-check/`: the
+   `deepest-est-01` pattern (a headline count claim read against a
+   capture with known-partial evidence can be neither confirmed nor
+   refuted) generalized into a real, reusable decision table —
+   `check_count_claim()`/`check_item_list_claim()` — distinguishing
+   `CONFIRMED`/`OVERSHOOT`/`CONSISTENT_BUT_UNCONFIRMED`/`CONTRADICTED`/
+   `NOT_ASSESSABLE` from a claimed count, a confirmed count, and
+   explicit, caller-supplied evidence of whether the capture was
+   partial. 22/22 tests pass, including the real ReStructure AI numbers
+   (9 claimed, 6 confirmed by name, the screenshot's own real scroll
+   cutoff) reproduced as a permanent regression fixture, reaching the
+   exact same `CONSISTENT_BUT_UNCONFIRMED` verdict this round's own
+   ledger already recorded. No bug found in this build's own first
+   draft. See that build's own README for the full writeup.

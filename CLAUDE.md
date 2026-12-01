@@ -6250,6 +6250,48 @@ yourself every time.
   render at 1280px and 375px, zero console errors, zero overflow, and
   the embedded diagram confirmed rendering at its exact real
   1352x520px size rather than a broken-image placeholder.
+- **Two of `restructure-ai-gate`'s three suggested next-moves done
+  same-day, one genuinely still blocked.** Full addendum in
+  `/builds/restructure-ai-gate/README.md`. (1) **Same-day move —
+  genuinely can't be done yet**: `deepest-est-03`'s gap needs the real
+  ReStructure AI/SARA blog article text to actually arrive pasted into
+  this project; no such text exists, stated plainly rather than guessed
+  at. (2) **The "periodically re-check the blocked domains" move, done
+  now rather than deferred**: re-ran `curl` against
+  `javascript.plainenglish.io`/`dev.to` directly — both still
+  unreachable, but with a different failure shape this time (a real
+  `403 connect_rejected` at the egress-proxy CONNECT-tunnel level,
+  versus the original round's `getaddrinfo ENOTFOUND`) — the same
+  effective restriction, recorded precisely rather than just re-stated
+  as "still blocked," matching this project's existing discipline of
+  tracking a blocked domain's exact failure signature (Blotato's own
+  403-vs-DNS distinction). (3) **The within-a-week move, also done
+  same-day**: `/builds/partial-capture-count-check/` — generalizes
+  finding `deepest-est-01` (a headline count claim read against a
+  screenshot/capture with known-partial evidence can be neither
+  confirmed nor refuted) into a real, reusable decision table —
+  `check_count_claim()`/`check_item_list_claim()`, five verdicts
+  (`CONFIRMED`/`OVERSHOOT`/`CONSISTENT_BUT_UNCONFIRMED`/`CONTRADICTED`/
+  `NOT_ASSESSABLE`) from a claimed count, a confirmed count, and
+  explicit caller-supplied evidence of whether the capture was partial
+  — never inferred automatically, matching this project's existing
+  "the caller supplies what it already knows, the module never
+  guesses" discipline (`assessment.AssessmentRequest.
+  gate_declined_scopes`, `pitch_cost_disclosure_check`'s caller-
+  supplied feature keyword). Related to, but distinct from, the
+  earlier `prop-firm-dashboard` full-page-screenshot stitching bug (a
+  rendering artifact corrupting what a screenshot shows, not a
+  question of how much of the subject a capture reached). 22/22 tests
+  pass, including the real ReStructure AI numbers (9 claimed, 6
+  confirmed department boxes by name, the screenshot's own real scroll
+  cutoff as the partial-capture reason) reproduced as a permanent
+  regression fixture, reaching the exact `CONSISTENT_BUT_UNCONFIRMED`
+  verdict the original gate round's own ledger already recorded, plus
+  a control case proving the identical numbers reach `CONTRADICTED`
+  under a hypothetical affirmed-complete capture — the core "two zeros
+  on the same page can mean opposite things" property this module
+  exists to generalize. No bug found in this build's own first draft,
+  stated plainly rather than manufactured.
 
 ---
 
