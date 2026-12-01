@@ -6305,6 +6305,74 @@ yourself every time.
   on the same page can mean opposite things" property this module
   exists to generalize. No bug found in this build's own first draft,
   stated plainly rather than manufactured.
+- **A re-paste correctly declined, then a genuinely new source arrived.**
+  The user first re-pasted the ReStructure AI article verbatim —
+  confirmed byte-identical (same sha256) to the already-gated source in
+  `/builds/restructure-ai-gate/source/article.txt`, so nothing was
+  redone. The user then pasted the bare `Alessandro114/sara.git` repo
+  URL again — already fully read in that same gate round — so this
+  project re-cloned it fresh (commit `a4462c19c`, unchanged in
+  substance: same 20-vertical table, same Groq→Cerebras→SambaNova→
+  Mistral chain, zero genuine "Jev"/"ReStructure"/"Claude Code"/
+  department-name mentions) and reported back that nothing new existed
+  to analyze, rather than redoing complete work — same discipline as
+  every other repeat-upload round in this project.
+- **Deep analysis + new build from a genuinely new source: a Medium
+  article, "14 Industries, 1 Platform: Why We Built an AI Operating
+  System Instead of Another CRM"** (Alessandro Binda) — a different,
+  companion piece to the still-blocked "41 AI Agents" article, pasted
+  directly after the repeat check above. Full write-up in
+  `/notes/scala-sara-pitch-analysis.md`. Describes the real commercial
+  S.C.A.L.A./SARA platform behind the already-cloned open-source SARA
+  repo. **The central finding**: the pitch's privacy/cost claim ("runs
+  on a self-hosted LLaMA model — no per-token API costs, no data
+  leaving our servers") is directly contradicted by the same author's
+  own real repo, which documents the actual primary LLM chain as
+  Groq→Cerebras→SambaNova→Mistral (third-party cloud APIs) — Ollama
+  appears in that repo only as an optional *local embedding* provider,
+  never the chat engine, and the repo's own "Self-hosted vs Cloud"
+  table states the AI chat engine is identically `Yes` for both tiers.
+  **A second finding**: of the pitch's 14 named "pre-configured...
+  work out of the box" verticals, 3 (ShopOS, WellnessOS, ServiceOS) are
+  marked `Definition only` (schema only, no dedicated brain) in the
+  repo's own real 20-row vertical table. **A third finding**: the same
+  author states a different headline vertical/module count across (at
+  least) four of his own self-published surfaces with none
+  cross-referencing another — GitHub README (20), this article (14), a
+  Product Hunt listing ("roughly 20," via web search), a Malt freelance
+  profile ("11," via web search, and describing S.C.A.L.A. as a "solo
+  build" against this article's consistent "we" framing). `get-scala.com`
+  confirmed blocked (403 `connect_rejected`) from this sandbox, same
+  restriction class as Blotato/`javascript.plainenglish.io`/dev.to — the
+  "6 million businesses" SCALA Score claim and the stated pricing are
+  `source-is-silent`, not disputed. **Built**: checked `/builds/` first
+  — `pitch_cost_disclosure_check` only covers cost disclosure, a
+  narrower axis, and `listicle_integrity_checker`'s cross-snapshot
+  metric-drift check is keyed to dated listicle snapshots about *other*
+  projects, not one entity's own several self-published surfaces about
+  itself — `/builds/self-pitch-fact-check/`: `check_architecture_claim()`
+  (a pitch's infra/privacy claim checked against a named authoritative
+  source's documented mechanism), `check_completeness_claims()` (a
+  uniformly-presented claimed-item list checked against an authoritative
+  per-item status table), and `check_cross_surface_counts()` (headline
+  counts across several self-published surfaces, flagged only as
+  unreconciled when none cross-references another). 15/15 tests pass,
+  including all three real findings above reproduced as permanent
+  regression fixtures. **One real bug found and fixed in this build's
+  own test suite, not the module**: a first-draft assertion checked for
+  the literal absence of the word "unreconciled" in a cross-referenced
+  case's explanation, which failed immediately because the module's own
+  correct sentence for that case ends "...rather than leave it
+  unreconciled" — a negated use of the word, the same false-positive
+  class already documented elsewhere in this project (Recovery Desk's
+  "diagnose"/"treat," the solo-bot-business-gate's "guaranteed pass").
+  Fixed by asserting the actual distinguishing phrase instead of a bare
+  substring check. Deliberately not built: a live re-fetch of the
+  Product Hunt/Malt pages (stated as an honest limit rather than
+  silently treated as fully verified), and a generalized NLP
+  claim-extractor inferring which items a pitch implicitly presents as
+  complete (this module takes the claimed list as explicit caller
+  input, by design).
 
 ---
 
