@@ -6373,6 +6373,63 @@ yourself every time.
   claim-extractor inferring which items a pitch implicitly presents as
   complete (this module takes the claimed list as explicit caller
   input, by design).
+- **Deep analysis + new build from a bare repo link:
+  `BerkeleyLearnVerify/VerifAI`** — a real, peer-reviewed UC Berkeley
+  research toolkit (CAV 2019) for formal design and analysis of AI/ML
+  systems, the first purely academic (non-marketing) source this
+  project has analyzed in some time. Full write-up in
+  `/notes/verifai-analysis.md`. Confirmed via web search: the cited
+  CAV 2019 paper is real, its seven-author byline matches both the
+  README and `pyproject.toml` exactly, BSD-3-Clause license, version
+  `3.0.0b1`, 61 real source files across 15 real active-sampler
+  strategies plus CARLA/Webots/X-Plane/OpenAI Gym simulator adapters.
+  Checked and ruled out rather than assumed clean: `error_table.py`'s
+  `kmodes` import is genuinely declared in `pyproject.toml`, no missing
+  dependency. Read the real falsification loop (`falsifier.py`'s
+  `run_falsifier`: sample → simulate → evaluate robustness `rho` →
+  counterexample iff `rho <= fal_thres`, tracked in error/safe tables,
+  plus a real Clopper-Pearson confidence interval via
+  `statsmodels.stats.proportion.proportion_confint(method='beta')`) and
+  the Cross-Entropy Method active sampler
+  (`samplers/cross_entropy.py`: discretize into buckets, reinforce
+  `row *= alpha; row[bucket] += 1-alpha` only on a counterexample,
+  `rho < thres` — a different, exclusive comparison from the
+  falsifier's own inclusive `rho <= fal_thres`, read from two separate
+  files rather than assumed to be one rule). **Built**: checked
+  `/builds/` first (nothing covers active/importance sampling toward a
+  failure region, or a Clopper-Pearson falsification-rate interval) —
+  `/builds/active-falsification-harness/`: `cem_sampler.py` (the real
+  CEM update rule, faithfully reimplemented, not ported) and
+  `falsification_harness.py` (the real classification rule, the real
+  confidence interval reimplemented via `scipy.stats.beta.ppf`, and a
+  reimplementation of `error_table.k_closest_samples`'s tightest-
+  cluster-of-counterexamples heuristic, scoped to numerical-only data
+  since this build skips sklearn/kmodes). The confidence interval was
+  cross-checked directly against the real `statsmodels` function
+  (installed temporarily for the check) across four cases, matching to
+  10+ decimal places. **The central proof this round set out to get**:
+  against an identical narrow (1%-of-the-space) failure region and an
+  identical 300-iteration budget with the same seed, uniform random
+  sampling finds 4 counterexamples (1.3%, matching the ~3 expected by
+  area) while CEM-guided sampling finds 204 (68%) — a real, computed,
+  locked-in demonstration that the active-sampling idea the whole
+  toolkit is built around actually works, not merely plausible from
+  reading the update formula. 25/25 tests pass, including the real
+  repo's own convergence bar (`test_crossEntropy.py`'s `>0.9` after 100
+  feedback iterations, reproduced here at `>0.999` with a fixed seed).
+  No bug found in this build's own first draft, stated plainly rather
+  than manufactured — one deliberate, stated improvement over the
+  original was made instead: a divide-by-zero guard for a degenerate
+  all-identical-value dimension in the clustering function, a real
+  latent gap confirmed by direct code reading in the original source,
+  fixed only in this independent reimplementation, not claimed as a
+  patch to the real repo. Deliberately not built: the real server/
+  Scenic/Ray parallel-execution layer (needs live CARLA/Webots/
+  X-Plane simulators this sandbox has none of), the other 7 real
+  sampler strategies (Bayesian optimization, simulated annealing,
+  multi-armed bandit, Halton, grid, rejection, `dist_BO`), the
+  multi-objective priority-graph variant, and categorical/mixed-type
+  error-table clustering.
 
 ---
 
