@@ -6591,6 +6591,57 @@ yourself every time.
   prose to auto-derive what to check (every check here takes its claim
   as explicit caller input, same discipline as every other caller-
   supplied-claim build in this project).
+- **Deep analysis + extended build from a bare repo link:
+  `deepseek-ai/DeepSeek-R1`** — the real, official DeepSeek-AI repo,
+  confirmed genuinely new (distinct from `FareedKhan-dev/
+  train-deepseek-r1`, the reproduction already fully analyzed in an
+  earlier round and re-declined as a repeat just one round before this
+  one). Full write-up in `/notes/deepseek-r1-official-paper-analysis.md`.
+  Cloned fresh and ran `pdftotext -layout` on the real tech report PDF
+  directly, rather than trusted on anyone's paraphrase, including this
+  project's own prior rounds — which had only ever checked the
+  reproduction against a third-party reproduction (`huggingface/
+  open-r1`), never against DeepSeek's own primary paper. **The central
+  finding**: the real paper's Reward Modeling section (2.2.2) states
+  plainly that DeepSeek-R1-Zero's reward system "mainly consists of two
+  types of rewards: Accuracy rewards... Format rewards...," and section
+  2.3.2 adds exactly one more for R1's own RL stage, language
+  consistency — three reward types total, confirmed by grepping the
+  full extracted text directly for `cosine`/`repetition`/
+  `reasoning_steps` as reward mechanisms (zero hits for any of the
+  three anywhere in the paper). The already-analyzed reproduction
+  implements five named reward functions, three of which
+  (`reasoning_steps`, `cosine_scaled`, `repetition_penalty`) are not
+  documented anywhere in DeepSeek's own official methodology — and, in
+  the opposite direction, the reproduction's five never include the
+  paper's own real third reward, language consistency, despite the
+  reproduction's own text discussing the exact problem (language
+  mixing) that reward exists to fix. Other claims checked directly
+  against the primary source rather than repeated: GRPO's real
+  advantage formula, the real `<think>/<answer>` training template, the
+  real `|special_token|<reasoning_process>|special_token|<summary>`
+  cold-start data format (distinct from R1-Zero's tags), the headline
+  benchmark numbers, and the paper's own "Unsuccessful Attempts"
+  section (PRM, MCTS) — a real, credited instance of DeepSeek
+  disclosing what didn't work and why. **Extended**: checked `/builds/`
+  first — `content-provenance-check` detects undisclosed textual reuse,
+  a different mechanism from checking whether a reproduction's claimed
+  methodology is actually documented in its own primary source;
+  `self-pitch-fact-check`'s `check_completeness_claims()` (an item
+  claimed as complete, checked against an authoritative per-item status
+  table) is exactly the right shape, already built from an unrelated
+  commercial-pitch round. Added two new fixtures (the real five claimed
+  reward functions, the real three documented ones) and a new test
+  class proving the finding as a permanent regression test — 3 of 5
+  correctly report `NOT_IN_AUTHORITATIVE_SOURCE`, the other 2 correctly
+  report `MATCHES_CLAIM`, plus the reverse-direction check that
+  `language_consistency` is real and documented but never claimed.
+  17/17 tests pass (up from 15). No bug found in this round's
+  extension, stated plainly rather than manufactured. Deliberately not
+  built: a standalone GRPO/reward-function reimplementation from this
+  primary source (the mechanics are already covered by this project's
+  existing reproduction-analysis work) and re-deriving the benchmark
+  numbers independently, since nothing here disputes them.
 
 ---
 

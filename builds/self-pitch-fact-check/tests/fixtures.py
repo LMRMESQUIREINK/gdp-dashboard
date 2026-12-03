@@ -62,6 +62,44 @@ AUTHORITATIVE_README_EXCERPT = """
   `mxbai-embed-large` |
 """
 
+# --------------------------------------------------------------------
+# DeepSeek-R1 round: a reproduction's claimed reward functions vs. the
+# real, primary DeepSeek-AI paper (deepseek-ai/DeepSeek-R1,
+# DeepSeek_R1.pdf, cloned and pdftotext'd directly this round). The
+# repeated Fareed Khan reproduction article ("Building DeepSeek R1 from
+# Scratch Using Python", already analyzed in an earlier round -- see
+# /notes/deepseek-r1-from-scratch-analysis.md) implements five named
+# reward functions: accuracy, format, reasoning_steps, cosine_scaled,
+# repetition_penalty. The real paper's own Reward Modeling section
+# (2.2.2) states plainly: "we adopt a rule-based reward system that
+# mainly consists of two types of rewards: Accuracy rewards... Format
+# rewards..." -- and section 2.3.2 adds exactly one more for R1's
+# reasoning-oriented RL stage: "we introduce a language consistency
+# reward during RL training... we combine the accuracy of reasoning
+# tasks and the reward for language consistency by directly summing
+# them." Grepped the full pdftotext output directly for "cosine",
+# "repetition" (as a reward, not a decoding artifact), and
+# "reasoning_steps"/"reasoning step" (as a reward, not an MCTS search
+# term) -- zero hits for any of the three as a named reward mechanism
+# anywhere in the paper's 884+ lines.
+DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS = [
+    "accuracy",
+    "format",
+    "reasoning_steps",
+    "cosine_scaled",
+    "repetition_penalty",
+]
+
+# Binary: "Yes" = the real paper documents this as an actual reward
+# mechanism somewhere in its pipeline; anything not a key here was
+# checked directly (via grep on the real pdftotext output) and found
+# nowhere as a named reward.
+DEEPSEEK_R1_PAPER_REWARD_STATUS = {
+    "accuracy": "Yes",            # section 2.2.2 (R1-Zero) + 2.3.2 (R1)
+    "format": "Yes",              # section 2.2.2 (R1-Zero only)
+    "language_consistency": "Yes",  # section 2.3.2 (R1's RL stage only)
+}
+
 # The real, full 20-row vertical table confirmed via `sed` against the
 # live clone this round (see conversation for the exact command/output).
 AUTHORITATIVE_VERTICAL_STATUS = {

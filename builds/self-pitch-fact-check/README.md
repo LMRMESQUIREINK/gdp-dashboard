@@ -44,6 +44,29 @@ already-cloned open-source repo it shares branding and domain with
    before (the NocoBase listicle series' own un-reconciled star-count
    snapshots).
 
+4. **Extended this round** (same `check_completeness_claims`, a
+   different domain entirely) — checking a technical reproduction's
+   claimed methodology against the primary source it reproduces,
+   rather than a commercial pitch's claimed modules. The real,
+   official `deepseek-ai/DeepSeek-R1` tech report (cloned fresh and
+   `pdftotext`'d directly this round) states its Reward Modeling
+   section (2.2.2) uses exactly two rule-based rewards for R1-Zero
+   ("Accuracy rewards... Format rewards...") and adds exactly one
+   more, language-consistency, for R1's own reasoning-oriented RL
+   stage (2.3.2) — three total, never five. An already-analyzed
+   reproduction (Fareed Khan's "Building DeepSeek R1 from Scratch,"
+   `/notes/deepseek-r1-from-scratch-analysis.md`) implements five named
+   reward functions (`accuracy`, `format`, `reasoning_steps`,
+   `cosine_scaled`, `repetition_penalty`). Grepped the paper's full
+   extracted text directly for `cosine`, `repetition`, and
+   `reasoning_steps`/`reasoning step` as reward mechanisms — zero hits
+   for any of the three anywhere in the real paper. A second, smaller
+   finding in the opposite direction: the paper's own real third
+   reward, language consistency, is never one of the reproduction's
+   five claimed functions at all — the reproduction doesn't just add
+   extra rewards beyond the paper, it also omits a real one the paper
+   documents.
+
 Each check compares a pitch's claim against a **named, authoritative
 source's own documented facts** — never against web opinion, inference,
 or a guess at what "should" be true. The caller supplies the
@@ -78,8 +101,9 @@ the module never guesses" discipline this project applies elsewhere
 
 ## Tests
 
-15/15 pass, including the real reproduction of all three findings
-(`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
+17/17 pass (up from 15), including the real reproduction of all four
+findings (`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
+`TestCompletenessClaimsDeepSeekR1RewardFunctions`,
 `TestCrossSurfaceCountsRealCase`) plus discrimination tests proving
 each check stays quiet on clean input: a claim never made isn't
 flagged, a claim corroborated by the authoritative source reads

@@ -16,6 +16,8 @@ from pitch_fact_check import (
 from fixtures import (
     AUTHORITATIVE_README_EXCERPT,
     AUTHORITATIVE_VERTICAL_STATUS,
+    DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS,
+    DEEPSEEK_R1_PAPER_REWARD_STATUS,
     PITCH_14_VERTICALS,
     PITCH_TEXT,
 )
@@ -137,6 +139,51 @@ class TestCompletenessClaimsDiscrimination(unittest.TestCase):
             ["A"], {"A": "Shipped"}, complete_tier_values=("Shipped", "Yes")
         )
         self.assertEqual(results[0].verdict, CompletenessVerdict.MATCHES_CLAIM)
+
+
+class TestCompletenessClaimsDeepSeekR1RewardFunctions(unittest.TestCase):
+    """A second real-world application of check_completeness_claims(),
+    on a different axis entirely: not a pitch's claimed modules, but a
+    reproduction's claimed reward-function set checked against the real
+    primary DeepSeek-AI paper's own documented reward mechanisms.
+    Confirms 3 of 5 claimed reward functions (reasoning_steps,
+    cosine_scaled, repetition_penalty) are not documented anywhere in
+    the real paper, while the other 2 (accuracy, format) are."""
+
+    def test_three_of_five_claimed_rewards_are_not_in_the_real_paper(self):
+        results = check_completeness_claims(
+            DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS,
+            DEEPSEEK_R1_PAPER_REWARD_STATUS,
+        )
+        by_item = {r.item: r for r in results}
+
+        undocumented = {"reasoning_steps", "cosine_scaled", "repetition_penalty"}
+        for item in undocumented:
+            self.assertEqual(
+                by_item[item].verdict,
+                CompletenessVerdict.NOT_IN_AUTHORITATIVE_SOURCE,
+                f"{item} should be flagged as not in the real paper",
+            )
+
+        documented = {"accuracy", "format"}
+        for item in documented:
+            self.assertEqual(
+                by_item[item].verdict, CompletenessVerdict.MATCHES_CLAIM,
+                f"{item} should match the real paper",
+            )
+
+    def test_the_real_papers_third_reward_type_is_not_claimed_by_the_reproduction(self):
+        # A finding in the other direction: the real paper's own third
+        # reward mechanism, language_consistency (R1's RL stage only),
+        # is never one of the reproduction's five claimed functions at
+        # all -- the reproduction doesn't just add extra rewards beyond
+        # the paper, it also omits a real one the paper does document.
+        self.assertNotIn(
+            "language_consistency", DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS
+        )
+        self.assertEqual(
+            DEEPSEEK_R1_PAPER_REWARD_STATUS["language_consistency"], "Yes"
+        )
 
 
 class TestCrossSurfaceCountsRealCase(unittest.TestCase):
