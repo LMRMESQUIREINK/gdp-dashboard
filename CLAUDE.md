@@ -6533,6 +6533,64 @@ yourself every time.
   entity linking/relationship clustering and Neo4j persistence, both
   named by the article's own "What Could We Do Next?" section as unbuilt
   future work, not a gap this round's analysis found independently.
+- **Deep analysis + new build from a pasted Medium article: "Testing 18
+  RAG Techniques to Find the Best"** (Fareed Khan) — a fourteenth Fareed
+  Khan source. Full write-up in
+  `/notes/rag-techniques-article-analysis.md`. The linked repo,
+  `FareedKhan-dev/all-rag-techniques`, is a real 404 today — confirmed
+  via a direct fetch, not assumed from a failed clone — but its real
+  commit history survives in two forks that carry the genuine
+  `FareedKhan-dev <whereismymind557@gmail.com>` authorship on their
+  commits; cloned the more complete one (21 notebooks, a real MIT
+  license naming him) to check the article against. **Three real,
+  mechanically-reproducible findings**: (1) the article's own
+  "simplified" Knowledge Graph code condenses the real
+  `build_knowledge_graph()` function into two one-liners that are both
+  genuine `SyntaxError`s — confirmed directly with `ast.parse()`, not
+  eyeballed (a positional walrus-operator expression after a keyword
+  arg; a missing `*` between two `np.linalg.norm()` calls) — while the
+  real, committed notebook's own code has neither problem. (2) the
+  article's own central "test query... used throughout the document"
+  doesn't exist in the real `data/val.json` it's sourced from (10 real
+  entries, none matching by exact text or close by word overlap); the
+  real committed evaluation output for the real entry 0 query scores
+  0.8, not the 0.3 the article reports for Simple RAG against its own
+  differently-claimed query. (3) the article's claimed embedding model,
+  `TaylorAI/gte-tiny`, appears zero times anywhere in the real repo —
+  grepped every notebook directly — while `BAAI/bge-en-icl` (which the
+  article frames as specific to one later section) is the real default
+  used 27 times across all 20 non-RL notebooks. A fourth, smaller
+  finding: the CRAG section's own code calls the Contextual
+  Compression section's function (`rag_with_compression`) by mistake —
+  the real `20_crag.ipynb` has its own real `crag_process()`. Checked
+  and confirmed accurate: the claimed response LLM
+  (`meta-llama/Llama-3.2-3B-Instruct`, 77 real occurrences) and the
+  claimed Multi-Modal captioning model (`llava-hf/llava-1.5-7b-hf`,
+  real and correctly scoped to just that one notebook). Also noted: the
+  real repo documents 21 techniques total, and the article's own "18
+  techniques" count, while accurate to its own Table of Contents, never
+  mentions two of them (`chunk_size_selector`, `proposition_chunking`)
+  plus a later-added `rag_with_rl` — an understatement, not an
+  inflation. **Built**: `/builds/rag-article-claims-checker/` — checked
+  `/builds/` first, nothing here checks an article's specific claims
+  (a code snippet, a named test artifact, a named model) against the
+  real source it describes — a standalone, dependency-free toolkit:
+  `check_snippet_syntax()` (real `ast.parse`-based validation),
+  `check_claimed_query_in_dataset()` (exact + word-overlap fuzzy match
+  against a real dataset), `check_claimed_model_usage()` (occurrence
+  counting against real codebase files, naming the real dominant
+  alternative when the claim is unsupported). 13/13 tests pass,
+  including a direct discrimination pair for each check (the article's
+  own claim fails, the real repo's own equivalent passes) built from
+  the real fixtures above, not synthetic data alone. No bug found in
+  this build's own first draft, stated plainly rather than
+  manufactured. Deliberately not built: re-running the real notebooks
+  against a live LLM to verify the article's reported scores (needs a
+  live endpoint, the same standing restriction as every model-dependent
+  build here); a general claim-extraction layer reading an article's
+  prose to auto-derive what to check (every check here takes its claim
+  as explicit caller input, same discipline as every other caller-
+  supplied-claim build in this project).
 
 ---
 
