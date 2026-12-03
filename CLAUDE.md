@@ -6483,6 +6483,56 @@ yourself every time.
   tasks), the describe-and-rebuild test, and the agent-writing loop
   itself (both need a live LLM agent, the same standing restriction as
   every model-dependent build here).
+- **Deep analysis + new build from a pasted Medium article: "Converting
+  Unstructured Data into a Knowledge Graph Using an End-to-End Pipeline"**
+  (Fareed Khan, Apr 2025) — a thirteenth Fareed Khan source, confirmed
+  genuinely new before touching anything. Full write-up in
+  `/notes/kg-pipeline-analysis.md`. Cloned the real linked repo,
+  `FareedKhan-dev/KG-Pipeline` (3 commits total, no `LICENSE` file at
+  all — a real, checked difference from several other Fareed Khan repos
+  this project has analyzed, which carry a real MIT license naming him).
+  **The real finding**: the article's own "Summary of Extraction" prose
+  twice frames a code block as "based on the full notebook run" / "after
+  processing all chunks (in a full run)," while that exact same block's
+  numbers (45 total triples, 3 duplicates removed, 42 final) are
+  explicitly commented `# <--- Example total` / `# <--- Example: some
+  duplicates found` / `# <--- Example final count`. Checked directly
+  against the real, committed `code.ipynb` rather than taken on the
+  prose's word: its own cell 34 comment admits plainly it's showing "the
+  core logic... for ONE chunk... for clarity in this demo," and its real
+  output is 18 triples, 0 duplicates, 18 final, a 19-node/18-edge graph —
+  never the three-chunk "full run" the inflated numbers describe. The
+  notebook's own code comments are honest about this; the surrounding
+  published prose isn't. Also checked: `api.studio.nebius.com/v1` and
+  `deepseek-ai/DeepSeek-V3`, the real notebook's own configured endpoint/
+  model, were both real and documented at the time of writing (confirmed
+  via web search); the service has since rebranded to "Nebius Token
+  Factory" at a different endpoint, with newer DeepSeek versions
+  superseding V3 — a dated staleness note, not an error the article made.
+  **Built**: `/builds/kg-pipeline-toolkit/` — checked `/builds/` first,
+  nothing here does text chunking, SPO-triple extraction, or graph
+  construction — a standalone, dependency-free reimplementation (chunking
+  with overlap, a three-tier JSON/dict/regex triple parser, normalize+
+  dedup, a DiGraph-equivalent with its real overwrite-not-duplicate edge
+  semantics), with the live LLM call and interactive rendering out of
+  scope, the same standing restriction as every model-dependent build
+  here. The real addition: `reconcile_summary()`, built directly from
+  this round's own finding — it never trusts a self-reported pipeline
+  summary's arithmetic or its claim about real underlying data, and is
+  proven to flag the article's own 45/3/42 "Example" numbers against the
+  real 18-triple list while passing cleanly on the real, self-consistent
+  18/0/0/18 numbers (the honest discrimination case). 18/18 tests pass,
+  including a direct cross-check against the real committed notebook's
+  18 triples/19 nodes/18 edges. **One real bug found and fixed in this
+  build's own first draft, not the source**: a first attempt
+  reconstructed the Marie Curie fixture text from the article's own
+  truncated on-page display of it (which cuts the middle out) and got it
+  wrong — 2 chunks instead of the real 3 — caught immediately by the
+  chunking test, fixed by pulling the real, complete 324-word text
+  straight from the notebook's own source cell. Deliberately not built:
+  entity linking/relationship clustering and Neo4j persistence, both
+  named by the article's own "What Could We Do Next?" section as unbuilt
+  future work, not a gap this round's analysis found independently.
 
 ---
 
