@@ -6430,6 +6430,59 @@ yourself every time.
   multi-armed bandit, Halton, grid, rejection, `dist_BO`), the
   multi-objective priority-graph variant, and categorical/mixed-type
   error-table clustering.
+- **Deep analysis + new build from a bare repo link:
+  `FareedKhan-dev/explainable-weights`** — a twelfth Fareed Khan
+  source, confirmed genuinely new by title/content before touching
+  anything. Full write-up in `/notes/explainable-weights-analysis.md`.
+  The companion code for a real, peer-reviewed arXiv paper,
+  "Interpretable weight-space programming builds transparent
+  transformers and brain encoding models" (arXiv:2611.18114, Microsoft
+  Research/Johns Hopkins/Columbia/NYU), confirmed real via web search,
+  with the real companion repo it depends on
+  (`csinva/weight-space-programming-autoresearch`) and its exact
+  pinned-commit install instructions both checked out. Two of the
+  README's headline numbers ("11,450 weights, 128 not zero," "326,960
+  weights" for the no-description control) spot-checked against the
+  real, committed `results/` JSON files rather than trusted from
+  prose — both confirmed as real, committed numbers. Read
+  `wsp/switchoff.py` in full: a real PyTorch ablation mechanism
+  (zero-and-restore a named weight tensor or single weight by index,
+  or a module's output/input-channels via forward hooks) stating its
+  own central rule in its docstring — "if an explanation is true,
+  every part it names should matter, and should matter the way the
+  explanation says" — with `drops()` reporting a held-out accuracy
+  drop per named part, but stopping at reporting the number rather
+  than checking it against anything. **Built**: checked `/builds/`
+  first (nothing covers ablation-based explanation verification for a
+  parameterized system) — `/builds/weight-ablation-verifier/`: a
+  standalone, dependency-free reimplementation of the parameter-level
+  zero-and-restore mechanism over a plain `dict`-based parameter store
+  (the module-output/channel forward-hook variant needs a real
+  differentiable framework — `torch` was tried from both the official
+  CPU-wheel channel, which returned a real 403 at this sandbox's
+  egress-proxy level, and plain PyPI, which timed out without
+  completing — confirmed blocked directly rather than assumed, so that
+  variant is a stated scope cut), plus a real addition beyond the
+  source: `verify_parts_matter()` turns "should matter" into an actual
+  pass/fail against an explicit, caller-stated `min_drop` per part,
+  rather than a table a person has to eyeball. 15/15 tests pass,
+  including a real hand-computed toy linear classifier
+  (`w=[2.0, 0.5]`, `bias=[-1.0]`, a `decoy` weight the score function
+  never reads) where ablating the load-bearing weight drops accuracy
+  from 1.0 to 0.56, the minor weight only to 0.93, and the decoy
+  changes nothing at all — every number computed by a standalone
+  script before any test was written — plus a real discrimination
+  pair proving the verification layer correctly fails both an
+  overclaiming explanation (claiming a 0.07-real-drop part should
+  drop accuracy by at least 0.5) and a falsely-claimed-load-bearing
+  irrelevant weight. No bug found in this build's own first draft,
+  stated plainly rather than manufactured. Deliberately not built: the
+  module-output/channel ablation variant (needs `torch`, confirmed
+  blocked), the paper's own task-specific explanation programs
+  (`wsp/programs.py`, tied to its own word-reversal/GCD/pointer toy
+  tasks), the describe-and-rebuild test, and the agent-writing loop
+  itself (both need a live LLM agent, the same standing restriction as
+  every model-dependent build here).
 
 ---
 
