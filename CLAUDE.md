@@ -6758,6 +6758,45 @@ yourself every time.
   trips an unrelated, pre-existing cwd-relative-path issue in
   `okf_impact.py`, not a regression from this round), confirming zero
   regression.
+- **Deep analysis + extended build from a bare PDF upload bundling three
+  Medium articles**: "5 Boring B2B, Dev & E-Commerce Micro-SaaS Utilities
+  Clearing $10K/Month" (bruteforceartist), "Exploring 5 Trending Open
+  Source Projects on GitHub," and "7 Open-Source Agent Skills for
+  Infrastructure Devs" — a print-to-PDF export, confirmed as three distinct
+  concatenated articles (not one) before reading for meaning, same
+  multi-article-bundle pattern as the earlier OKF and Cloudera bundles.
+  Full write-up in `/notes/boring-b2b-and-oss-listicles-analysis.md`.
+  **The headline finding**: all five of article 1's "$10K/Month"
+  opportunities state a dollar figure in their own section title (e.g.
+  "($26,400/mo Model)") that contradicts a separate, fully-worked
+  computation a few lines later (e.g. "165 merchants on a $62 blended ARPU
+  clears $10,230 MRR" — recomputed and confirmed exact) — every one of the
+  five worked totals lands within ~1% of the piece's own "$10K/Month"
+  theme, while every title figure overstates its own worked math, by five
+  different ratios (1.13x to 2.58x, not a constant bug) that connect to no
+  price x count shown anywhere in the piece. A second oddity: two unrelated
+  opportunities (#1 and #4) share identical 165-customer/$62-ARPU/$10,230
+  figures, suggesting templated rather than bespoke per-item math. The
+  article's own cited data source, "BuildersOfX," could not be located
+  anywhere on the web and is recorded `source-is-silent` rather than
+  disputed. Articles 2 and 3's external GitHub-repo claims held up well
+  under direct checking — `obra/superpowers`'s exact install command,
+  three of `getarcaneapp/arcane`'s v2.2.0 release-note claims (GitOps
+  pre-deploy hook, remote Trivy server, fixable-CVEs-only filtering), and
+  `hashicorp/agent-skills`'s 20-skill/16-Terraform/4-Packer split with all
+  four named skill IDs, all confirmed verbatim against the real repos; a
+  genuinely clean verification result, stated plainly. **Checked
+  `/builds/` first**: `/builds/pdf-bundle-auditor/`'s `reconcile()`
+  (weighted-average reconciliation) and `check_claimed_multiple()`
+  (before/after ratio vs. a named multiplier) are close but not this
+  shape — extended rather than duplicated with `unit_economics_total()`
+  and `check_headline_against_worked_total()`, a flat headline-dollar-
+  claim-vs.-separately-worked-total check. 59/59 tests pass (up from 49),
+  including all five real mismatches as permanent regression fixtures, a
+  sixth test asserting all five run the same direction, and a
+  discrimination test for the opposite (understated) direction the real
+  source never exhibited. No bug found in this round's extension, stated
+  plainly rather than manufactured.
 
 ---
 

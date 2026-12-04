@@ -1,6 +1,12 @@
 import unittest
 
-from breakdown_reconciler import weighted_average, reconcile, check_claimed_multiple
+from breakdown_reconciler import (
+    weighted_average,
+    reconcile,
+    check_claimed_multiple,
+    unit_economics_total,
+    check_headline_against_worked_total,
+)
 
 
 # Real sample sizes from "The Great AI Re-Architecture"'s own Methodology
@@ -73,6 +79,87 @@ class TestRealFinding_ClaimedMultiple(unittest.TestCase):
         self.assertTrue(result.matches)
 
 
+class TestRealFinding_HeadlineVsWorkedRevenue(unittest.TestCase):
+    """"5 Boring B2B, Dev & E-Commerce Micro-SaaS Utilities Clearing
+    $10K/Month" (Medium, bruteforceartist) states a dollar figure in each of
+    its five opportunity titles, then works out a DIFFERENT total a few
+    lines later in its own "Business Model & Revenue Math" section. All
+    five titles overstate their own worked math, by five different ratios
+    -- not a constant multiplier, and never reconciled or explained
+    anywhere in the piece. Every worked total below is itself recomputed
+    from the article's own stated unit count and price first, not taken
+    from the article's own prose number, so this is two independent checks
+    stacked: does count x price match the article's stated MRR, and does
+    the title's figure match that."""
+
+    def test_opportunity_1_supplier_price_hike_radar(self):
+        # "Just 165 merchants on a $62 blended ARPU clears $10,230 MRR" vs.
+        # the title's "($26,400/mo Model)".
+        worked = unit_economics_total(165, 62)
+        self.assertEqual(worked, 10230)
+        result = check_headline_against_worked_total(26400, worked)
+        self.assertFalse(result.matches)
+        self.assertEqual(result.direction, "claim_exceeds_worked")
+        self.assertAlmostEqual(result.ratio, 2.581, places=3)
+
+    def test_opportunity_2_worker_memory_leak_watchdog(self):
+        # "Reaching 260 builders and studios on a $39 blended average
+        # generates $10,140 MRR" vs. the title's "($19,800/mo Model)".
+        worked = unit_economics_total(260, 39)
+        self.assertEqual(worked, 10140)
+        result = check_headline_against_worked_total(19800, worked)
+        self.assertFalse(result.matches)
+        self.assertEqual(result.direction, "claim_exceeds_worked")
+        self.assertAlmostEqual(result.ratio, 1.9527, places=4)
+
+    def test_opportunity_3_chrome_deal_room_side_panel(self):
+        # "Reaching 425 active closers clears $10,200 MRR" vs. the title's
+        # "($18,200/mo Model)".
+        worked = unit_economics_total(425, 24)
+        self.assertEqual(worked, 10200)
+        result = check_headline_against_worked_total(18200, worked)
+        self.assertFalse(result.matches)
+        self.assertEqual(result.direction, "claim_exceeds_worked")
+        self.assertAlmostEqual(result.ratio, 1.7843, places=4)
+
+    def test_opportunity_4_churn_risk_renewal_rescue_bridge(self):
+        # "Serving 165 startups on a $62 blended ARPU generates $10,230
+        # MRR" vs. the title's "($23,600/mo Model)" -- the same 165-count,
+        # $62-ARPU, $10,230-MRR figures as opportunity 1, for a completely
+        # different product, a second real oddity worth naming alongside
+        # the title mismatch itself.
+        worked = unit_economics_total(165, 62)
+        self.assertEqual(worked, 10230)
+        self.assertEqual(worked, unit_economics_total(165, 62))  # same as opp. 1
+        result = check_headline_against_worked_total(23600, worked)
+        self.assertFalse(result.matches)
+        self.assertEqual(result.direction, "claim_exceeds_worked")
+        self.assertAlmostEqual(result.ratio, 2.3069, places=4)
+
+    def test_opportunity_5_offline_audio_to_markdown_studio(self):
+        # "Selling 350 licenses/subscriptions a month clears $10,150/month"
+        # vs. the title's "($11,500/mo Model)" -- the smallest ratio of the
+        # five (1.13x), and the only one where the worked total's own
+        # implied per-unit figure ($10,150 / 350 = $29) doesn't match
+        # either stated price ($24 one-time or $49/year Pro) -- flagged as
+        # the loosest-connected of the five, not assumed exact.
+        implied_price = 10150 / 350
+        self.assertAlmostEqual(implied_price, 29.0, places=1)
+        result = check_headline_against_worked_total(11500, 10150)
+        self.assertFalse(result.matches)
+        self.assertEqual(result.direction, "claim_exceeds_worked")
+        self.assertAlmostEqual(result.ratio, 1.1330, places=4)
+
+    def test_all_five_mismatches_run_the_same_direction(self):
+        # Every one of the five titles OVERSTATES its own worked math --
+        # never understates -- which is itself worth asserting directly
+        # rather than leaving as five separate pass/fail checks.
+        items = [(26400, 10230), (19800, 10140), (18200, 10200), (23600, 10230), (11500, 10150)]
+        for claimed, worked in items:
+            result = check_headline_against_worked_total(claimed, worked)
+            self.assertEqual(result.direction, "claim_exceeds_worked")
+
+
 class TestDiscrimination(unittest.TestCase):
     def test_claimed_multiple_within_tolerance_matches(self):
         result = check_claimed_multiple(before=10, after=19, claimed_multiple=2.0, tolerance=0.1)
@@ -110,6 +197,27 @@ class TestDiscrimination(unittest.TestCase):
     def test_zero_total_weight_raises(self):
         with self.assertRaises(ValueError):
             weighted_average({"A": 1}, {"A": 0})
+
+    def test_headline_matches_worked_total_within_tolerance(self):
+        result = check_headline_against_worked_total(10230, 10000, tolerance=0.05)
+        self.assertTrue(result.matches)
+        self.assertEqual(result.direction, "matches")
+
+    def test_headline_below_worked_total_is_a_different_direction(self):
+        # The "5 Boring B2B" round only ever found overstatement; this
+        # proves the function can tell the opposite direction apart too.
+        result = check_headline_against_worked_total(5000, 10000)
+        self.assertFalse(result.matches)
+        self.assertEqual(result.direction, "claim_below_worked")
+        self.assertAlmostEqual(result.ratio, 0.5)
+
+    def test_headline_against_worked_total_rejects_zero_worked_total(self):
+        with self.assertRaises(ValueError):
+            check_headline_against_worked_total(100, 0)
+
+    def test_unit_economics_total_is_a_plain_multiplication(self):
+        self.assertEqual(unit_economics_total(165, 62), 10230)
+        self.assertEqual(unit_economics_total(0, 62), 0)
 
 
 if __name__ == "__main__":

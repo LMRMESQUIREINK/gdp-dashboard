@@ -26,6 +26,21 @@ compared against what's claimed, the same discipline as `reconcile()` but for
 a ratio instead of a weighted average. This one happened to check out exactly
 (36 / 12 = 3.0) -- a credit, not a flag, and included so the mechanism isn't
 only ever shown catching a problem.
+
+Extended a third time from a real finding in a Medium listicle, "5 Boring
+B2B, Dev & E-Commerce Micro-SaaS Utilities Clearing $10K/Month": all five of
+its "opportunities" carry a headline dollar figure in the section title
+(e.g. "($26,400/mo Model)") AND a separate, fully-worked "Business Model &
+Revenue Math" computation a few lines later (e.g. "165 merchants on a $62
+blended ARPU clears $10,230 MRR" -- 165 x 62 = 10,230 exactly). All five
+titles disagree with their own worked math, by five different ratios
+(1.78x to 2.58x) -- not a constant error, and not explained anywhere in the
+piece. `check_headline_against_worked_total()` and `unit_economics_total()`
+generalize this as its own check, distinct from `check_claimed_multiple()`
+(which checks a before/after RATIO against a named multiplier) and from
+`reconcile()` (which checks a weighted average against several weighted
+segments): this is a flat "does the document's own headline dollar claim
+equal count x price, as worked out elsewhere in the same document."
 """
 
 from dataclasses import dataclass
@@ -66,6 +81,47 @@ def weighted_average(segment_values: dict[str, float], segment_weights: dict[str
     if total_weight <= 0:
         raise ValueError("total weight must be positive")
     return sum(segment_values[k] * segment_weights[k] for k in segment_values) / total_weight
+
+
+@dataclass(frozen=True)
+class RevenueClaimResult:
+    claimed_total: float
+    worked_total: float
+    delta: float
+    ratio: float
+    matches: bool
+    direction: str  # "matches" / "claim_exceeds_worked" / "claim_below_worked"
+
+
+def unit_economics_total(unit_count: float, unit_price: float) -> float:
+    """Recomputes a worked total from a stated unit count and price, e.g.
+    "165 merchants on a $62 blended ARPU clears $10,230 MRR" ->
+    unit_economics_total(165, 62) == 10230."""
+    return unit_count * unit_price
+
+
+def check_headline_against_worked_total(
+    claimed_total: float, worked_total: float, tolerance: float = 0.05
+) -> RevenueClaimResult:
+    """Compares a document's own headline dollar claim for an item (e.g. a
+    section title's parenthetical "($26,400/mo Model)") against a separately
+    worked-out total stated elsewhere in the same document's own body (e.g.
+    from unit_economics_total(), or a total already given directly in
+    prose). tolerance is a relative fraction of worked_total. Reports which
+    direction the mismatch runs, since an overstated headline and an
+    understated one are different findings."""
+    if worked_total == 0:
+        raise ValueError("worked_total must be nonzero")
+    delta = claimed_total - worked_total
+    ratio = claimed_total / worked_total
+    matches = abs(delta) <= tolerance * abs(worked_total)
+    if matches:
+        direction = "matches"
+    elif claimed_total > worked_total:
+        direction = "claim_exceeds_worked"
+    else:
+        direction = "claim_below_worked"
+    return RevenueClaimResult(claimed_total, worked_total, delta, ratio, matches, direction)
 
 
 def reconcile(

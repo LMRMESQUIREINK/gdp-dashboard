@@ -1,13 +1,17 @@
 # PDF Bundle Auditor
 
 A small, dependency-free Python toolkit for sanity-checking a bundle of
-vendor/consulting PDFs uploaded together with no accompanying note — the
-exact situation this project hit three times now: first with three
-Cloudera/Microsoft PDFs (`/notes/cloudera-pdf-bundle-analysis.md`), then with
-three more Cloudera ebooks that extended the tool rather than duplicating it
+PDFs uploaded together with no accompanying note — the exact situation this
+project hit four times now: first with three Cloudera/Microsoft PDFs
+(`/notes/cloudera-pdf-bundle-analysis.md`), then with three more Cloudera
+ebooks that extended the tool rather than duplicating it
 (`/notes/cloudera-second-pdf-bundle-analysis.md`), then a third bundle of
 three more Cloudera/Kyndryl/AWS ebooks
-(`/notes/cloudera-third-pdf-bundle-analysis.md`).
+(`/notes/cloudera-third-pdf-bundle-analysis.md`), then a fourth round on a
+PDF export of three Medium listicle articles — a different genre entirely
+(content-marketing, not vendor research), proving the mechanism generalizes
+beyond consulting PDFs
+(`/notes/boring-b2b-and-oss-listicles-analysis.md`).
 
 Three independent checks, each built from a real finding, and extended by
 two further rounds' real findings:
@@ -123,6 +127,39 @@ claimed **44% vs. 21%** — recorded as `CONTRADICTED`, since the wrong
 comparison figure inflates the apparent gap from a real 13 points to a
 claimed 23, nearly double.
 
+**Extended in round four** with `unit_economics_total()` and
+`check_headline_against_worked_total()`, from a real finding in a Medium
+listicle, "5 Boring B2B, Dev & E-Commerce Micro-SaaS Utilities Clearing
+$10K/Month" (bruteforceartist): each of its five "opportunities" states a
+dollar figure in its own section title (e.g. "($26,400/mo Model)"), then
+works out a *different* total a few lines later in a "Business Model &
+Revenue Math" section (e.g. "165 merchants on a $62 blended ARPU clears
+$10,230 MRR" — 165 × 62 = 10,230 exactly, recomputed, not trusted from the
+article's own prose). All five titles **overstate** their own worked math —
+never understate — by five different ratios (1.13× to 2.58×), consistent
+with the worked totals all independently landing close to $10,140–$10,230
+(matching the piece's own "$10K/Month" headline theme) while the title
+figures connect to no price × count shown anywhere in the piece. Two
+opportunities (#1 and #4, two unrelated products) also share the identical
+165-merchant / $62-ARPU / $10,230-MRR figures — a second, separate oddity
+suggesting templated rather than bespoke per-item math. This is a different
+check from both existing functions: `reconcile()` checks a weighted average
+against several weighted segments, `check_claimed_multiple()` checks a
+before/after ratio against a named multiplier, and this checks a flat
+headline dollar claim against a separately worked total stated elsewhere in
+the same document. The same round's two companion listicles ("Exploring 5
+Trending Open Source Projects on GitHub," "7 Open-Source Agent Skills for
+Infrastructure Devs") were checked a different way — their claims are about
+real external GitHub repos, not internal arithmetic — and held up well on
+direct verification: `obra/superpowers`'s exact install command, three of
+`getarcaneapp/arcane`'s v2.2.0 release-note claims (a GitOps pre-deploy
+hook, remote Trivy server support, fixable-CVEs-only filtering), and
+`hashicorp/agent-skills`'s 20-skill/16-Terraform/4-Packer split with all
+four named skill IDs, all confirmed verbatim against the real repos. One
+claim, "BuildersOfX" (the article's self-described tracker of "1,000+
+verified products"), could not be located anywhere on the web and is
+recorded `source-is-silent` rather than taken on faith.
+
 ## Checked `/builds/` first
 
 `manifest-drift-guard` checks file-hash drift against a manifest, not PDF
@@ -137,17 +174,21 @@ reconciliation, or a per-claim citation-confidence gradient. Genuinely new.
 
 ## Proven
 
-49/49 tests pass on the real run (`python3 -m unittest test_vintage_check.py
-test_breakdown_reconciler.py test_citation_tracker.py`, up from 36), all
-fixtures drawn from real, independently-checked findings across all three
+59/59 tests pass on the real run (`python3 -m unittest test_vintage_check.py
+test_breakdown_reconciler.py test_citation_tracker.py`, up from 49), all
+fixtures drawn from real, independently-checked findings across all four
 rounds (not synthetic data alone), plus discrimination tests proving each
 check stays quiet on clean input (PDFs created the same week, a
 reconciliation that matches exactly, an all-confirmed claim set, a source
 reused within one document, a source confirmed anywhere in its history, two
-differently-worded claims about the same underlying fact). Round three found
-and fixed one real bug (`find_cross_document_text_echoes()`'s exact-match
-first draft, detailed above); rounds one and two each passed on the first
-real run with no bug found, stated plainly rather than manufactured.
+differently-worded claims about the same underlying fact, a headline that
+matches its worked total within tolerance, and — the new check's own
+opposite-direction case — a headline that *understates* a worked total
+rather than overstating it, which round four's own real source never
+exhibited). Round three found and fixed one real bug
+(`find_cross_document_text_echoes()`'s exact-match first draft, detailed
+above); rounds one, two, and four each passed on the first real run with no
+bug found, stated plainly rather than manufactured.
 
 ## Deliberately not built
 
