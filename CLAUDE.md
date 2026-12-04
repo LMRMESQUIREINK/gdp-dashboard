@@ -6703,6 +6703,61 @@ yourself every time.
   `commit_write()` itself, and the article's token-budget gateway,
   redaction-by-destination table, and evaluation-gate config — each a
   real next move, left unbuilt in favor of one well-tested mechanism.
+- **All three of that round's own suggested next-moves done in one
+  round, not a subset.** Addendum 6 in
+  `/notes/okf-rag-agentic-bundle-analysis.md`. (1) **Same-day —
+  `execution_ledger.py` wired into `write_tiers.py`'s
+  `commit_write()`**: a new optional `ledger=`/`batch_id=` pair routes
+  the real `fn(**payload)` call through `ExecutionLedger.execute()`
+  instead of a bare call — a committed write now produces a real
+  `COMMITTED` ledger row, a plain exception raises a new
+  `WriteExecutionFailed` (the ledger entry stays `FAILED`), and an
+  `AmbiguousOutcome` raises a distinct `WriteOutcomeUnknown` pointing
+  the caller at `ledger.reconcile()` rather than silently retrying.
+  With no `ledger` supplied, behavior is unchanged. 5 new tests pass
+  (51/51 total). **One real test-fixture bug caught on the first
+  run**: the new tests' payloads used `contracts=1`, which classifies
+  `IMMEDIATE` and is never staged at all — fixed to `contracts=2`
+  (`CONFIRM` tier) so there's a real `write_id` to commit against. (2)
+  **Within a week — `policy/token_budget_gateway.py`**: the article's
+  sensitivity-based model routing (`route_model()`, failing toward
+  `NoEligibleModelTier` rather than a cheaper-but-uncleared tier) plus
+  a three-level token budget (`TokenBudgetGateway`: per-request/
+  per-user-daily/per-domain-monthly, every level checked before any
+  counter is mutated). Checked `/builds/` first — nothing in this
+  project enforces a multi-level LLM token budget or routes by data
+  sensitivity. 14/14 tests pass, including real day/month counter
+  rollover and a direct proof a failed check reserves nothing at any
+  level. **Three real test-fixture bugs caught on the first run**:
+  three tests requesting more tokens in one call than the per-request
+  cap allowed, when they meant to exercise the daily/monthly rollover
+  instead — fixed by chunking the requests into per-request-sized
+  calls. (3) **2-3 weeks — `policy/redaction_vault.py`**: the
+  article's redaction-by-destination table (`MODEL`/`TELEMETRY`/
+  `EVAL`, each field's `PASS_THROUGH`/`REDACT`/`VAULT` action set
+  independently per destination) with a request-scoped `PIIVault` for
+  reversible pseudonyms. Deliberately kept distinct from
+  `/builds/html-ai-sanitizer/` (that module conceals whole HTML
+  elements before extraction; this one redacts named fields of an
+  already-structured record, with per-destination treatment as the
+  real new idea). An unclassified field fails toward `REDACT` at every
+  destination. The vault's request-scoping is enforced by object
+  capability, not a permission check: each `PIIVault` instance holds
+  only the tokens it minted, so a different request's vault instance
+  cannot resolve another's token — proven directly, not just
+  described. 9/9 tests pass on the first real run, no bug found.
+  Both new modules got their own `okf_knowledge/` concept files,
+  honestly reporting zero real consumers yet; `drift_check.py` caught
+  one real, immediate omission on the first run (move 1's own wiring
+  made `write_tiers.py` a real consumer of `execution_ledger.py`, but
+  that file's concept document hadn't been updated) — fixed, then
+  re-confirmed clean across all four of this project's real
+  `okf_knowledge/` bundles. All 74 of `policy-control-plane`'s own
+  tests re-run via `python3 -m unittest discover` (from inside the
+  build's own directory — running discovery from the repo root instead
+  trips an unrelated, pre-existing cwd-relative-path issue in
+  `okf_impact.py`, not a regression from this round), confirming zero
+  regression.
 
 ---
 

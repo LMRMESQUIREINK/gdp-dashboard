@@ -6,6 +6,7 @@ import time
 import unittest
 
 from demo_write_tiers import WRITE_TIER_RULES, set_position_size
+from policy.execution_ledger import ActionStatus, AmbiguousOutcome, ExecutionLedger
 from policy.identity_bridge import IdentityBridge, SimulatedIdP, generate_pkce_pair
 from policy.write_tiers import (
     PayloadMismatch,
@@ -13,7 +14,9 @@ from policy.write_tiers import (
     StepUpRequired,
     TierRule,
     WriteAlreadyConsumed,
+    WriteExecutionFailed,
     WriteNotFound,
+    WriteOutcomeUnknown,
     WriteStager,
     classify_tier,
     commit_write,
@@ -196,6 +199,105 @@ class TestStepUpTier(unittest.TestCase):
         with self.assertRaises(StepUpRequired):
             commit_write(self.stager, staged["write_id"], payload=self.payload, fn=spy_fn)
         self.assertEqual(calls, [])
+
+
+class TestCommitWriteWithExecutionLedger(unittest.TestCase):
+    """commit_write(..., ledger=...) closes the gap the Blueprint
+    article's full text named: a real commit now produces a real
+    staged/confirmed/committed/failed/unknown ledger row, instead of a
+    bare function call with no durable trace of the outcome."""
+
+    def setUp(self):
+        self.stager = WriteStager()
+        self.ledger = ExecutionLedger()
+        # contracts=2 lands in the CONFIRM tier (1 < contracts <= 5), so
+        # guard_write() actually stages a write_id -- contracts=1 would be
+        # classified IMMEDIATE and never staged at all, which is what the
+        # first real run of this test class caught.
+        self.payload = {"tier": "50K", "symbol": "MES", "contracts": 2}
+
+    def test_committed_write_is_recorded_and_result_matches_direct_call(self):
+        staged = guard_write(
+            stager=self.stager, rules=WRITE_TIER_RULES, operation="set_position_size",
+            payload=self.payload, actor="trader-1",
+        )
+        result = commit_write(
+            self.stager, staged["write_id"], payload=self.payload,
+            fn=set_position_size, ledger=self.ledger,
+        )
+        self.assertEqual(result["status"], "executed")
+        action_id = result["action_id"]
+        entry = self.ledger.get(action_id)
+        self.assertEqual(entry.status, ActionStatus.COMMITTED)
+        self.assertEqual(entry.operation, "set_position_size")
+        self.assertEqual(result["result"], set_position_size(**self.payload))
+
+    def test_fn_raising_a_plain_exception_is_recorded_failed_and_raises(self):
+        bogus_payload = {"tier": "bogus", "symbol": "MES", "contracts": 2}
+        staged = guard_write(
+            stager=self.stager, rules=WRITE_TIER_RULES, operation="set_position_size",
+            payload=bogus_payload, actor="trader-1",
+        )
+
+        def boom(**kwargs):
+            raise ValueError("bogus is not a real account tier")
+
+        with self.assertRaises(WriteExecutionFailed) as ctx:
+            commit_write(
+                self.stager, staged["write_id"],
+                payload=bogus_payload,
+                fn=boom, ledger=self.ledger,
+            )
+        entry = self.ledger.get(ctx.exception.action_id)
+        self.assertEqual(entry.status, ActionStatus.FAILED)
+        self.assertIn("bogus", entry.error)
+
+    def test_ambiguous_outcome_is_recorded_unknown_and_raises_distinctly(self):
+        staged = guard_write(
+            stager=self.stager, rules=WRITE_TIER_RULES, operation="set_position_size",
+            payload=self.payload, actor="trader-1",
+        )
+
+        def flaky(**kwargs):
+            raise AmbiguousOutcome("upstream call timed out after the request was sent")
+
+        with self.assertRaises(WriteOutcomeUnknown) as ctx:
+            commit_write(
+                self.stager, staged["write_id"], payload=self.payload,
+                fn=flaky, ledger=self.ledger,
+            )
+        entry = self.ledger.get(ctx.exception.action_id)
+        self.assertEqual(entry.status, ActionStatus.UNKNOWN)
+
+    def test_unknown_outcome_can_be_reconciled_through_the_same_ledger(self):
+        staged = guard_write(
+            stager=self.stager, rules=WRITE_TIER_RULES, operation="set_position_size",
+            payload=self.payload, actor="trader-1",
+        )
+
+        def flaky(**kwargs):
+            raise AmbiguousOutcome("timeout")
+
+        with self.assertRaises(WriteOutcomeUnknown) as ctx:
+            commit_write(
+                self.stager, staged["write_id"], payload=self.payload,
+                fn=flaky, ledger=self.ledger,
+            )
+        # the real system of record is checked and confirms it landed
+        resolved = self.ledger.reconcile(ctx.exception.action_id, probe_fn=lambda: True)
+        self.assertEqual(resolved.status, ActionStatus.COMMITTED)
+
+    def test_with_no_ledger_behavior_is_unchanged_fn_raises_directly(self):
+        staged = guard_write(
+            stager=self.stager, rules=WRITE_TIER_RULES, operation="set_position_size",
+            payload=self.payload, actor="trader-1",
+        )
+
+        def boom(**kwargs):
+            raise ValueError("direct")
+
+        with self.assertRaises(ValueError):
+            commit_write(self.stager, staged["write_id"], payload=self.payload, fn=boom)
 
 
 class TestTierRuleOrderingIsDeclarationOrder(unittest.TestCase):

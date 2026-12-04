@@ -22,4 +22,6 @@ built, so the dependency runs the other direction (this module reuses
 
 ## Consumers
 
-None in this repo yet.
+- [policy-write-tiers.md](./policy-write-tiers.md) -- `commit_write()`
+  optionally routes the real call through `ExecutionLedger.execute()`,
+  catching `AmbiguousOutcome` directly.

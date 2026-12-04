@@ -548,3 +548,82 @@ visible in the fuller text, each a plausible future round, left
 unbuilt in favor of shipping one well-tested mechanism this round
 rather than three rushed partial ones (the same discipline already
 stated for the original PDF-bundle round's own three next-moves).
+
+## Addendum 6: all three of Addendum 5's own suggested next-moves done in one round
+
+(1) **Same-day — `execution_ledger.py` wired into `write_tiers.py`'s
+`commit_write()`**: a new optional `ledger=`/`batch_id=` pair of
+parameters routes the real `fn(**payload)` call through
+`ExecutionLedger.execute()` instead of a bare direct call. A committed
+write now produces a real `COMMITTED` ledger row; a plain exception
+still raises (as a new `WriteExecutionFailed`, carrying the already-
+recorded `FAILED` entry's `action_id`); an `AmbiguousOutcome` raises a
+distinct `WriteOutcomeUnknown` instead, pointing the caller at
+`ledger.reconcile()` rather than silently retrying — closing exactly
+the gap this round's own prior entry named ("a real commit now
+produces a real ledger row, rather than a bare function call whose
+outcome... leaves no durable trace at all"). With no `ledger`
+supplied, `commit_write()`'s behavior is unchanged from before. 5 new
+tests pass (51/51 total in `test_write_tiers.py`). **One real
+test-fixture bug caught on the first run**: the new tests' payloads
+used `contracts=1`, which `WRITE_TIER_RULES` classifies `IMMEDIATE` —
+never staged at all, so there was no real `write_id` to commit against
+— fixed by switching to `contracts=2` (`CONFIRM` tier).
+
+(2) **Within a week — `policy/token_budget_gateway.py`**: the
+article's sensitivity-based model-routing gateway (`Sensitivity`,
+`route_model()`, failing toward `NoEligibleModelTier` rather than
+quietly routing restricted data to a cheaper, uncleared tier) plus its
+three-level token budget (`TokenBudgetGateway.check_and_reserve()`:
+per-request, per-user-daily, per-domain-monthly, every level checked
+before any counter is mutated). Checked `/builds/` first — nothing in
+this project enforces a multi-level LLM token budget or routes a model
+call by data sensitivity; `write_tiers.py`'s tiers govern COMMITTING a
+write, a different question from which model is even allowed to SEE a
+piece of data. 14/14 tests pass, including real day/month rollover
+(a request that fails on one calendar day/month succeeds once the
+clock genuinely rolls over) and a direct proof that a failed check
+reserves nothing at any level, not just the one that failed. **Three
+real test-fixture bugs caught on the first run**: three tests
+requesting more tokens in a single call than the per-request cap
+(1000) allowed, when the actual intent was to exercise the daily/
+monthly rollover behavior instead — fixed by chunking each test's
+requests into per-request-sized (≤1000-token) calls, matching how a
+real caller would actually have to behave under the same cap.
+
+(3) **2-3 weeks — `policy/redaction_vault.py`**: the article's
+redaction-by-destination table (a field's treatment —
+`PASS_THROUGH`/`REDACT`/`VAULT` — set independently per destination:
+`MODEL`/`TELEMETRY`/`EVAL`) with a request-scoped `PIIVault` for
+reversible pseudonyms. Deliberately kept distinct from
+`/builds/html-ai-sanitizer/`, which conceals whole HTML elements
+before an extraction ever reads them (document-structure
+concealment) — this module redacts named FIELDS of an already-
+structured record, and a field's action can differ by destination
+independent of whether it even looks like free text; the two are
+complementary layers in a real pipeline, never a replacement for each
+other. An unclassified field (no policy entry at all) fails toward
+`REDACT` at every destination, the same "fail toward more friction,
+never less" rule `classify_tier()` applies to an unmatched write. The
+vault's request-scoping is enforced by object capability, not a
+permission check: each `PIIVault` instance holds only the tokens it
+minted itself, so a token from one request's vault is structurally
+unresolvable through a different request's vault instance — proven
+directly (a second, independent vault instance really cannot resolve
+the first's token), not just asserted from the design. 9/9 tests pass
+on the first real run, no bug found, stated plainly rather than
+manufactured.
+
+Both new modules got their own `okf_knowledge/` concept files,
+honestly reporting zero real consumers in this repo yet.
+`/builds/okf-navigator/drift_check.py` caught one real, immediate
+omission on the first run — move 1's own wiring made `write_tiers.py`
+a real consumer of `execution_ledger.py`, but that file's concept
+document hadn't been updated to say so — fixed, then re-confirmed
+clean across all four of this project's real `okf_knowledge/` bundles.
+All 74 of `policy-control-plane`'s own tests (51 + 14 + 9) re-run via
+`python3 -m unittest discover` from inside the build's own directory,
+confirming zero regression; running the same discovery from the repo
+root instead trips an unrelated, pre-existing path issue in
+`okf_impact.py` (it resolves its OKF bundle path relative to the
+current working directory), not a regression from this round.

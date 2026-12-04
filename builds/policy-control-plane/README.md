@@ -406,3 +406,60 @@ Deliberately not built this round: wiring `execution_ledger.py` into
 token-budget gateway, redaction-by-destination table, and
 evaluation-gate config — each a real next move, left unbuilt in favor
 of one well-tested mechanism this round.
+
+## Three further next-moves done in one round, not a subset
+
+Addendum 6 in `/notes/okf-rag-agentic-bundle-analysis.md`. (1)
+**`execution_ledger.py` wired into `commit_write()`** — a new optional
+`ledger`/`batch_id` parameter routes the real `fn(**payload)` call
+through `ExecutionLedger.execute()` instead of a bare call: a
+committed write now produces a real ledger row, a plain exception
+raises `WriteExecutionFailed` (with the ledger entry still recorded as
+`FAILED`), and an `AmbiguousOutcome` raises the distinct
+`WriteOutcomeUnknown`, pointing the caller at `ledger.reconcile()`
+rather than silently retrying. With no `ledger` supplied, behavior is
+exactly as before. 5 new tests (51/51 total). One real test-fixture
+bug caught on the first run: the new tests' payloads used
+`contracts=1`, which classifies `IMMEDIATE` and is never staged at
+all — fixed to `contracts=2` (`CONFIRM` tier) so there's a real
+`write_id` to commit.
+
+(2) **`policy/token_budget_gateway.py`** — the Blueprint's
+sensitivity-based model routing (`route_model()`, failing toward
+`NoEligibleModelTier` rather than a cheaper-but-uncleared tier) plus a
+three-level token budget (`TokenBudgetGateway`: per-request/
+per-user-daily/per-domain-monthly, all three checked before any
+counter is mutated). Checked `/builds/` first — nothing in this
+project enforces a multi-level LLM token budget or routes by data
+sensitivity. 14/14 tests pass, including day/month counter rollover
+and a direct check that a failed budget check reserves nothing at any
+level. **Three real test-fixture bugs caught on the first run**: three
+tests requesting more tokens in one call than the per-request cap
+allowed, when they meant to exercise the daily/monthly rollover
+instead — fixed by chunking the requests into per-request-sized calls.
+
+(3) **`policy/redaction_vault.py`** — the Blueprint's redaction-by-
+destination table (`Destination.MODEL`/`TELEMETRY`/`EVAL`, each field
+getting `PASS_THROUGH`/`REDACT`/`VAULT` independently per destination)
+with a request-scoped `PIIVault` for reversible pseudonyms. Related to
+but distinct from `/builds/html-ai-sanitizer/`: that module conceals
+whole HTML elements before extraction; this one redacts named fields
+of an already-structured record, with the per-destination action as
+the real new idea. An unclassified field fails toward `REDACT` at
+every destination. The vault's request-scoping is enforced by object
+capability, not a permission check: each `PIIVault` instance only
+holds the tokens it minted, so a different request's vault instance
+cannot resolve another's token — proven directly, not just described.
+9/9 tests pass on the first real run, no bug found.
+
+Both new modules got their own `okf_knowledge/` concept files, honestly
+reporting zero real consumers yet; `drift_check.py` caught one real,
+immediate omission on the first run (`execution_ledger.py`'s own
+concept file hadn't listed `write_tiers.py` as a consumer after move 1
+wired them together) — fixed, then re-confirmed clean across all four
+of this project's real `okf_knowledge/` bundles. All 74 of this
+build's tests re-run via `python3 -m unittest discover` (run from
+inside this directory — `okf_impact.py` resolves its bundle path
+relative to cwd, so running discovery from the repo root instead trips
+an unrelated, pre-existing path issue in that one file, not a
+regression from this round's work), confirming zero regression.

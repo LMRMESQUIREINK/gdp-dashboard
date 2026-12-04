@@ -32,6 +32,13 @@ after the write was staged, not reused from whenever the agent's session
 first started. This operationalizes the article's own phrase for this
 tier ("step_up") literally, rather than treating it as a bigger rubber
 stamp on the same identity.
+
+`commit_write()` can optionally route the real call through
+`execution_ledger.ExecutionLedger` (an `AmbiguousOutcome`-aware,
+reconciliation-capable ledger built from the same article's full text
+in a later round) -- closing the gap of a real commit producing no
+durable record of whether it actually landed, especially on a timeout.
+See `WriteExecutionFailed`/`WriteOutcomeUnknown` below.
 """
 from __future__ import annotations
 
@@ -42,6 +49,7 @@ from typing import Any, Callable, Optional
 
 from policy.approval_store import canonical_hash
 from policy.conditions import evaluate as evaluate_condition
+from policy.execution_ledger import AmbiguousOutcome, ExecutionLedger
 from policy.identity_bridge import VerifiedIdentity
 
 
@@ -172,10 +180,62 @@ def guard_write(*, stager: WriteStager, rules: list[TierRule], operation: str,
     return {"status": "staged", "write_id": record.write_id, "tier": tier.value}
 
 
+class WriteExecutionFailed(RuntimeError):
+    """`fn` raised a plain exception while committing -- a KNOWN failure
+    (the tool itself confirms the write never happened), carried forward
+    from the ledger entry's own `error` field rather than the original
+    exception object, since by this point the entry is already the
+    durable record of what happened."""
+    def __init__(self, action_id: str, error: str) -> None:
+        super().__init__(f"write execution failed (action {action_id}): {error}")
+        self.action_id = action_id
+
+
+class WriteOutcomeUnknown(RuntimeError):
+    """`fn` raised AmbiguousOutcome -- the write's fate is genuinely
+    undetermined (e.g. a timeout after the request was sent). Never
+    silently retried from here: the caller must resolve it via
+    `ledger.reconcile(action_id, probe_fn)` against the real system of
+    record before deciding whether the write actually landed."""
+    def __init__(self, action_id: str) -> None:
+        super().__init__(
+            f"write outcome unknown (action {action_id}) -- reconcile against "
+            f"the real system of record before retrying or giving up"
+        )
+        self.action_id = action_id
+
+
 def commit_write(stager: WriteStager, write_id: str, *, payload: dict[str, Any],
-                  fn: Callable[..., dict], fresh_identity: Optional[VerifiedIdentity] = None) -> dict[str, Any]:
+                  fn: Callable[..., dict], fresh_identity: Optional[VerifiedIdentity] = None,
+                  ledger: Optional[ExecutionLedger] = None,
+                  batch_id: Optional[str] = None) -> dict[str, Any]:
     """Commits a staged write — the real tool function `fn` is only ever
-    reached after `verify_and_consume()` succeeds."""
-    stager.verify_and_consume(write_id, payload, fresh_identity=fresh_identity)
-    result = fn(**payload)
-    return {"status": "executed", "write_id": write_id, "result": result}
+    reached after `verify_and_consume()` succeeds.
+
+    With no `ledger`, this is the original, unrecorded behavior: `fn` is
+    called directly and any exception it raises propagates as-is.
+
+    With a `ledger` supplied, the call is routed through
+    `ExecutionLedger.execute()` instead, closing the exact gap the
+    Blueprint article's full text named: a real commit now produces a
+    real staged/confirmed/committed/failed/unknown row, rather than a
+    bare function call whose outcome (especially an ambiguous one, like
+    a timeout) leaves no durable trace at all. The staged write's own
+    `operation` name is reused as the ledger entry's operation, so the
+    two records describe the same thing under the same name."""
+    record = stager.verify_and_consume(write_id, payload, fresh_identity=fresh_identity)
+    if ledger is None:
+        result = fn(**payload)
+        return {"status": "executed", "write_id": write_id, "result": result}
+
+    entry = ledger.begin(operation=record.operation, payload=payload, batch_id=batch_id)
+    ledger.execute(entry.action_id, lambda: fn(**payload))
+    resolved = ledger.get(entry.action_id)
+    if resolved.status.value == "committed":
+        return {
+            "status": "executed", "write_id": write_id,
+            "action_id": resolved.action_id, "result": resolved.result,
+        }
+    if resolved.status.value == "unknown":
+        raise WriteOutcomeUnknown(resolved.action_id)
+    raise WriteExecutionFailed(resolved.action_id, resolved.error or "unknown error")
