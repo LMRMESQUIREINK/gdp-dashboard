@@ -6642,6 +6642,67 @@ yourself every time.
   primary source (the mechanics are already covered by this project's
   existing reproduction-analysis work) and re-deriving the benchmark
   numbers independently, since nothing here disputes them.
+- **The full text of "A Blueprint for Production Agentic AI Systems in
+  the Enterprise" (Natarajan Selvaraj) arrived, reconciled rather than
+  redone against work already extracted from a thinner PDF-bundle
+  excerpt of the same article** — same "fuller source arrives later"
+  precedent as the ontology-driven-observability and dynamic-workflow-
+  agents Addendum-1 rounds. Checked `/builds/policy-control-plane/
+  policy/write_tiers.py` (built in an earlier Addendum 1 from the PDF
+  excerpt) against the article's own now-fully-visible literal
+  `guard_write()` function and `Domain` dataclass: faithful in
+  substance (same three tiers, same fail-toward-more-friction rule),
+  with the already-built stage/commit-and-pinned-payload flow being a
+  real, deliberate strengthening over the article's own simpler
+  boolean `session.user_confirmed()`/`session.recent_step_up()`
+  checks — not a divergence needing a fix. **The genuinely new
+  mechanism, visible only in the full text**: the article's own
+  execution ledger — every action gets a `staged`/`confirmed`/
+  `committed`/`failed`/`unknown` status, with `unknown` named
+  explicitly as the honest state for a call that times out mid-flight
+  (never silently retried, risking a duplicate, nor silently dropped,
+  risking a lost write) — plus a separate concern for a multi-step
+  write where an earlier step commits and a later one fails, needing
+  an explicit compensating action to undo the partial work. Checked
+  `/builds/` first: `interface-lift-toolkit/toolkit/ledger.py` is an
+  unrelated *performance* ledger (model/tool calls, tokens, seconds);
+  `agent-checkpoint-layer`'s WAL checkpoints a linear workflow's own
+  stage transitions, a different shape where every stage is always
+  known cleanly to have succeeded or not, never a genuinely ambiguous
+  in-flight call. **Built**: `policy/execution_ledger.py`, extending
+  `policy-control-plane` rather than a new build — `ActionStatus`,
+  `ExecutionLedger.execute()` (distinguishing a plain exception, a
+  known clean failure, from `AmbiguousOutcome`, a genuinely
+  undetermined one), `reconcile()` (an idempotent caller-supplied
+  probe resolves an `unknown` entry, counting attempts rather than
+  looping silently), and `batch_needs_compensation()`/
+  `compensate_batch()` (only runs a registered compensating action
+  when a batch genuinely mixes `committed` and `failed` entries,
+  refusing on any other batch state). Tied directly into
+  `write_tiers.py`'s own `commit_write()` in the module's docstring as
+  what should wrap the real `fn(**payload)` call in a genuine
+  deployment, though that wiring itself wasn't built this round —
+  stated as a real, honest gap. Proven against the real
+  `set_position_size()` tool (`demo_write_tiers.py`, reusing
+  `demo_policies.py`'s real `size_check_tool()`) rather than a toy
+  stand-in: 15/15 tests pass on the first real run, including a
+  genuine partial-success batch (a seat reservation committing, a card
+  charge failing) correctly triggering compensation and undoing
+  exactly the committed step. No bug found in this build's own first
+  draft, stated plainly rather than manufactured. A new
+  `okf_knowledge/policy-execution-ledger.md` concept file was added,
+  honestly reporting zero real consumers in this repo yet;
+  `/builds/okf-navigator/drift_check.py` caught one real, immediate
+  omission on the first run (the new module's own real import of
+  `approval_store.canonical_hash()` wasn't yet listed there) — fixed,
+  then re-confirmed clean across all four of this project's real
+  `okf_knowledge/` bundles. All 46 of `policy-control-plane`'s own
+  pre-existing tests re-run, confirming zero regression. Full write-up:
+  Addendum 5 in `/notes/okf-rag-agentic-bundle-analysis.md`.
+  Deliberately not built this round: wiring `execution_ledger.py` into
+  `commit_write()` itself, and the article's token-budget gateway,
+  redaction-by-destination table, and evaluation-gate config — each a
+  real next move, left unbuilt in favor of one well-tested mechanism.
 
 ---
 

@@ -441,3 +441,110 @@ permanent regression test, and `test_jarvis_okf.py`'s own assertion
 about `signal_generator.py`'s consumers was corrected to match the
 real, fixed graph (19/19, no change in count — one assertion rewritten,
 not just added).
+
+## Addendum 5: the Blueprint article's full text arrived, reconciled against the already-built write-tier pattern, and a genuinely new mechanism extracted
+
+The original round above worked from this article embedded in a
+64-page PDF bundle alongside four companion pieces; a later round
+pasted the full text of "A Blueprint for Production Agentic AI
+Systems in the Enterprise" (Natarajan Selvaraj) directly — the first
+time this specific article's complete 13-section text has been seen,
+rather than whatever excerpt the PDF carried. Per this project's own
+"the fuller source arrives later, reconcile rather than redo"
+precedent (the ontology-driven-observability and dynamic-workflow-
+agents Addendum-1 rounds), checked the already-built
+`/builds/policy-control-plane/policy/write_tiers.py` (built in
+Addendum 1 from the PDF-bundle excerpt) against the article's own
+literal `guard_write()` function and `Domain` dataclass, now fully
+visible:
+
+```python
+def guard_write(domain, tool_name, args, session):
+    tier = domain.write_tiers.get(tool_name)
+    if tier is None or tier is WriteTier.IMMEDIATE:
+        return
+    if not session.user_confirmed(args.get("submit_context")):
+        raise ConfirmationRequired(domain=domain.name, tool=tool_name)
+    if tier is WriteTier.STEP_UP and not session.recent_step_up(max_age_s=300):
+        raise StepUpRequired(domain=domain.name, tool=tool_name)
+```
+
+The already-built module is faithful in substance — same three tiers
+(immediate/confirm/step_up), the same "default to more friction, never
+less" rule, the same step-up-needs-a-fresh-re-verification idea — but
+implements it as a real stage/commit two-step flow
+(`WriteStager.stage()`/`verify_and_consume()`) with a SHA-256-hashed
+pinned payload, rather than the article's own simpler boolean
+`session.user_confirmed()`/`session.recent_step_up()` checks. That's a
+real, deliberate strengthening already stated in the module's own
+docstring (closing the exact payload-substitution gap
+`policy-control-plane`'s `approval_store.py` was built to close
+elsewhere in this project) — not a divergence this round needed to
+fix.
+
+**The genuinely new mechanism, visible only in the full text and not
+built from the PDF excerpt**: the article's own execution ledger,
+described with a real, specific vocabulary — every action gets a row
+with a status of `staged`/`confirmed`/`committed`/`failed`/`unknown`,
+and `unknown` is named explicitly as the honest answer when a call
+times out mid-flight (did the write land upstream or not), never
+silently retried (risking a duplicate) or silently dropped (risking a
+lost write) — plus a separate concern for a multi-step write where an
+earlier step committed and a later one failed, needing an explicit
+compensating action to undo the partial work. Checked `/builds/`
+first: `interface-lift-toolkit/toolkit/ledger.py` is a *performance*
+ledger (model/tool calls, tokens, seconds) — unrelated name, unrelated
+mechanism. `agent-checkpoint-layer` checkpoints a linear workflow's
+own stage transitions, which is a different shape: every stage there
+is always known cleanly to have succeeded or not; none of its stages
+represent an in-flight call to an external system whose outcome is
+genuinely ambiguous because the network itself failed partway through.
+Neither build covers the Blueprint's actual mechanism.
+
+**Built**: `policy/execution_ledger.py`, extending
+`policy-control-plane` rather than a new build — `ActionStatus`,
+`ExecutionLedger.execute()` (distinguishing a plain exception, a
+known clean failure, from `AmbiguousOutcome`, a genuinely undetermined
+outcome), `reconcile()` (an idempotent, caller-supplied probe resolves
+an `unknown` entry to `committed`/`failed`/still-`unknown`, counting
+attempts rather than looping silently), and
+`batch_needs_compensation()`/`compensate_batch()` (only runs a
+registered compensating action when a batch genuinely shows a mix of
+`committed` and `failed` entries, refusing on any other batch state
+rather than compensating reflexively). Tied directly into
+`write_tiers.py`'s own `commit_write()` entry point in the module's
+docstring — this is what should wrap the real `fn(**payload)` call
+there in a genuine deployment, though that wiring itself wasn't built
+this round, stated as a real, honest gap rather than silently closed.
+Proven against the real `set_position_size()` tool
+(`demo_write_tiers.py`, reusing `demo_policies.py`'s real
+`size_check_tool()`) rather than a toy stand-in function — 15/15 tests
+pass on the first real run, including the real tool's own result
+checked to match a direct call exactly, a genuine partial-success
+batch (a seat reservation committing, a card charge failing)
+correctly triggering compensation and undoing exactly the committed
+step, and `compensate_batch()` correctly refusing on a batch that
+isn't actually a partial failure. No bug found in this build's own
+first draft, stated plainly rather than manufactured. A new
+`okf_knowledge/policy-execution-ledger.md` concept file was added,
+honestly reporting zero real consumers in this repo yet;
+`/builds/okf-navigator/drift_check.py` caught one real, immediate
+omission on the first run (the new module's own real import of
+`approval_store.canonical_hash()` wasn't yet listed in that file's
+"## Consumers" section) — fixed, then re-confirmed clean across all
+four of this project's real `okf_knowledge/` bundles via
+`test_drift_check.py`. All 46 of `policy-control-plane`'s own
+pre-existing tests re-run via `python3 -m unittest discover`,
+confirming zero regression from this round's additions.
+
+Deliberately not built this round: the actual wiring of
+`execution_ledger.py` into `write_tiers.py`'s `commit_write()` (a real
+next move, left for when a concrete caller needs it rather than
+speculatively bolted on); the article's token-budget gateway with
+sensitivity-based model routing, its redaction-by-destination table
+with a request-scoped PII vault, and its evaluation-gate config with
+regression thresholds — three more real, well-specified mechanisms
+visible in the fuller text, each a plausible future round, left
+unbuilt in favor of shipping one well-tested mechanism this round
+rather than three rushed partial ones (the same discipline already
+stated for the original PDF-bundle round's own three next-moves).

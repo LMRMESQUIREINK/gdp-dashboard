@@ -22,3 +22,5 @@ execute under that same approval.
   reuses `canonical_hash()` directly.
 - [policy-init.md](./policy-init.md) -- re-exports `ApprovalStore`/
   `canonical_hash`.
+- [policy-execution-ledger.md](./policy-execution-ledger.md) -- reuses
+  `canonical_hash()` directly.

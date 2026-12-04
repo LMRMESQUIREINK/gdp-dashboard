@@ -372,3 +372,37 @@ correctly flagged the real, undocumented new consumer edges onto
 `policy/evaluator.py` and `policy/model.py` before the bundle was
 updated, then came back clean once they were added, the same real
 drift-detection discipline that bundle's own build round established.
+
+## Extended again: the Blueprint article's full text, and its execution ledger
+
+The Blueprint article's complete text (not the earlier PDF-bundle
+excerpt `write_tiers.py` was built from) arrived in a later round. Its
+own literal `guard_write()`/`Domain` code was checked directly against
+`write_tiers.py` — faithful in substance (same three tiers, same
+fail-toward-more-friction rule), with the already-built
+stage/commit-and-pinned-payload flow being a real, deliberate
+strengthening over the article's simpler boolean checks, not a
+divergence needing a fix.
+
+The fuller text's one genuinely new, well-specified mechanism not in
+the PDF excerpt: `policy/execution_ledger.py` — `ActionStatus`
+(`staged`/`confirmed`/`committed`/`failed`/`unknown`), with `unknown`
+as the honest state for a call that timed out mid-flight (never
+silently retried or dropped), `reconcile()` resolving an `unknown`
+entry against an idempotent probe of the real system of record, and
+`batch_needs_compensation()`/`compensate_batch()` undoing exactly the
+committed step of a genuine partial-success batch (never run
+reflexively on any other batch state). Checked `/builds/` first:
+`interface-lift-toolkit`'s `ledger.py` is an unrelated performance
+ledger; `agent-checkpoint-layer`'s WAL checkpoints a workflow's own
+stage transitions, which never represent a genuinely ambiguous
+in-flight call the way this does. Proven against the real
+`set_position_size()` tool (15/15 tests), including a real
+seat-reservation-commits/card-charge-fails compensation scenario. Full
+write-up: Addendum 5 in `/notes/okf-rag-agentic-bundle-analysis.md`.
+
+Deliberately not built this round: wiring `execution_ledger.py` into
+`write_tiers.py`'s `commit_write()` itself, and the article's
+token-budget gateway, redaction-by-destination table, and
+evaluation-gate config — each a real next move, left unbuilt in favor
+of one well-tested mechanism this round.
