@@ -144,3 +144,41 @@ idea, but it's a decision table, not an algorithm with the same kind of
 concurrency/state-machine subtlety that made the circuit breaker worth
 building for real — a direct port would mostly just be an `if` chain
 with no interesting behavior to prove wrong by testing.
+
+## `delivery_economics.py` — a second source's cost-per-accepted-outcome rule
+
+Extended from a different, genuinely new article found embedded in a
+later multi-article PDF upload: "Stop Buying AI Agents. Start Building
+Harnesses." (Andrii Tkachuk, Medium) — full write-up in
+`/notes/stop-buying-ai-agents-and-repeat-harness-articles-analysis.md`.
+That article's own worked example (Setup A: $120 total cost, 30
+accepted PRs, $4.00/PR; Setup B: $200 total cost, 80 accepted PRs,
+$2.50/PR) makes a real, non-obvious point: the setup that costs **more
+in total** is **cheaper per accepted result** — reproduced here exactly
+via `compare_setups()`, which reports both comparisons independently
+rather than collapsing them into one verdict. The fuller formula sums
+six real cost categories (inference, execution, allocated fixed
+infrastructure, licenses, platform operations, human review/rework),
+and two of the article's own explicit rules are enforced as code rather
+than left as advice: a run with **zero accepted outcomes** raises
+`NoAcceptedOutcomes` instead of silently reporting a cost of `$0` or a
+divide-by-zero `inf`/`NaN` ("don't let a zero in the numerator hide
+that"), and `compare_to_baseline()` raises `NoBaselineRecorded` rather
+than defaulting a missing baseline to zero, since crediting a new setup
+with an "improvement" against no real baseline risks crediting the
+platform for a change in team behavior that had nothing to do with it.
+
+Checked `/builds/` first: `capacity_planner.py` (this same build) sizes
+AI infrastructure from workload assumptions — a different question from
+"was this rollout worth it." `gate-floor-checker` distinguishes an
+improvable failure from a structural one, not a cost-per-outcome ratio.
+`paired-bootstrap-ratchet` checks statistical significance of an
+accuracy claim, not an economics claim. Nothing in this project computed
+a cost-per-accepted-outcome metric with these two guards before this.
+
+13/13 tests pass (42/42 across the whole toolkit, up from 29), including
+the article's own Setup A/B numbers reproduced exactly, a real-baseline
+improvement case, a real-baseline regression case (not forced to read as
+an improvement), and an exact-tie case correctly read as "not improved."
+No bug found in this round's extension, stated plainly rather than
+manufactured.

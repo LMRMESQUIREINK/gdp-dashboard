@@ -6797,6 +6797,49 @@ yourself every time.
   discrimination test for the opposite (understated) direction the real
   source never exhibited. No bug found in this round's extension, stated
   plainly rather than manufactured.
+- **Deep analysis + extended build from a second same-day bare PDF
+  upload bundling three more articles**: a much fuller version of the
+  already-analyzed "AI Agents (07): Agentic Harness (Frameworks)," a
+  genuinely new article, "Stop Buying AI Agents. Start Building
+  Harnesses." (Andrii Tkachuk — a fourth source from this author), and
+  a byte-identical repeat of the already-analyzed "The Harness Is the
+  Product." Full write-up in
+  `/notes/stop-buying-ai-agents-and-repeat-harness-articles-analysis.md`.
+  Per the "diff before redoing" rule, articles 1 and 3 were checked
+  line-for-line against existing notes and confirmed to add nothing new
+  needing a correction or rebuild — article 1's extra material (CrewAI's
+  concrete state/knowledge/memory backends, the LOMEO acronym, the RAG
+  pipeline's eight steps) is description of real, well-known library
+  defaults, not a new claim. **Article 2's claims checked directly**:
+  AWS Lambda's "30-minute timeout at the time of writing" is correct and
+  precisely dated (a real, very recent 2026 doubling from 15 minutes,
+  independently confirmed); AgentCore Runtime's 8-hour default
+  `maxLifetime` and AgentCore Identity's 8-hour token expiry both
+  confirmed exactly against AWS's own current docs; the real AWS
+  "Extend Claude Code to remote sessions on Amazon Bedrock AgentCore"
+  blog post and its Opus-plans/Sonnet-implements/Opus-reviews-with-3-
+  attempts claim both corroborated, with one honest unresolved point
+  (the article's exact repo name wasn't independently matched against a
+  differently-named but closely related AWS sample repo found by
+  search — plausibly a second, differently-scoped sample, not
+  confirmed either way). **Built**: checked `/builds/` first — nothing
+  computed a cost-per-accepted-outcome metric with the article's own
+  two explicit guards enforced as code — extended
+  `/builds/ai-system-design-toolkit/` (same AI-infrastructure-economics
+  domain as its existing `capacity_planner.py`) with
+  `delivery_economics.py`: `cost_per_accepted_outcome()` reproduces the
+  article's own worked Setup-A/B example exactly (the higher-total-cost
+  setup is the cheaper one per accepted result) and raises
+  `NoAcceptedOutcomes` on a zero-accepted-outcomes run rather than
+  returning `$0`/`inf`/`NaN`; `compare_to_baseline()` raises
+  `NoBaselineRecorded` rather than defaulting a missing baseline to
+  zero, enforcing the article's "establish the baseline before the
+  rollout" rule as a precondition rather than a reminder. 13/13 new
+  tests pass (42/42 across the whole toolkit, up from 29), including a
+  real improvement case and a real regression case against a supplied
+  baseline (neither forced to read the other way) and an exact-tie case
+  correctly read as "not improved." No bug found in this round's
+  extension, stated plainly rather than manufactured.
 
 ---
 
