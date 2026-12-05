@@ -7027,6 +7027,47 @@ yourself every time.
   manufactured. Deliberately not built: Omarchy's package-management
   layer, Postiz/DBX's mature products, PhotoPrism's media pipeline, and
   any rebuild of Harness² itself, already covered.
+- **Week 27 of the same newsletter series** — Gitea, Mole, Nextcloud,
+  CodexBar, Devbox. Full write-up in
+  `/notes/week27-oss-repos-analysis.md`. Gitea (MIT, GH-Actions-
+  compatible workflows), Nextcloud (AGPLv3, PHPUnit/Behat/Vitest/
+  Playwright test layers), and Devbox (Apache 2.0, "400,000 package
+  versions") all confirmed exactly against real source. Mole confirmed
+  with real understatements (a 7th `mo` subcommand, `--dry-run` on two
+  more commands than named) plus a real impersonation warning in its
+  own README not mentioned by the article (three lookalike domains,
+  one fake Windows app) — the same typosquat-risk pattern already
+  flagged for `morluto/rea`. **CodexBar's real README lists 138 named
+  provider integrations against the article's 12-plus-"several"** — by
+  far the largest understatement found in this series to date — and
+  ships a real Linux desktop app with an "Omarchy widget," a direct
+  integration with the exact repo analyzed last round. **The round's
+  central finding**: CodexBar's own `docs/predictive-refresh-policy.md`
+  is an exceptionally rigorous engineering decision record — a complete
+  literal decision table for its "Adaptive refresh" polling mode, an
+  options-considered table rejecting EWMA/Bayesian/bandit approaches as
+  unauditable, a named list of required test cases, and real measured
+  evidence (a 20-run `hyperfine` benchmark, a frozen 1,780-record replay
+  trace with its own SHA-256) — all unmentioned anywhere in the Week 27
+  article itself, found only by reading past the README into `docs/`.
+  **Built**: `/builds/adaptive-refresh-policy/` — checked `/builds/`
+  first (`account-headroom-monitor`, built last round from Omarchy,
+  adapts polling to usage-quota proximity; this mechanism adapts to
+  UI-interaction/activity recency and power/thermal state instead, a
+  genuinely different signal) — a literal reimplementation of the real
+  policy table, using the source's own "Required tests" section
+  directly as this build's test plan. 24/24 tests pass on the real
+  run, covering every one of the source's own named required cases
+  (all six table boundaries, Low-Power-beats-recent-interaction,
+  serious/critical-thermal-forces-constrained, future-timestamp-never-
+  negative, activity-caps-only-slower-never-constrained, the exclusive
+  5-minute boundary, and the 2–30-minute bounds). No bug found,
+  stated plainly rather than manufactured. Deliberately not built:
+  Gitea/Nextcloud/Devbox (mature, complete products), Mole (macOS-
+  specific), CodexBar's real local-process/transcript scanner (needs a
+  real running agent process to scan) and its full 138-provider
+  polling surface (each a bespoke auth/API adapter, not a shared
+  mechanism).
 
 ---
 
