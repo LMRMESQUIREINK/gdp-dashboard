@@ -7068,6 +7068,37 @@ yourself every time.
   real running agent process to scan) and its full 138-provider
   polling surface (each a bespoke auth/API adapter, not a shared
   mechanism).
+- **Analysis-only round, and a clean verification result: "AI Engineer
+  vs AI Forward Deployed Engineer (FDE)"** (Vijayasekhar Deepak,
+  read.vijayasekhardeepak.com) -- a different kind of piece from the
+  same author's usual "Week N" repo-survey series: a long-form career/
+  role-comparison article, no code or repos to check. Full write-up in
+  `/notes/ai-engineer-vs-fde-analysis.md`. Measured first: several
+  sections of the pasted text reference structured content (a
+  section-4 comparison table, two section-5 skills lists, a section-8
+  numbered project list) that never actually arrived -- consistent with
+  markdown tables/lists failing to survive the paste, a property of
+  the text as received here, not a claim about the real published
+  article. All three of the article's checkable external claims were
+  verified via web search against real, current hiring material and
+  held up closely: OpenAI's FDE scope (discovery through production
+  rollout, eval-driven feedback) matches its real SF posting almost
+  verbatim; Anthropic's FDE scope (MCP servers, sub-agents, agent
+  skills, white-glove enterprise deployment, the Applied AI team)
+  matches real Greenhouse postings near-verbatim; Palantir's "embedding
+  engineers with customers... including supply chain" claim matches
+  Palantir's own real postings' language and named supply-chain example
+  precisely. The article's banking-assistant project walkthrough is
+  explicitly self-flagged as illustrative, not a real deployment claim
+  -- nothing to fact-check there. **No build this round**: checked
+  `/builds/` first -- `agent-readiness-scorecard`, `ten-k-website-
+  grader`, and `ds-2027-skills-scorecard` already cover this project's
+  skills/maturity-rubric-scorer pattern, and the one piece of content
+  specific enough to ground a fourth one (the article's own two skills
+  lists) is exactly the content missing from the pasted text. Same
+  call as the Week 19/20/21/24 newsletter rounds: a clean, fully-
+  verified source with nothing narrow and sandbox-testable underneath
+  it isn't itself a reason to build something.
 
 ---
 
