@@ -7099,6 +7099,64 @@ yourself every time.
   call as the Week 19/20/21/24 newsletter rounds: a clean, fully-
   verified source with nothing narrow and sandbox-testable underneath
   it isn't itself a reason to build something.
+- **Deep analysis + new build from a bare repo link plus article text:
+  "30 AI Agents Every AI Engineer Must Build"** (Fareed Khan, a
+  fifteenth source from this author) — the largest-scope source this
+  project has analyzed: 30 distinct agent architectures, each run in
+  real code against its "simplest design" rival. Full write-up in
+  `/notes/thirty-agents-analysis.md`. Cloned the real
+  `FareedKhan-dev/thirty-agents` repo (MIT, `LICENSE` correctly naming
+  Fareed Khan) and confirmed all 30 real agent modules exist exactly as
+  named, each with real committed test files and run results. Checked a
+  representative sample of external citations via web search: GitHub
+  Copilot's dotnet/runtime deployment (878 PRs, 535 merged, ten months)
+  and Airbnb's LLM test migration (3,500 files, six weeks, vs. a real
+  ~1.5-year manual estimate) both confirmed exactly; InjecAgent
+  (chapter 26's benchmark, Zhan et al., ACL Findings 2024) confirmed
+  real; Anthropic's "37% token reduction" claim (chapter 7) found only
+  in secondary sources attributing it to a real feature, not directly
+  in Anthropic's own primary page text this round — with a useful side-
+  finding that chapter 8's separate "30 to 50 tools" citation is a
+  genuinely different Anthropic statistic (an 85% token cut) for a
+  different feature, not a conflation; Harvey's playbook-review "53%
+  to 87%" rubric claim (chapter 3) traces to a real blog post, but the
+  specific figures weren't locatable in available secondary coverage —
+  `source-is-silent` from this check. **Checked `/builds/` first across
+  all 30 chapters**: several substantially overlap with existing
+  builds (chapter 1's classifier-with-confidence-cascade ~
+  `jev-pattern-router`; chapters 9/27's plan-ledger/approval-gateway ~
+  `agent-checkpoint-layer`/`policy-control-plane`; chapter 20's
+  fact-first scribe ~ the Required/Forbidden grounding mechanism in
+  `ai-agent-testing-framework`; chapter 30's scheduled watch ~
+  `run-terminal-ledger`) — named rather than rebuilt. **The one
+  genuinely new mechanism**: chapter 26's `flow_policy` — a real
+  value-provenance taint-tracking check (block a tool-call argument
+  whose value was seen in earlier untrusted tool output and not in the
+  user's own request), distinct from `policy-control-plane`'s
+  condition-based evaluation, `html-ai-sanitizer`'s pre-extraction
+  hiding, and `security-trimmed-index`'s ACL filtering — none of which
+  track where a value originated. **Built**:
+  `/builds/tool-flow-taint-guard/` — an independent reimplementation of
+  `flow_policy`/`is_read`/`guard()`'s control flow, plus a
+  `ConversationGuard` making the real module's implicit, accumulating
+  untrusted-value set across a multi-turn episode into explicit, tested
+  behavior. The real model-based second guard layer is kept as a
+  pluggable `ActionChecker` interface (no live model access from this
+  sandbox, the same standing restriction as every model-dependent build
+  here) whose call signature structurally enforces the real source's
+  own isolation property — it cannot be handed the raw argument values
+  it exists to stay blind to, since the signature never offers them.
+  22/22 tests pass on the real run, including a direct reproduction of
+  the real source's own `free_check()` finding (the flow policy alone,
+  zero model calls, blocking a data-stealing-style attack) and a spy
+  callback proving the flow policy always runs, and can short-circuit,
+  before the action checker. No bug found in this build's own first
+  draft, stated plainly rather than manufactured. Deliberately not
+  built: the other 29 chapters' mechanisms (duplicative or needing a
+  live model/system this sandbox lacks), the real InjecAgent dataset
+  itself (representative hand-built scenarios used instead), and
+  exhaustive verification of all 30 chapters' citations (a five-
+  citation sample was checked, given the source's scale).
 
 ---
 
