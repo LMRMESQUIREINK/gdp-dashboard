@@ -6958,6 +6958,24 @@ yourself every time.
   workload), and a "many brains, many hands" scheduler (the article's
   own trade-off there is a model-reasoning question, not a fixed
   mechanism).
+- **A repeat upload correctly checked rather than redone.** The Week 25
+  newsletter article ("5 Open-Source GitHub Repositories Every
+  Developer Should Know in 2026" — REA, OpenSEO, Apache Superset,
+  Openship, Handy) was pasted again, this time in full with its own
+  ASCII workflow diagrams rather than the tighter summary analyzed
+  before. Per this project's "diff before redoing" rule, checked every
+  claim in the fuller text against `/notes/
+  oss-ai-engineering-stack-week25-analysis.md` before touching
+  anything — all of it matches what that round already confirmed
+  directly against the real repos. One genuinely more specific claim
+  (Openship's desktop/self-hosted-server/hosted three-way split) was
+  checked directly against a fresh clone and confirmed, close enough to
+  the real README's own wording ("Solo? Use the desktop app," an
+  always-on bare/Docker mode for teams, a separate hosted-SaaS
+  `docker-compose.yml`) even though the exact vocabulary differs.
+  Written as Addendum 1 to the existing note rather than a new file or
+  a rebuild. No new build — nothing in the fuller text points at a gap
+  the prior round's reasoning doesn't already cover.
 
 ---
 

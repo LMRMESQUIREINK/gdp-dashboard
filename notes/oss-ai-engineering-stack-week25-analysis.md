@@ -82,3 +82,35 @@ the mature technology, not something this project would reimplement.
 With Weeks 19 through 25 now all analyzed, this is the first round in
 the series to turn up zero new discrepancies worth flagging — reported
 as a genuine clean result, not a sign verification was skipped.
+
+## Addendum 1: the same article, pasted in full, checked rather than redone
+
+The same Week 25 article was pasted again in a later round, this time
+with the fuller prose and the author's own ASCII workflow diagrams
+included rather than a tighter summary. Per this project's own "diff
+before redoing" rule, this was checked against the analysis above
+before touching anything — every quoted claim in that fuller text
+(REA's three-stage Decompile/Understand/Recreate workflow, OpenSEO's
+Semrush/Ahrefs tagline and DataForSEO cost structure, Superset's
+no-code/SQL-Lab/semantic-layer/caching feature list, Openship's
+stack-detection and snapshot/rollback claim, Handy's Silero/Whisper/
+Parakeet stack) matches what this note already confirmed directly
+against the real repos — no new checkable claim or correction needed.
+
+One genuinely new, more specific claim in the fuller text was checked
+directly rather than assumed to hold by extension: Openship's "desktop
+mode for individuals, a self-hosted server mode for teams, and a
+hosted option for developers who do not want to run the control plane
+themselves." Re-cloned `oblien/openship` fresh and confirmed the real
+README documents this same three-way split, in its own words rather
+than the article's exact phrasing — "Solo? Use the desktop app" (runs
+locally, nothing exposed, nothing left running); an always-on "bare
+mode" or Docker install once push-to-deploy/team access/app-hosting is
+needed; and a separate root `docker-compose.yml` for the hosted SaaS/
+control-plane offering. The framing matches closely enough to confirm
+the article's claim, even though the vocabulary isn't a verbatim match
+to the README's own section headings.
+
+No build this round either — the one new, specific claim checked out,
+and nothing in the fuller text points at a gap this project's existing
+`/builds/` doesn't already cover for the reasons stated above.
