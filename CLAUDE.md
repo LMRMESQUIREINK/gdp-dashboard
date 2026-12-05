@@ -6840,6 +6840,67 @@ yourself every time.
   baseline (neither forced to read the other way) and an exact-tie case
   correctly read as "not improved." No bug found in this round's
   extension, stated plainly rather than manufactured.
+- **Deep analysis + new build from a bare repo link:
+  `deepseek-ai/deepseek-harness`** — DeepSeek AI's own open-source
+  coding-agent harness (`dsh`): a Web UI, desktop app, SSH launch,
+  Python and JSON-RPC SDKs, subagent delegation (including a Claude
+  Code backend as one of several providers), MCP tool support, and a
+  ~60-package monorepo under an "everything-is-a-plugin" architecture
+  built on a separate meta-framework, Cordis. Full write-up in
+  `/notes/deepseek-harness-analysis.md`. Cloned fresh (25,267 files,
+  latest commit the same day as this analysis) rather than
+  summarized from the README. **Confirmed distinct from this
+  project's earlier, unrelated DeepSeek source** (`deepseek-ai/
+  dsh-superagent-prototype`, `/notes/dsh-superagent-analysis.md`,
+  `/builds/dsh-thread-mandate/`) by direct grep — zero shared
+  terminology despite the coincidental `dsh` abbreviation, which here
+  is simply the CLI binary name. Checked rather than repeated: the
+  README's Cordis citation (arXiv:2608.25512, "A Programming Paradigm
+  for Spatiotemporal Composability") confirmed real via web search
+  (arxiv.org itself stays blocked from this sandbox, same standing
+  restriction); `@deepseek-ai/cordis` (npm, real, v4.1.0) and the
+  unscoped upstream `cordis` package's own npm description
+  ("Meta-framework of spatiotemporal composability") independently
+  corroborate the paper's exact framing without needing arxiv.org at
+  all; `git ls-remote` against `cordiverse/cordis` resolves cleanly
+  despite a direct page fetch returning 403 (the same page-vs-clone
+  split already documented in this project); `@deepseek-ai/dsh` is a
+  real published npm package (`0.2.2-rc.5`, a few patches behind this
+  clone's in-development `0.2.3-alpha.4`, exactly the right
+  relationship for a release vs. an alpha branch).
+  `AGENTS.md` (symlinked as `CLAUDE.md` throughout the repo) is one of
+  the most precisely written engineering-conventions documents this
+  project has read from any source — credited directly, including its
+  "Model-visible iff logged" rule and a named, real
+  `scripts/verify-empty-catch.ts` checker enforcing an empty-catch
+  convention rather than just describing it. **Built**:
+  `/builds/subagent-admission-pool/` — read
+  `packages/subagent/subagent/src/names.ts` and the capacity-pool
+  logic in `activation.ts` in full (not the package README's prose
+  summary) and independently reimplemented both: synchronous
+  per-creator name reservation (`^[a-z][a-z0-9-]{0,31}$`, first-free
+  `agent-N` on omission, duplicate/invalid rejection before touching
+  any state, and the source's own documented stale-release-after-
+  replacement subtlety, reproduced as a real failing-then-passing
+  sequence rather than trusted from its code comment) and a shared,
+  deliberately non-queueing per-root capacity pool
+  (`ACTIVATION_LIMIT_REACHED` raised immediately on a full pool, for
+  the source's own stated reason — "a parent waiting for descendants
+  must not wait for its own occupied slot" — with the root itself
+  never consuming a slot, and `running` correctly allowed to exceed
+  `limit` right after a configured decrease rather than clamped).
+  Checked `/builds/` first: `agent-checkpoint-layer` checkpoints one
+  linear workflow's stage transitions, `dsh-thread-mandate` governs
+  Mandate/Subscription authorization fan-out, `interface-lift-toolkit`
+  is a tool registry — none of them do admission control for a pool of
+  concurrently-running children. 29/29 tests pass on the real run. No
+  bug found in this round's build, stated plainly rather than
+  manufactured. Deliberately not built: the surrounding 1,589-line
+  `SubagentManager`/`Activation` process lifecycle itself (needs a
+  real process/session layer this sandbox has no reason to fake), the
+  ACP/Codex/Claude-Code external-provider wire protocols, and a
+  broader audit of the other ~55 packages — out of proportion to one
+  round given the repo's scale.
 
 ---
 
