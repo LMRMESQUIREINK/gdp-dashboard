@@ -94,6 +94,11 @@ answers, in order:
   sales page/offer doesn't (a discount that isn't live, a feature
   that's still a TODO in the build prompt) creates a mismatch the first
   visitor will catch immediately.
+- **If a variant names a specific third-party integration the offer
+  depends on**, run `.claude/skills/pitch-cost-disclosure-check` before
+  calling it done — a "free"/"included" claim next to an undisclosed
+  real paid prerequisite is the exact gap
+  `/notes/contentskills-pitch-analysis.md` found in a real pitch.
 
 ## When this stage completes
 
