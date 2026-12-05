@@ -6976,6 +6976,57 @@ yourself every time.
   Written as Addendum 1 to the existing note rather than a new file or
   a rebuild. No new build — nothing in the fuller text points at a gap
   the prior round's reasoning doesn't already cover.
+- **Week 26 of the same newsletter series** — Omarchy, Postiz, DBX,
+  Harness², PhotoPrism. Full write-up in
+  `/notes/week26-oss-repos-analysis.md`. Harness² (`google-research/
+  harness2`) is a repeat appearance from a different source, already
+  covered in `/builds/recursive-harness-primitives/` — re-cloned fresh
+  and every specific claim (Propose–Probe–Compose, the task/
+  harnessing-level recursion split, OpenCode/Codex executors, the
+  "not an officially supported Google product" line, and all four
+  lines of the quoted demo command) matched the real repo verbatim.
+  Cloned the four genuinely new repos: Omarchy (`omacom/omarchy`, DHH's
+  real Linux distribution — LICENSE names him directly) confirmed its
+  Podman/hardware-aware-local-model and Mise-managed-runtime claims
+  exactly, but understates its real 22-launcher AI-agent table (the
+  article names 7) — and one of those 22, `dsh` (DeepSeek Harness),
+  is the exact `deepseek-ai/deepseek-harness` repo this project
+  independently analyzed and built `/builds/subagent-admission-pool/`
+  from in the immediately preceding round, with real deployment detail
+  (its own no-approval permission preset, a `DSH_TELEMETRY_MODE`
+  opt-out) this project's own source-code-level round never covered.
+  **A real, dated internal contradiction found and resolved via web
+  search**: Omarchy's own two manual pages disagree on "Cursor" vs.
+  "Grok Build" — resolved as a genuine mid-transition state, not an
+  error, after confirming SpaceX/xAI's real $60B Anysphere (Cursor's
+  parent) acquisition and its announced Cursor→Grok-Build desktop-app
+  rebrand. Postiz (`gitroomhq/postiz-app`, AGPL-3.0, Next.js/NestJS/
+  Prisma-PostgreSQL/Temporal) confirmed exactly, and its separate
+  `postiz-agent` repo ships its OWN independent DeepSeek Harness
+  plugin bundle — a second, unrelated Week 26 repo naming the same
+  harness this project has now built from twice. DBX (`t8y2/dbx`, "100+
+  databases in 25 MB," a separately-distributed Rust MCP server) confirmed
+  exactly, plus a precision addition the article omits: a real legacy-
+  env-var migration rule where an old permission flag can only ever
+  narrow access and is permanently superseded the instant a central
+  policy is saved. PhotoPrism (AGPL-3.0, RAW/PWA/EXIF-XMP/WebDAV/
+  membership-gated maps) confirmed exactly. **Built**:
+  `/builds/account-headroom-monitor/` — checked `/builds/` first
+  (`provider_breaker.py` is failure-triggered, not usage-based;
+  `token_budget_gateway.py` enforces one account's hard caps, no
+  multi-account comparison) — a standalone reimplementation of
+  Omarchy's own three stated multi-account monitoring rules: notify-
+  never-auto-switch (enforced via frozen dataclasses, proven to have
+  no mutating side effect), most-headroom-by-percentage-not-raw-count
+  switch recommendation, adaptive polling that speeds up exactly at
+  the real source's own worked 80% boundary (95% threshold, 15-point
+  margin), and a soonest-frees-up-first fallback when every account is
+  over threshold. 20/20 tests pass on the real run, including a
+  deliberately-constructed fixture proving the percentage-vs-raw-count
+  discrimination. No bug found, stated plainly rather than
+  manufactured. Deliberately not built: Omarchy's package-management
+  layer, Postiz/DBX's mature products, PhotoPrism's media pipeline, and
+  any rebuild of Harness² itself, already covered.
 
 ---
 
