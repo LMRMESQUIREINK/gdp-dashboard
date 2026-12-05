@@ -6901,6 +6901,63 @@ yourself every time.
   ACP/Codex/Claude-Code external-provider wire protocols, and a
   broader audit of the other ~55 packages — out of proportion to one
   round given the repo's scale.
+- **Deep analysis + new build from a pasted article: "Scaling Managed
+  Agents: How Anthropic Decouples the Brain from the Hands"**
+  (vijayasekhardeepak.com) — a secondary write-up of a real Anthropic
+  engineering article. Full write-up in
+  `/notes/scaling-managed-agents-analysis.md`. Fetched the primary
+  source directly (`anthropic.com/engineering/managed-agents`,
+  "Published Apr 8, 2026") rather than trusting the pasted paraphrase.
+  All six of the secondary piece's quoted function signatures
+  (`execute`/`provision`/`wake`/`getSession`/`emitEvent`/`getEvents`)
+  and both credential-isolation patterns (Git-token-in-sandbox-init;
+  OAuth-vault-behind-a-proxy for MCP) confirmed essentially verbatim
+  against the primary text — unusually precise secondary reporting,
+  credited directly. The Sonnet 4.5/Opus 4.5 claim confirmed, with one
+  precision add: Anthropic's own name for the phenomenon is "context
+  anxiety," a specific term the secondary piece's thinner paraphrase
+  drops. **Found a real content-loss gap**: the pasted article's own
+  Section 7 reads "Anthropic reported the following improvements:"
+  with literally nothing after it — the primary source's actual
+  figures belong there (p50 TTFT down ~60%, p95 down over 90%, from
+  lazy container provisioning), independently corroborated by a
+  secondary DEV Community source citing the same two numbers. Also
+  flagged a precision note: the pasted article frames Brain/Hands/
+  Session as three symmetrically-defined co-equal parts, while the
+  primary source formally names and defines only session/harness/
+  sandbox, glossing "brain" (Claude+harness) and "hands"
+  (sandboxes+tools) as an informal metaphor layered on top — not a
+  fourth and fifth component beside "session." **Built**: `/builds/
+  managed-session-log/` — checked `/builds/` first (`agent-checkpoint-
+  layer` checkpoints one linear workflow's fixed named stages, a
+  different shape from an open-ended event stream;
+  `policy-control-plane/execution_ledger.py` tracks one action's
+  status, not a full conversational history with harness-controlled
+  context projection) — a durable, append-only session event log
+  matching the primary source's own primitives exactly: `emit_event`/
+  `get_events` (a true positional slice, kind-filterable without
+  renumbering)/`get_session`/`wake`, plus `build_context_window()`
+  proving the article's central distinction ("the session stores what
+  happened; the harness decides what Claude needs to see next") —
+  an event omitted from the model's working set is never actually
+  lost. Proven with a genuine subprocess crash, not a mock:
+  `harness_runner.py` killed with `os._exit(1)` right after an event's
+  commit, a fresh process resuming from only the durable log.
+  **Found and fixed a real bug while writing that test, not read off
+  the article**: the first draft's resume logic restarted blindly from
+  `last_seq // events_per_turn`, silently duplicating the interrupted
+  turn's step with no record a crash had happened at all — fixed by
+  marking the interrupted step `tool_call_abandoned` explicitly before
+  redoing the turn, rather than silently pretending the crash never
+  happened. 21/21 tests pass on the real run. Deliberately not built:
+  the credential-isolation patterns (already covered by this project's
+  existing `policy-control-plane/policy/redaction_vault.py` object-
+  capability vault in an adjacent domain), TTFT/lazy-provisioning
+  benchmarking (the real numbers are now primary-confirmed, but
+  nothing in this sandbox to benchmark against without fabricating a
+  workload), and a "many brains, many hands" scheduler (the article's
+  own trade-off there is a model-reasoning question, not a fixed
+  mechanism).
 
 ---
 
