@@ -7357,6 +7357,66 @@ yourself every time.
   own site (no single source covers all eight vendors, and most are
   unreachable from this sandbox) — the catalog is explicit, dated, caller-
   maintained data instead, stated as such rather than oversold as live.
+- **Deep analysis + extended build from a pasted article: "Karpathy's
+  Agentic Engineering Lifecycle Explained"** (vijayasekhardeepak.com) —
+  Andrej Karpathy's "Agentic Engineering" framing mapped onto a concrete
+  7-stage workflow (Setup → Inject lifecycle skills → Build → Deploy →
+  Govern → Evaluate → Publish) built around Google's real "Agents CLI."
+  Full write-up in `/notes/karpathy-agentic-engineering-lifecycle-analysis.md`.
+  Noted plainly rather than acted on: the pasted URL was the previous
+  round's article URL, almost certainly a copy-paste slip, since the
+  title and body are unambiguously a new, different piece. Fetched the
+  real cited primary source directly (a Google Cloud blog post dated
+  2026-07-29) rather than trusting the paraphrase: the exact install
+  command (`uvx google-agents-cli setup`), several real `agents-cli`
+  subcommands, and the Deploy/Govern stage components (Sessions, Memory
+  Bank, code-execution sandbox / Agent Identity, Agent Gateway, Model
+  Armor) all confirmed accurate. Two real, precise imprecisions found:
+  the article's generic "Fetch/Fetch/Reconcile" Build-stage framing
+  understates how concrete the real page's own worked example is (three
+  purpose-built function tools — `fetch_company_disclosures`,
+  `fetch_public_claims`, `reconcile_claims_vs_disclosures` — not generic
+  placeholders); and the article's Evaluate-stage summary ("grounding and
+  hallucination") narrows the real page's own stated three graded
+  dimensions ("task success, tool-use quality, and hallucination"),
+  dropping two and substituting a term the real page doesn't use in that
+  specific list. Independently confirmed real and current: Karpathy's
+  real Feb 2026 coining of the term, Google Antigravity (a real,
+  Gemini-3-based agentic dev platform launched Nov 2025, positioned
+  directly against Claude Code/Cursor/Codex), and Agent Identity/Agent
+  Gateway/Model Armor as real, current Google Cloud products — with
+  Agent Gateway's confirmed real default-deny behavior ("by default, all
+  connections are blocked unless an explicit IAM policy grants access")
+  becoming the basis for this round's build. **Extended**
+  `/builds/policy-control-plane/` (checked `/builds/` first — nothing in
+  this project enforces a destination/hostname egress allow-list, though
+  `html-ai-sanitizer` covers the adjacent-but-distinct concern of
+  concealing content already present in a conversation) with
+  `policy/egress_gateway.py` — a real, default-deny egress allow-list
+  reproducing the article's own exact worked example ("permitted to
+  communicate only with: api.example.com, docs.example.com") against the
+  independently-confirmed real Agent Gateway default. `gated_fetch()`
+  wraps a real network-call function so a denied destination never
+  reaches it at all, proven with a call counter rather than merely
+  documented as the intent. 16/16 tests pass, including wildcard-
+  subdomain matching that correctly excludes both the bare apex domain
+  and an unrelated same-suffix hostname. No bug found in this module's
+  own first draft. **A real, pre-existing stale assertion found and
+  fixed while checking the baseline before extending, not caused by this
+  round's work**: `test_okf_impact.py`'s hardcoded "exact set of hop-2-
+  only consumer nodes" had fallen one entry behind the bundle's own real,
+  legitimate growth (`write_tiers.py` was wired to `execution_ledger.py`
+  in a later round than this snapshot's last update) — verified as a
+  genuine, correctly-documented edge via `okf-navigator`'s own
+  `drift_check.py` (which already confirmed the bundle's documentation
+  itself was accurate) before updating the hardcoded expectation, per
+  this project's "correct yourself in public" rule. `drift_check.py`
+  re-confirmed clean across all four of this project's real
+  `okf_knowledge/` bundles afterward. Deliberately not built: a
+  reimplementation of Google's real SPIFFE-based Agent Identity or its
+  Identity-Aware Proxy layer (needs a real GCP project) and a Model-
+  Armor-style content screener (already covered by
+  `/builds/html-ai-sanitizer/` in an adjacent domain).
 
 ---
 

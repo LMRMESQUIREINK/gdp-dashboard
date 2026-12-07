@@ -463,3 +463,52 @@ inside this directory — `okf_impact.py` resolves its bundle path
 relative to cwd, so running discovery from the repo root instead trips
 an unrelated, pre-existing path issue in that one file, not a
 regression from this round's work), confirming zero regression.
+
+## `policy/egress_gateway.py` (from "Karpathy's Agentic Engineering Lifecycle Explained")
+
+A real, default-deny egress destination allow-list, from the Govern
+stage of Google's real Agents CLI lifecycle (see
+`/notes/karpathy-agentic-engineering-lifecycle-analysis.md`), built
+against Google Cloud's own real Agent Gateway — checked directly
+against Google Cloud's own documentation before building this, not
+assumed from the source article alone: Agent Gateway really is
+default-deny ("by default, all connections are blocked unless an
+explicit IAM policy grants access"), matching the fail-toward-less-
+access discipline `write_tiers.py`/`token_budget_gateway.py` already
+use elsewhere in this build, arrived at independently from a different
+real source. The article's own exact worked example is reproduced
+literally: an agent permitted to reach only `api.example.com` and
+`docs.example.com`, with every other destination blocked.
+`check_destination()` is the decision point; `gated_fetch()` wraps a
+real network-call function so a denied destination never reaches it
+at all — proven with a call counter in
+`test_denied_destination_never_invokes_the_real_fetch`, not just
+documented as the intent. Distinct from this build's own
+`token_budget_gateway.py` (caps HOW MUCH an agent may spend, never
+WHERE it sends a request) and from `/builds/html-ai-sanitizer/`
+(conceals content already in the conversation, never which network
+destination a tool may reach). 16/16 tests pass on the real run,
+including the article's own exact allow-list example, a wildcard-
+subdomain match that correctly excludes both the bare apex domain and
+an unrelated same-suffix hostname (`notexample.com` vs. `*.example.com`),
+and a real empty-policy default-deny check. No bug found in this
+module's own first draft.
+
+**A real, pre-existing stale assertion found and fixed while checking
+the baseline before this extension, not caused by it**: running
+`test_okf_impact.py` before touching anything surfaced a failing
+hop-2-only-consumer snapshot check — the real set had grown to include
+`policy-execution-ledger.md`, which `drift_check.py` confirmed was a
+genuine, correctly-documented edge (`write_tiers.py` was wired to
+`execution_ledger.py` in a later round than when this specific
+snapshot assertion was last updated), not a bug. Fixed by verifying
+the new edge by hand against the real import graph, then updating the
+hardcoded expected set — per this project's own "correct yourself in
+public" rule, rather than silently loosening the check. A new
+`okf_knowledge/policy-egress-gateway.md` concept file was added,
+honestly reporting zero real consumers yet; `drift_check.py` re-run
+clean across all four of this project's real `okf_knowledge/` bundles
+afterward (18 modules checked for this build, up from 17). All of this
+build's own pre-existing test files re-run individually (both the
+`unittest`-collectible ones and the four custom-runner scripts this
+build also uses), confirming zero regression from this round's work.

@@ -104,11 +104,21 @@ for start in sorted(bundle):
         # the set of affected start nodes hasn't silently grown.
         pass
 affected_starts = {s for s in bundle if ({x.path for x in navigate(bundle, s, 2)} - {x.path for x in navigate(bundle, s, 1)})}
+# "policy-execution-ledger.md" joined this set in a later round: write_tiers.py
+# was wired to route commit_write() through ExecutionLedger.execute(), so
+# demo-write-tiers.md (hop 1 of write_tiers.py) now reaches
+# policy-execution-ledger.md only at hop 2 -- a real, correctly-documented
+# edge (confirmed clean by okf-navigator's drift_check.py against this same
+# bundle), not a bug. Verified by hand before updating this snapshot, per
+# this project's own "correct yourself in public" rule, rather than silently
+# loosening the check.
 check(affected_starts == {
-    "policy-approval-store.md", "policy-conditions.md", "policy-identity-bridge.md",
-    "policy-model.md", "prop-firm-position-sizing.md", "prop-firm-sizing.md",
+    "policy-approval-store.md", "policy-conditions.md", "policy-execution-ledger.md",
+    "policy-identity-bridge.md", "policy-model.md", "prop-firm-position-sizing.md",
+    "prop-firm-sizing.md",
 }, "the exact set of start nodes with real hop-2-only consumers matches what was hand-verified "
-   "against the real grep before this test was written -- no new, unverified edge has appeared",
+   "against the real grep (updated to include policy-execution-ledger.md once write_tiers.py "
+   "was wired to it in a later round) -- no new, UNVERIFIED edge has appeared",
    sorted(affected_starts))
 
 print(f"\n{len(FAILURES)} failed" if FAILURES else "\nALL CHECKS PASSED")
