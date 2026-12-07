@@ -7299,6 +7299,64 @@ yourself every time.
   deterministic failure-triage decision tree, both real and
   generalizable, left as named next moves rather than built alongside the
   one finding sharp enough to need a working counter-example.
+- **Deep analysis + new build from a pasted article: "My Practical Guide to
+  Choosing Between Closed and Open AI Models"** (vijayasekhardeepak.com) —
+  a personal LLM model-selection workflow piece (closed vs. open models,
+  crossed with thinking-tasks vs. standard-tasks), no code, no repo. Full
+  write-up in `/notes/closed-vs-open-ai-models-guide-analysis.md`. Loaded
+  the `claude-api` skill first, per this session's own standing trigger
+  rule for prompts naming Claude/Anthropic models, rather than answering
+  from memory. **A genuinely clean verification round**: all 12 named
+  models (Claude Opus 5.5, GPT 6.1 Sol, Fable 5.2, GPT 6 Luna, Claude
+  Sonnet 5.5, Grok 4.6, Kimi K3, GLM 5.3 Flash, Qwen 3.8, DeepSeek V4.1
+  Flash, Gemma 4, MiniMax M3) checked individually — the three Anthropic
+  models against the `claude-api` skill's own cached table, the other
+  nine via live web search — and every single one confirmed real, current,
+  and correctly categorized, with zero fabricated or garbled names,
+  unlike most vendor-pitch sources this project analyzes. Credited
+  directly: the article's "Opus 5.5 primary, Fable 5.2 occasional" pattern
+  for closed thinking-tier models independently matches Anthropic's own
+  internal guidance almost exactly (the `claude-api` skill states "ALWAYS
+  use `claude-opus-5-5` unless the user explicitly names a different
+  model," reserving Fable 5.2 for explicit asks) — arrived at from real
+  day-to-day use, not from reading that guidance. One added precision
+  found by reading OpenAI's own GPT-6.1 Sol announcement directly: Sol
+  and Opus 5.5, grouped together in the article as peer "primary thinking"
+  choices, aren't cost-equivalent in practice ($5.47 vs. $23.21 average
+  task cost per OpenAI's own figures) — not an error, since the article
+  never claims cost parity, just an unstated nuance. **Built**: checked
+  `/builds/` first (`listicle-integrity-checker`'s cross-snapshot-drift
+  mechanism is shaped for numeric metrics like star counts, not version-
+  numbered model names; `jev-pattern-router`/`ai-system-design-toolkit`
+  already cover routing by task complexity, so another router would be
+  duplicative) — `/builds/model-roster-staleness-checker/`, operationalizing
+  the article's own stated-but-mechanism-free principle #4 ("reevaluate
+  your choices regularly... don't stick with a model simply because
+  you've used it for a long time"): extracts named model versions from
+  text and flags any a time-stamped, caller-maintained catalog records as
+  superseded within the same vendor family. **The central discrimination
+  test reproduces a real case from this project's own history rather than
+  a synthetic one**: an earlier round's own `CLAUDE.md` entry (the
+  "Colibrì" model-list finding) correctly described "GLM-5.2," "Kimi K3,"
+  and "DeepSeek V4 Flash" as real and current at the time — checked
+  against today's real catalog, two of those three have genuinely been
+  superseded since (GLM-5.2 → GLM-5.3 → GLM-5.3-Flash; DeepSeek V4 Flash →
+  DeepSeek V4.1-Flash, which also retired the separate V4-Pro variant),
+  while Kimi K3 is correctly still current and left unflagged — exactly
+  the scenario the source article's own principle warns about, demonstrated
+  with this project's own real material. 16/16 tests pass, including the
+  real article's full 12-model roster producing zero findings (the honest
+  clean result) and two real CLI subprocess calls. **One real bug found
+  and fixed while verifying this build**: a first-draft test wrongly
+  assumed "GLM 5.3 Flash" appears once in the real article, when it's
+  genuinely repeated twice (a heading line plus the opening of the
+  following sentence, the same pattern the article uses for "Kimi K3:"/
+  "Qwen 3.8:") — fixed the test to match the real article's actual
+  structure rather than treating the extractor's correct behavior as a
+  bug. Deliberately not built: a live staleness feed polling each vendor's
+  own site (no single source covers all eight vendors, and most are
+  unreachable from this sandbox) — the catalog is explicit, dated, caller-
+  maintained data instead, stated as such rather than oversold as live.
 
 ---
 
