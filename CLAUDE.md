@@ -7230,6 +7230,75 @@ yourself every time.
   re-anchoring the method's brace index to the fully comment-stripped
   source before converting to a line number, with a regression test
   locking in the correction.
+- **Deep analysis + new build from a pasted Medium article: "Spec-Driven,
+  Agentic UI Automation with Playwright and Claude Code"** — a second
+  article from the same author as the round above (`tselva88`/
+  Selvaganesan Thangavelu), but a completely different, purely conceptual
+  framework (TypeScript/Playwright/Claude-Code-agents, not Java/Selenium/
+  TestNG), with no companion repo this time — confirmed directly via the
+  author's real GitHub, which lists exactly one public repo, the already-
+  analyzed `Selenium_Java_Test_Framework`. Full write-up in `/notes/
+  spec-driven-ui-automation-analysis.md`. Verified every specific
+  Playwright API claim against the real, currently-published package
+  (`npm pack playwright-core`, read the real type definitions directly):
+  `ariaSnapshot()`, `storageState`, `getByRole`/`getByLabel` all confirmed
+  real and accurate. Independently confirmed via Claude Code's own real,
+  current docs that subagent frontmatter genuinely supports an `effort`
+  field alongside `tools`/`model`, exactly as the article's prose claims.
+  **The round's central finding**: the article states, as an "honest
+  limit," "a hook can't tell which agent called it," and uses this to
+  justify restricting its own hooks to warnings rather than hard blocks
+  for its stated rule ("Only one agent can create or change a spec").
+  Checked directly against Claude Code's real hook documentation rather
+  than taken on the article's word — **the claim is false**: a
+  `PreToolUse` hook's input genuinely carries `agent_id`/`agent_type`,
+  identifying the calling subagent. **A second, substantive finding**:
+  searching for a companion repo instead surfaced that the official,
+  Microsoft-maintained `@playwright/cli` package (downloaded via
+  `npm pack`, not trusted from its README) shipped, in version `0.1.11`,
+  a reference doc literally titled "Spec-driven testing (plan → generate
+  → heal)" — later consolidated (not dropped) into `test-generation.md`
+  in the current `0.1.25`, confirmed by diffing both tarballs. The
+  overlap in framing is real, but the mechanism differs materially: the
+  official tool generates real per-scenario TypeScript test files and
+  treats the spec as secondary documentation reconciled after a code fix,
+  while the article's framework keeps the JSON spec as the one executable
+  artifact and the engine as the only code, identical for every test —
+  credited as a genuine architectural strength of the analyzed framework,
+  with its own real trade-off (losing the official tool's "any Playwright
+  engineer can read the healed code directly" property) stated plainly
+  rather than ignored. A convergent finding from reading both sources
+  together: the official tool's own healing section states, almost word
+  for word, the same non-negotiable rule the article states independently
+  ("stop and ask when it's unclear whether a change is intentional or a
+  regression" / "the test is never changed to make the application's bug
+  disappear"). **Built**: `/builds/agent-write-scope-guard/` — checked
+  `/builds/` first (`agent-md-validator` statically checks agent
+  frontmatter, `claude-code-mods` uses the unrelated plugin `$`-API mod
+  mechanism, `policy-control-plane` has no Claude Code hook schema
+  awareness) — a real `PreToolUse` hook script operationalizing the
+  article's own stated writer-exclusivity rule as a genuine hard `deny`,
+  built against the real, current, non-deprecated
+  `hookSpecificOutput.permissionDecision` contract (confirmed field names
+  and values directly from the docs: `tool_input.file_path` always
+  absolute for `Write`/`Edit`, `"deny"` shown to Claude via
+  `permissionDecisionReason`, silence on exit 0 deferring to the normal
+  permission flow exactly as if the hook weren't installed). Deliberately
+  denies both an unauthorized subagent AND a direct main-session edit
+  with no `agent_type` at all, since the docs confirm presence for a
+  subagent call but say nothing about absence for a main-session one —
+  the guard treats "absent" the same as "wrong," closing the gap the
+  article's own false premise left open, and it only ever emits `deny` or
+  silence, proven by a dedicated test that it never actively emits
+  `allow` (which would skip the user's normal permission prompt, a
+  stronger effect than intended). Tested with 19 schema-faithful simulated
+  `PreToolUse` payloads, including three real subprocess CLI calls piping
+  JSON into the actual script exactly as Claude Code's hook runner would.
+  All 19 pass; no bug found in this build's own first draft. Deliberately
+  not built this round: the article's scoped test-data resolver and
+  deterministic failure-triage decision tree, both real and
+  generalizable, left as named next moves rather than built alongside the
+  one finding sharp enough to need a working counter-example.
 
 ---
 
