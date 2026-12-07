@@ -7417,6 +7417,60 @@ yourself every time.
   Identity-Aware Proxy layer (needs a real GCP project) and a Model-
   Armor-style content screener (already covered by
   `/builds/html-ai-sanitizer/` in an adjacent domain).
+- **Deep analysis + new build from a pasted article: "What Is Zerolang?
+  How Vercel Labs Is Building a Programming Language for AI Agents"**
+  (vijayasekhardeepak.com) — unlike most rounds on this newsletter, this
+  one describes a real, substantial product with a real repo. Full
+  write-up in `/notes/zerolang-analysis.md`. `zerolang.ai` itself is
+  unreachable and a direct GitHub page fetch returned 403, but `git
+  clone` worked cleanly (the same page-vs-clone split this project has
+  seen before) — a real, substantial Vercel Labs codebase (Apache-2.0,
+  v0.3.4, a dated `CHANGELOG.md`, `conformance/`/`evals/`/`benchmarks/`,
+  a C-language native compiler under `native/zero-c/`), not a toy.
+  Nearly every concrete command/example in the article traced directly
+  to real files: `examples/hello.0` matches the quoted projection byte
+  for byte; `examples/hello.graph` is a real binary file opening with
+  magic bytes `ZRGBIN1`, directly confirming the graph-not-text claim;
+  the Getting Started commands (`addMain`/`addCheckWrite`) appear
+  verbatim in the real docs and are genuinely implemented in the real
+  native C compiler; and the article's central worked example — the
+  exact graph hash `graph:a7f7e6899a73f3b4`, the exact node id
+  `#expr_653eeb6e`, the "hello from zero" → "hello graph" edit — traces
+  directly to the real repo's own marketing-page source
+  (`docs/app/page.tsx`), copied essentially verbatim. `AGENTS.md`'s real
+  "Safety Expectations" section matches the article's safety warning
+  almost word for word, sourced from the repo's own internal contributor
+  guidance. One minor, honest gap found: `skill-data/` holds 8 real
+  topic files, and the article's own example names only 4 of them — an
+  understatement, not an error. **Built**:
+  `/builds/semantic-graph-patch-guard/` — checked `/builds/` first
+  (`run-terminal-ledger`/`fingerprinted-ledger-prereg` both already
+  implement compare-and-swap/fingerprint-gated writes, but each guards a
+  single cache or ledger entry, never a node embedded inside a larger
+  structural graph with its own whole-graph hash, where an unrelated
+  edit elsewhere must also invalidate a pending, unrelated patch — the
+  genuinely new property Zerolang's `--expect-graph-hash` adds) — a
+  standalone, dependency-free Python reimplementation of that one core
+  mechanism: `apply_patch()` requires both a whole-graph hash match and a
+  field-level expected-value match before applying anything, distinctly
+  typed per failure mode, leaving the graph completely untouched either
+  way. Reproduces the real repo's own canonical worked example literally
+  (the hello-from-zero → hello-graph greeting change), not an invented
+  toy. 13/13 tests pass, including a direct reproduction of the real race
+  condition the whole-graph hash guards against: a concurrent, unrelated
+  field edit invalidates a pending patch's graph-hash expectation even
+  though the pending patch never touches the field the other edit
+  changed. No bug found in this module's own first draft. **This
+  sandbox's auto-mode classifier denied building the real cloned
+  compiler** (`make -C native/zero-c`), the same restriction class
+  already documented in this project for other cloned repos (e.g.
+  `morluto/rea`) — every claim was verified by reading real source files
+  directly, never by executing the cloned repo's own code. Deliberately
+  not built: a real parser/type-checker for Zerolang's own language
+  surface (out of proportion to the one mechanism extracted), and the
+  "explicit capabilities" idea (closer in spirit to this project's
+  existing `interface-lift-toolkit`/`policy-control-plane` tool-registry
+  work than to this round's central finding).
 
 ---
 
