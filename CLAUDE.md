@@ -7157,6 +7157,79 @@ yourself every time.
   itself (representative hand-built scenarios used instead), and
   exhaustive verification of all 30 chapters' citations (a five-
   citation sample was checked, given the source's scale).
+- **Deep analysis + new build from a pasted Medium article: "Ultimate
+  Selenium Java Test Framework: Seamless API & Web Application Testing
+  Integration"** (Selvaganesan Thangavelu), with a linked repo,
+  `tselva88/Selenium_Java_Test_Framework` — a genuinely different kind
+  of source for this project (Java/Selenium/TestNG/RestAssured/Apache-
+  POI), distinct from every prior Python/TypeScript/JS-focused round.
+  Full write-up in `/notes/selenium-java-test-framework-analysis.md`.
+  Cloned the real repo fresh and confirmed its structure matches the
+  article's claimed diagram almost exactly (two small unmentioned
+  additions: `log4j2.xml`, `.gitignore`/`Readme.md` — an understatement,
+  not an error), with the article turning out to be a faithful, near-
+  verbatim restatement of the real repo's own `Readme.md`. Verified
+  exactly as claimed by reading the real files directly: `config.
+  properties`'s exact quoted values, all five Maven dependency
+  coordinates/versions in `pom.xml`, the screenshot-on-failure mechanism
+  in `BaseSetup.java`'s `@AfterMethod`, the Excel-driven `@DataProvider`
+  mechanism in `ReadData.java`/`ExcelUtils.java`, and the SeleniumManager
+  claim (`SeleniumDriver.java` has zero explicit driver-management code,
+  relying entirely on Selenium 4.6+'s bundled feature). **A first for
+  this project**: actually compiled the real Java source via Maven
+  (`mvn compile test-compile`, BUILD SUCCESS, 10 main + 4 test files)
+  rather than only reading `pom.xml` and assuming — a real Chrome binary
+  is present in this sandbox too, but `automationexercise.com`/
+  `jsonplaceholder.typicode.com` both returned `curl` exit `000`,
+  extending this project's long-documented egress-restriction list, so
+  the browser/API tests themselves couldn't be driven live. **Two real
+  findings from actually running real tools against the real code, not
+  guessed from reading**: (1) `mvn dependency:analyze` (Maven's own
+  official goal) confirms `commons-io:commons-io:jar:2.16.1` is a real
+  "used undeclared dependency" — `CaptureScreen.java` imports
+  `org.apache.commons.io.FileUtils`, `pom.xml`'s own `commons-io` block
+  is commented out, and the project only compiles because an unrelated
+  library (`org.apache.poi:poi-ooxml`) happens to pull in a compatible
+  version transitively, a real latent fragility; (2) `APITest extends
+  BaseSetup`, so every run of this pure-REST-API test class
+  unconditionally launches and quits a full browser via `BaseSetup`'s
+  `@BeforeTest`/`@AfterTest` lifecycle, confirmed by `grep -n "driver"
+  APITest.java` returning zero hits (vs. five/four hits in `LoginTest`/
+  `ProductsTest`) — an ordinary unused-field linter misses this entirely,
+  since `BaseSetup`'s own `driver` field genuinely is both written and
+  read, entirely inside `BaseSetup` itself. **Built**:
+  `/builds/testng-resource-waste-detector/` — checked `/builds/` first
+  (zero existing Java/Selenium/TestNG builds, a genuinely new domain) —
+  a standalone, dependency-free Python static analyzer generalizing
+  finding #2: given a base class that assigns a declared field inside a
+  lifecycle-annotated method (TestNG's `@BeforeTest`/`@BeforeSuite`/
+  `@BeforeClass`/`@BeforeMethod` or JUnit's `@Before`/`@BeforeEach`/
+  `@BeforeAll`), flag any subclass whose own methods never reference
+  that field. Finding #1 was deliberately **not** rebuilt — Maven's own
+  `dependency:analyze` already solves it more precisely via real
+  bytecode analysis than a regex reimplementation could, so the correct
+  response was to run the real tool and report what it said, stated
+  plainly in the build's own README as a case of "don't rebuild what a
+  mature existing tool already solves well." Tested against the real,
+  unmodified `BaseSetup.java`/`APITest.java`/`LoginTest.java`/
+  `ProductsTest.java` copied verbatim from the cloned repo —
+  `analyze_tree()` flags exactly `(APITest, driver)` and nothing else,
+  with `APITest` separately confirmed NOT flagged for the base class's
+  `extent` field, which it genuinely does read — plus four synthetic
+  discrimination fixtures (a comment-only mention still correctly
+  flagged as unused; a genuine usage correctly suppressing the finding;
+  a base class with no lifecycle annotations producing zero findings;
+  a JUnit-style `@BeforeEach` base class, proving the detector isn't
+  TestNG-specific despite being built from a TestNG source). 16/16
+  tests pass on the real run. **One real bug found and fixed while
+  verifying this build, not assumed correct from the design**: the
+  first draft's reported line number for the provisioning method added
+  two line counts anchored to different reference frames, printing
+  "line 29" for `setupDriver()` when the real file (confirmed via
+  `cat -n` against the actual cloned repo) has it at line 28 — fixed by
+  re-anchoring the method's brace index to the fully comment-stripped
+  source before converting to a line number, with a regression test
+  locking in the correction.
 
 ---
 
