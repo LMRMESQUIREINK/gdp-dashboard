@@ -1,0 +1,120 @@
+The Open-Source Stack for AI Agents: 25+ Projects Worth Exploring in 2027
+
+There is a difference between building an AI assistant and building an AI agent that can actually get things done.
+
+1. Frameworks: Where the work begins
+
+Pydantic AI — GitHub https://github.com/pydantic/pydantic-ai
+
+If you already work with Python, Pydantic AI is an interesting starting point.
+
+Haystack — GitHub https://github.com/deepset-ai/haystack
+
+Haystack is worth considering when the agent needs to work with a lot of information.
+
+DSPy — GitHub https://github.com/stanfordnlp/dspy
+
+DSPy takes a different approach to language-model development.
+
+2. Computer and Browser Use: Giving agents somewhere to work
+
+Skyvern — GitHub https://github.com/Skyvern-AI/skyvern
+
+Skyvern is focused on automating browser workflows using AI.
+
+BrowserSkill — GitHub https://github.com/BrowserSkill/BrowserSkill
+
+BrowserSkill is another project to explore when building agents that need browser interaction.
+
+3. Voice: Moving beyond the keyboard
+
+LiveKit Agents — GitHub https://github.com/livekit/agents
+
+LiveKit Agents provides infrastructure for real-time voice and video applications.
+
+Kokoro — GitHub https://github.com/hexgrad/kokoro
+
+Kokoro focuses on text-to-speech.
+
+Hugging Face Speech-to-Speech — Project https://huggingface.co/tasks/speech-to-speech
+
+Speech-to-speech systems connect spoken input with spoken output.
+
+4. Document Understanding: Making sense of files
+
+Docling — GitHub https://github.com/docling-project/docling
+
+Docling is designed to process documents and convert their content into useful structured representations.
+
+Marker — GitHub https://github.com/datalab-to/marker
+
+Marker converts PDFs and other document formats into outputs such as Markdown and JSON.
+
+Unstructured — GitHub https://github.com/Unstructured-IO/unstructured
+
+Unstructured is focused on preparing information from different file types for downstream applications.
+
+5. Memory: An agent should not start from zero every time
+
+Graphiti — GitHub https://github.com/getzep/graphiti
+
+Graphiti focuses on building knowledge graphs that can represent information and relationships over time.
+
+Cognee — GitHub https://github.com/topoteretes/cognee
+
+Cognee focuses on memory and knowledge management for AI applications.
+
+6. Testing and Evaluation: Does the agent actually work?
+
+Promptfoo — GitHub https://github.com/promptfoo/promptfoo
+
+Promptfoo helps developers test and compare language-model applications.
+
+Inspect AI — GitHub https://github.com/UKGovernmentBEIS/inspect_ai
+
+Inspect AI provides a framework for evaluating AI systems.
+
+DeepEval — GitHub https://github.com/confident-ai/deepeval
+
+DeepEval focuses on evaluating language-model applications.
+
+7. Monitoring and Observability: Understanding what happened
+
+OpenLIT — GitHub https://github.com/openlit/openlit
+
+OpenLIT provides observability for AI applications.
+
+Langfuse — GitHub https://github.com/langfuse/langfuse
+
+Langfuse is especially relevant when you need to trace what happens inside a language-model application.
+
+Helicone — GitHub https://github.com/Helicone/helicone
+
+Helicone provides monitoring and analytics for applications using language models.
+
+8. Simulation: Testing without risking real systems
+
+BrowserGym — GitHub https://github.com/ServiceNow/BrowserGym
+
+BrowserGym provides environments for evaluating browser-based agents.
+
+OSWorld — GitHub https://github.com/xlang-ai/OSWorld
+
+OSWorld focuses on evaluating agents that interact with computer environments.
+
+9. Specialized Agents: Projects built for particular jobs
+
+Software development — mini-SWE-agent
+GitHub https://github.com/SWE-agent/mini-swe-agent
+
+mini-SWE-agent is a compact software engineering agent designed to work on coding tasks.
+
+Research — STORM
+GitHub https://github.com/stanford-oval/storm
+
+STORM, developed by Stanford researchers, explores how to research a topic and produce structured, Wikipedia-style articles.
+
+Data analysis — PandasAI
+GitHub https://github.com/sinaptik-ai/pandas-ai
+
+PandasAI brings natural-language interaction to data analysis.

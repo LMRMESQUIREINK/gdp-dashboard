@@ -188,6 +188,28 @@ class TestLiveExistenceCheck(unittest.TestCase):
         exists = check_repo_exists_live("this-owner-does-not-exist-zzz/nope-zzz", timeout=10.0)
         self.assertFalse(exists)
 
+    def test_the_real_browserskill_link_in_the_article_is_broken(self):
+        """A real finding, not a fabricated test case: "The Open-Source
+        Stack for AI Agents: 25+ Projects Worth Exploring in 2027"
+        (rumeshprasanga66, Medium) links its "BrowserSkill" entry to
+        https://github.com/BrowserSkill/BrowserSkill -- that owner/repo
+        pair does not exist. The real project (confirmed by web search
+        and by this same live check) lives at Tencent/BrowserSkill,
+        with many independent forks under other usernames, none of
+        them "BrowserSkill" itself. This module's existing, unmodified
+        check_repo_exists_live correctly flags the article's own link
+        without any new code."""
+        # Check the real, known-good repo first: check_repo_exists_live
+        # returns False both for "genuinely doesn't exist" and for "no
+        # network reached GitHub at all", so the network-down case must
+        # be ruled out before a False on the broken link below means
+        # anything.
+        real_repo_exists = check_repo_exists_live("Tencent/BrowserSkill", timeout=10.0)
+        if real_repo_exists is False:
+            self.skipTest("no live network access to GitHub from this environment")
+        self.assertTrue(real_repo_exists)
+        self.assertFalse(check_repo_exists_live("BrowserSkill/BrowserSkill", timeout=10.0))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

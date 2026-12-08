@@ -114,6 +114,27 @@ class TestRealReStructureAICase(unittest.TestCase):
         self.assertEqual(r.verdict, Verdict.CONTRADICTED)
 
 
+class TestRealOssAgentStackArticleTitleCount(unittest.TestCase):
+    """A second real-world use of this module, from a different source:
+    "The Open-Source Stack for AI Agents: 25+ Projects Worth Exploring
+    in 2027" (rumeshprasanga66, Medium) titles itself "25+ Projects,"
+    but its own body names exactly 24 distinct projects/tools across its
+    nine categories (23 with a github.com link, plus Hugging Face
+    Speech-to-Speech, a task page rather than a repo) -- confirmed by
+    reading the complete pasted article text, not a partial excerpt, so
+    `is_partial=False` here is itself a real fact about the evidence,
+    not a default."""
+
+    def test_the_title_s_25_plus_claim_is_contradicted_by_the_full_body(self):
+        r = check_count_claim(
+            claimed_count=25,
+            confirmed_count=24,
+            capture=CaptureEvidence(is_partial=False),
+        )
+        self.assertEqual(r.verdict, Verdict.CONTRADICTED)
+        self.assertEqual(r.gap, 1)
+
+
 class TestCLI(unittest.TestCase):
     def _run(self, *args):
         return subprocess.run(

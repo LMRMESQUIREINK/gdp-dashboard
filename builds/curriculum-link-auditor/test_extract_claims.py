@@ -30,6 +30,44 @@ with open(os.path.join(FIXTURES, "12-repo-learning-path-article.txt"), encoding=
 with open(os.path.join(FIXTURES, "12-repo-learning-path-part2-article.txt"), encoding="utf-8") as f:
     PART2_ARTICLE_TEXT = f.read()
 
+with open(os.path.join(FIXTURES, "oss-agent-stack-25-projects-2027-article.txt"), encoding="utf-8") as f:
+    OSS_AGENT_STACK_ARTICLE_TEXT = f.read()
+
+# A third, independently-written listicle -- 9 categories of AI-agent
+# tooling rather than a learning curriculum -- transcribed directly
+# from the real pasted article (headings, GitHub links and surrounding
+# sentences preserved verbatim; "why it matters" prose trimmed). Named
+# "BrowserSkill/BrowserSkill" is the article's own real link text --
+# the real repo lives at a different owner (Tencent), confirmed by web
+# search and a live git ls-remote, both run before writing this
+# fixture (see TestLiveExistenceCheck.
+# test_the_real_browserskill_link_in_the_article_is_broken below).
+OSS_AGENT_STACK_EXPECTED_REPOS = [
+    "pydantic/pydantic-ai",
+    "deepset-ai/haystack",
+    "stanfordnlp/dspy",
+    "Skyvern-AI/skyvern",
+    "BrowserSkill/BrowserSkill",
+    "livekit/agents",
+    "hexgrad/kokoro",
+    "docling-project/docling",
+    "datalab-to/marker",
+    "Unstructured-IO/unstructured",
+    "getzep/graphiti",
+    "topoteretes/cognee",
+    "promptfoo/promptfoo",
+    "UKGovernmentBEIS/inspect_ai",
+    "confident-ai/deepeval",
+    "openlit/openlit",
+    "langfuse/langfuse",
+    "Helicone/helicone",
+    "ServiceNow/BrowserGym",
+    "xlang-ai/OSWorld",
+    "SWE-agent/mini-swe-agent",
+    "stanford-oval/storm",
+    "sinaptik-ai/pandas-ai",
+]
+
 PART2_EXPECTED_REPOS = [
     "openai/openai-cookbook",
     "anthropics/claude-cookbooks",
@@ -201,6 +239,33 @@ class TestGeneralizationToASecondIndependentArticle(unittest.TestCase):
         unrelated numbers or names that appear elsewhere in the prose
         (e.g. "1,000 users", "smolagents", "LangGraph")."""
         claims = auto_extract_manifest(PART2_ARTICLE_TEXT)
+        for claim in claims:
+            self.assertIsNone(claim.claimed_lesson_count, claim.repo)
+            self.assertIsNone(claim.claimed_author, claim.repo)
+            self.assertIsNone(claim.claimed_archived, claim.repo)
+
+
+class TestGeneralizationToAThirdIndependentArticle(unittest.TestCase):
+    """OSS_AGENT_STACK_ARTICLE_TEXT is a third, independently-written
+    article (a different author, a different genre -- a 9-category
+    agent-tooling stack survey, not a learning curriculum -- and a
+    different link style: a "<Name> -- GitHub <url>" pattern instead of
+    a markdown-link "[GitHub](<url>)" one). Proves extract_repo_links
+    doesn't depend on markdown link syntax at all, since it only ever
+    scans for the literal "github.com/owner/repo" substring regardless
+    of what wraps it."""
+
+    def test_extracts_all_23_repos_in_order_no_duplicates(self):
+        self.assertEqual(
+            extract_repo_links(OSS_AGENT_STACK_ARTICLE_TEXT),
+            OSS_AGENT_STACK_EXPECTED_REPOS,
+        )
+
+    def test_no_false_positive_claims_on_an_article_with_none_to_find(self):
+        """Same honest-negative-result shape as Part 2 above: this
+        article states no lesson counts, no archived/retired notices,
+        and no "by <Name>" bylines for any of its 23 repos."""
+        claims = auto_extract_manifest(OSS_AGENT_STACK_ARTICLE_TEXT)
         for claim in claims:
             self.assertIsNone(claim.claimed_lesson_count, claim.repo)
             self.assertIsNone(claim.claimed_author, claim.repo)
