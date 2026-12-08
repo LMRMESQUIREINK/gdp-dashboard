@@ -7638,6 +7638,63 @@ yourself every time.
   and a live `git diff` integration — the module takes two source
   strings directly, matching this project's standing "caller supplies
   what it already knows" discipline.
+- **A fuller version of an already-analyzed article arrived, reconciled
+  via Addendum rather than redone**: the same "Building Self-Improving AI
+  Applications with Harness²" article (DhanushKumar) was pasted again in
+  full, and diffed against the existing
+  `/notes/harness2-recursive-agent-optimization-analysis.md` note per
+  this project's standing "diff a repeat upload before touching anything"
+  rule — genuinely fuller, not identical, with several new sections (a
+  named "AutoDebug-H²" project, a five-category failure-mode taxonomy,
+  detailed enterprise-production subsections, a framework-comparison
+  section, three "Harness² with X" extension scenarios). **"AutoDebug-H²"
+  checked directly rather than assumed real from the name**: found at
+  `github.com/Idk507/autodebug-h2` (the GitHub handle closely matches the
+  article's own Medium byline, `danushidk507` — almost certainly the same
+  person's own companion project), cloned with full history, and found to
+  contain **only a README across its entire two-commit history** — the
+  concrete, runnable demo the README describes (`autodebug` package,
+  `tasks/` directory, `pytest -q`, `python -m autodebug.main demo`) does
+  not exist anywhere in the repository, the same "referenced but never
+  actually supplied" pattern this project has documented repeatedly for
+  third-party uploads, here applied to the article's own self-cited
+  companion project. **The five-category failure-mode taxonomy
+  ("Selection error," "Experience contamination," "Harness complexity
+  growth," "Optimization overhead," "Security regression") checked
+  directly against the real `google-research/harness2` clone already on
+  disk**: grepped every one of the five terms across the whole repo,
+  zero hits for all five — the article author's own synthesis, not
+  something the primary repo documents under these names, stated as such
+  rather than treated as repo-confirmed. **Mapped the detailed
+  "enterprise implementation" sections against this project's own
+  portfolio before building anything new**: Scalability/cost control →
+  already covered by `budget_ledger.py`/`token_budget_gateway.py`;
+  Observability/traceability → already covered by
+  `/builds/managed-session-log/`; Governance/rollback (statistically-
+  gated candidate accept/reject) → already covered by
+  `/builds/paired-bootstrap-ratchet/`; only Security and isolation's
+  "static checks against unsafe paths, credentials, imports, and network
+  [access]" for every generated candidate had no existing coverage.
+  **Built**: `candidate_safety_gate.py`, added to the existing
+  `/builds/recursive-harness-primitives/` (extended in place, same
+  source/build, not a new directory) — a real, deterministic,
+  `ast`-based scanner gating a Propose-stage candidate `ALLOW`/
+  `REQUIRES_APPROVAL`/`DENY` before application, directly reproducing
+  the real, already-documented `docs/EXPERIMENTS.md` incident ("a Codex
+  rollout on JobBench downloaded its task's rubric without being
+  instructed to") as a committed test — a minimal candidate script with
+  that exact shape is caught by the network-access check and held for
+  approval rather than applied silently. 34/34 tests pass. **Found and
+  fixed a real bug in this module's own first draft, caught on its very
+  first test run**: the first version treated three of the eight real
+  editable component types ("skill," "subagent," "plugin") as
+  unconditionally Python-shaped, so an ordinary one-sentence prose skill
+  description failed `ast.parse()` and was wrongly flagged as unsafe —
+  fixed by only treating a parse failure as a finding for `"script"`
+  (the one type the real repo's own baseline tree confirms is genuinely
+  Python), scanning the other three as Python only best-effort. Both
+  pre-existing suites in the build re-run to confirm zero regression —
+  24/24 and 15/15 pass unchanged.
 
 ---
 

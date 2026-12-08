@@ -128,3 +128,99 @@ Deliberately not built: the eight editable harness components themselves
 live agent), and the contrastive-judge/selection machinery
 (`core/judge.py`, `core/selection.py`) — both out of scope without a real
 execution loop producing the evidence they operate on.
+
+## Addendum 1: a fuller version of the same article arrived, reconciled rather than redone
+
+The same article (identical title, identical author) was pasted again in
+full. Per this project's standing "diff a repeat upload before touching
+anything" rule, it was checked against this note rather than re-analyzed
+from scratch, and found to be a genuinely fuller version — containing
+several sections not present in the earlier, thinner excerpt this note
+was written from — not a byte-identical repeat.
+
+**Measured first, not read for meaning**: diffed the new text against
+what this note already captured. New content: a named project,
+"AutoDebug-H²," in the conclusion; a five-category failure-mode taxonomy
+("Selection error," "Experience contamination," "Harness complexity
+growth," "Optimization overhead," "Security regression") under "Research
+results and limitations"; much more detailed "What an enterprise
+implementation must add" subsections (Security and isolation, Scalability
+and cost control, Observability and traceability, Governance and
+rollback); a "Harness² versus other agent development approaches"
+comparison section; and three "Harness² with X" extension scenarios
+(RAG, Multi-Agent Systems, Enterprise Data Analytics Agents).
+
+**"AutoDebug-H²" checked directly, not assumed from the name**: real,
+found at `github.com/Idk507/autodebug-h2` via web search (the GitHub
+handle `Idk507` closely matches the article's own Medium byline,
+`danushidk507` — almost certainly the same person's own companion
+project, not a third party's). Cloned the full history (both branches,
+both commits) to check it properly rather than trusting the default
+branch's current state: **the repo contains only a `README.md` — zero
+commits, across its entire history, have ever added any other file.**
+The README itself describes a concrete, runnable demo in detail (`pip
+install -e '.[dev]'`, `pytest -q`, `python -m autodebug.main demo
+--output runs`, an `autodebug` package, a `tasks/` directory it claims
+not to modify) — none of which exists anywhere in the repository. This
+is the same "referenced but never actually supplied" pattern this
+project has documented repeatedly for third-party uploads (every Trading
+Jarvis round, Kryptera 10X's `conditions.py`, ScrapeMaster4's empty
+files) — except here it's the article's own self-cited, author-run
+companion project, named in the article's conclusion as "a manageable
+way to explore these concepts," not a third party's work. Reported
+plainly rather than assumed working from the README's description.
+
+**The five-category failure-mode taxonomy checked directly against the
+real primary repo, not assumed to be repo-documented**: grepped the full
+`google-research/harness2` clone (already on disk from the original
+round) for every one of the five terms — "selection error,"
+"contamination," "complexity growth," "optimization overhead," "security
+regression" — case-insensitively, across every file, not just `.md`
+files. **Zero hits for all five, anywhere in the repository.** This is
+the article author's own synthesis/extension, not something the primary
+source documents under these names — stated here rather than silently
+treated as repo-confirmed. (The "Security regression" category is, in
+substance, the same risk class as the already-documented
+`docs/EXPERIMENTS.md` incident from the original round — the primary
+repo discloses a real *instance* of that risk without ever naming it as
+a category.)
+
+**The detailed "What an enterprise implementation must add" sections
+mapped against this project's own existing portfolio before building
+anything new**, per the standing "check `/builds/` first" rule:
+Scalability/cost control (token/recursion-budget caps) is already
+covered by `budget_ledger.py` in this build and
+`/builds/policy-control-plane/token_budget_gateway.py`; Observability/
+traceability (durable, structured event logging) is already covered by
+`/builds/managed-session-log/`; Governance/rollback (candidate accept/
+reject gated on statistically significant evidence, not a bare "it
+looked better") is already covered by `/builds/paired-bootstrap-ratchet/`
+(built from an unrelated Fareed Khan source, the same underlying
+mechanism). The one genuinely new, narrow, and testable idea — Security
+and isolation's "static checks against unsafe paths, credentials,
+imports, and network [access]" applied to every generated candidate
+*before* it's composed into the live harness — had no existing coverage
+anywhere in this project's `/builds/`.
+
+**Built**: `candidate_safety_gate.py`, added to the existing
+`/builds/recursive-harness-primitives/` (extended in place, not a new
+build directory, per this project's "same source, same build" convention)
+— a real, deterministic, `ast`-based static scanner for a Propose-stage
+candidate's own source text, gating it `ALLOW`/`REQUIRES_APPROVAL`/`DENY`
+before it would ever be applied. Directly reproduces the real, already-
+documented `docs/EXPERIMENTS.md` incident as a committed test: a minimal
+candidate script that fetches a URL built from its own task id, with no
+instruction anywhere asking it to, is caught by the network-access check
+and held for human approval rather than applied silently — the exact
+failure this gate exists to prevent, demonstrated rather than merely
+asserted. 34/34 tests pass. **Found and fixed a real bug in this
+module's own first draft, caught on its very first test run**: the first
+version treated three of the eight real editable component types
+("skill," "subagent," "plugin") as unconditionally Python-shaped, so an
+ordinary one-sentence prose skill description failed `ast.parse()` and
+was wrongly flagged as a safety finding — fixed by only treating a parse
+failure as a finding for `"script"` (the one component type the real
+repo's own baseline tree confirms is genuinely Python), and scanning the
+other three as Python only best-effort. Both pre-existing test suites in
+this build (`test_budget_ledger.py`, `test_experience_library.py`)
+re-run to confirm zero regression — 24/24 and 15/15 pass unchanged.

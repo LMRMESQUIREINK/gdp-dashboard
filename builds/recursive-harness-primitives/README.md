@@ -53,11 +53,67 @@ structural — it computes `task_order[:index]` **itself** on every step,
 never trusting a caller-supplied slice, and refuses (`OutOfOrderError`) to
 process a task out of its declared order at all.
 
+### `candidate_safety_gate.py` — static pre-application safety gate (added when a fuller version of the source article arrived)
+
+A fuller version of the source article (same title, pasted again later)
+turned out to contain a detailed "What an enterprise implementation must
+add -> Security and isolation" section this build's first round didn't
+have: "static checks against unsafe paths, credentials, imports, and
+network [access]" for every Propose-stage candidate before it is applied.
+See Addendum 1 in `/notes/harness2-recursive-agent-optimization-analysis.md`
+for the full reconciliation against the already-shipped build.
+
+This module implements exactly that check, as a real, deterministic,
+model-free gate run on a candidate's own source text (via `ast`, never by
+executing it): `scan_candidate(source, component_type)` returns every
+dangerous-exec, shell-execution, network-access, hardcoded-credential, and
+path-traversal finding; `gate_candidate(...)` turns that into `ALLOW` /
+`REQUIRES_APPROVAL` / `DENY`, the pre-application counterpart to the
+article's own named "approval gates for production writes."
+
+It directly closes the real gap behind the already-documented incident in
+`docs/EXPERIMENTS.md`: "a Codex rollout on JobBench downloaded its task's
+rubric without being instructed to." A candidate script with that exact
+shape — fetching a URL built from the task's own id, with no surrounding
+instruction asking for it — is reproduced as a committed test and shown
+to be caught (`REQUIRES_APPROVAL`) by this gate before it would ever be
+composed into the live harness, rather than only discovered afterward in
+a validation run. Not every component type is guaranteed to be Python —
+only `"script"` is, per the real repo's own baseline tree; `"skill"`/
+`"subagent"`/`"plugin"` are commonly prose or markdown+frontmatter (this
+project's own `.claude/skills/*.md`/`.claude/agents/*.md` are exactly this
+shape) and are scanned as Python only best-effort, never penalized for
+failing to parse. **Found and fixed a real bug in this module's own first
+draft, caught by its own test suite's first run, not assumed correct from
+the design**: the first version treated `"skill"`/`"subagent"`/`"plugin"`
+as unconditionally Python-shaped, so an ordinary one-sentence prose skill
+description failed to parse and was wrongly flagged as a `SYNTAX_ERROR` —
+fixed by distinguishing "guaranteed Python" (`script`) from "may contain
+Python, scanned best-effort" (the other three), with a parse failure a
+finding only for the former.
+
+Deliberately not built from the fuller article: the Scalability/cost,
+Observability/traceability, and Governance/rollback sections of the same
+"enterprise implementation" list — token/budget caps are already covered
+by `budget_ledger.py` here and `/builds/policy-control-plane/
+token_budget_gateway.py`; durable event logging is already covered by
+`/builds/managed-session-log/`; candidate accept/reject-on-statistical-
+evidence is already covered by `/builds/paired-bootstrap-ratchet/`
+(built from a different Fareed Khan source, same underlying mechanism).
+The five-category failure-mode taxonomy the fuller article names
+("Selection error," "Experience contamination," "Harness complexity
+growth," "Optimization overhead," "Security regression") was checked
+directly against the real `google-research/harness2` repo (grepped for
+each term, zero hits anywhere) — it's the article author's own synthesis,
+not something the primary repo documents, so nothing was built to
+reproduce it as if it were repo-confirmed.
+
 ## Proven
 
 ```bash
-python3 test_budget_ledger.py       # 24/24
-python3 test_experience_library.py  # 15/15
+python3 test_budget_ledger.py          # 24/24
+python3 test_experience_library.py     # 15/15
+python3 test_candidate_safety_gate.py  # 34/34
 ```
 
 `test_budget_ledger.py` includes the one test that matters most: a ledger
