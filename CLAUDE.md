@@ -7571,6 +7571,73 @@ yourself every time.
   and validating each against genuinely new, independent real-world
   material is a stronger outcome than a third tool solving the same
   shape of problem.
+- **Deep analysis + new build from a pasted article: "Agentic AI
+  Software Factories: The Evolution of Software Engineering into
+  Autonomous Production Systems"** (DhanushKumar, a third source from
+  this author) — an eight-layer reference architecture for a
+  multi-agent "software factory," citing roughly a dozen external
+  sources. Full write-up in
+  `/notes/agentic-software-factories-analysis.md`. The two most
+  specific, highest-value checkable claims both confirmed exactly: NIST
+  SP 800-218 SSDF 1.2 Rev. 1's "initial public draft in December 2025"
+  (real, December 17, 2025); and a 2026 systematic literature review
+  (arXiv:2605.15245, 92 primary studies) naming Planner-Executor-
+  Reviewer specialization as a dominant pattern and output verifiability
+  as a major adoption enabler — both confirmed against a secondary
+  summary of the paper's own RQ2. A real Google Cloud codelab,
+  "Architecting an Autonomous Software Factory," confirmed under that
+  exact title, with one precision note: the article frames it as
+  "maintaining sandbox persistence," while the codelab's own point is
+  sharper — a fresh remote container can silently drop files between
+  calls, and a shared sandbox is the documented fix for a real pitfall,
+  not an inherent feature. Sonar's and Sven Seiler's cited process
+  models both confirmed real and accurate in substance, with their
+  exact cited dates/sub-structure not independently nailed down
+  (`source-is-silent`, not disputed). One named framework, "Software
+  Ownership: Convergence, Flow and Accountability in Agentic Software
+  Development," could not be located under that exact title — the
+  closest real match, arXiv:2611.21623 ("The Software Engineering
+  Factory: Engineering Accountability and Control in the Age of
+  Abundant Code"), covers near-identical thematic ground but is a
+  genuinely different title, reported as unconfirmed rather than
+  disputed (arxiv.org itself unreachable from this sandbox, the
+  standing restriction). Mapped the article's eight layers against this
+  project's own portfolio rather than re-deriving them (same move as
+  the earlier "The Harness Is the Product" round): Context Engineering
+  → `okf-navigator`; Orchestration/"LLM isn't the authority for
+  workflow state" → `orchestration-decision-engine`/
+  `agent-checkpoint-layer`; Tool Integration → `interface-lift-toolkit`/
+  `policy-control-plane`'s gateways; Governance and Security →
+  `policy-control-plane`'s full suite, by far the largest overlap;
+  Verification → `gate-floor-checker`/`defender-loop-verifier`/
+  `paired-bootstrap-ratchet`. **The one genuine gap found**: reading the
+  article's "Agent Runtime" section against the real Google codelab it
+  cites surfaced a mechanism nothing in this project's portfolio had —
+  the codelab names "assertion softening" by name (an implementation
+  agent quietly weakening its own tests to make its own code pass,
+  rather than fixing a real bug) and fixes it architecturally (a
+  separate QA session); nothing here checked the *diff itself* for this
+  pattern. **Built**: `/builds/test-integrity-guard/` — a standalone,
+  dependency-free Python module (stdlib `ast` only) comparing two
+  versions of a test file and flagging five softening patterns: a
+  removed test, a decreased real-assertion count, a newly-added skip/
+  xfail marker, a widened numeric tolerance (`assertAlmostEqual`'s
+  `places`/`delta`, `pytest.approx`'s `rel`/`abs`), and a real check
+  replaced by a tautology (`assert True`, `assertTrue(True)`,
+  `assert 1 == 1`). `same_session_risk()` names the exact compound
+  condition the codelab warns about: an implementation change AND a
+  test-softening finding together. 26/26 tests pass, including a
+  `TestGoogleCodelabScenario` reproducing a realistic multi-finding diff
+  (three distinct patterns in one order-history-API change, matching
+  the codelab's own named risk) and a discrimination suite proving a
+  test that gets *stricter* is never flagged. No bug found in this
+  build's own first draft, stated plainly rather than manufactured.
+  Deliberately not built: non-Python test-file support, a real
+  `PreToolUse`/pre-commit hook wiring (the comparison logic is built;
+  hooking it to a specific CI surface is a smaller, separate follow-up),
+  and a live `git diff` integration — the module takes two source
+  strings directly, matching this project's standing "caller supplies
+  what it already knows" discipline.
 
 ---
 
