@@ -7794,6 +7794,70 @@ yourself every time.
   test wrongly expected the latter). 8/8 tests pass. Deliberately not
   built: the article's "two-agent review loop" (Claude plans, Codex
   reviews) — needs two live model APIs this sandbox has neither of.
+- **Deep analysis + new build from a pasted Medium article: "10 Must-Have
+  Skills for Claude (and Any Coding Agent) in 2026"** (unicodeveloper, the
+  same author as the Codex round just above, confirmed as a genuinely
+  different article — different subject, different framing — before
+  reading for meaning). Full write-up in
+  `/notes/claude-skills-2026-analysis.md`. 10 numbered skills: Frontend
+  Design, Browser Use, Code Reviewer/`simplify`, Remotion, Google
+  Workspace/`gws`, Valyu, Antigravity Awesome Skills, PlanetScale Database
+  Skills, Shannon, Excalidraw Diagram Generator. **The central finding**:
+  the article's install command for `frontend-design`
+  (`npx skills add anthropics/claude-code --skill frontend-design`) names
+  the wrong repo — multiple independent sources confirm the real repo is
+  `anthropics/skills`, directly matching an earlier, unrelated "Motion
+  Sites Method" round that independently cloned the same repo and
+  confirmed the same correct install path from a completely different
+  source. **A second, sharper finding**: the article gives the identical
+  wrong-repo command for `simplify` too, but checked directly — with
+  first-hand evidence rather than a secondary source — this session's own
+  available-skills listing shows `simplify` is a built-in Claude Code
+  skill bundled into the CLI itself, needing no external install at all
+  (a separate, unrelated "code-simplifier" plugin does exist in
+  `anthropics/claude-plugins-official`, confirmed via web search, but
+  that isn't what the article's command installs). Kept as a distinct
+  finding from the `frontend-design` mismatch rather than folded into a
+  second instance of the same error, since "wrong address" and "there was
+  never a right address to give" are different failures. Also found:
+  Shannon's real 96.15% XBOW figure omits a material caveat (KeygraphHQ's
+  own repo states it's from a modified, white-box "cleaned, hint-free"
+  version of the benchmark, not the original ~85%-black-box one a reader
+  would assume); Valyu's FreshQA/Finance/MedAgent figures confirmed to
+  match Valyu's own blog posts exactly (vendor-reported, not
+  independently reproduced); `unicodeveloper/shannon` and
+  `coleam00/excalidraw-diagram-skill` both confirmed real and correctly
+  cited; `browser-use/browser-use` confirmed real with a genuine, minor
+  version-pin mismatch between its own README (1.0.11) and docs page
+  (1.0.9) for the identical install step. Antigravity Awesome Skills'
+  exact snapshot numbers and GWS's star-count/MCP-persistence claims
+  stayed unconfirmed rather than disputed — genuine volatility and
+  conflicting third-party figures found, with no single authoritative
+  source to check the article's precise numbers against. Checked
+  `/builds/` first: `ds-2027-skills-scorecard`, `github-repo-manager-
+  safety-wrapper`, and `skill-md-validator` don't do this; the prior
+  round's `platform-instruction-mismatch-checker` checks wrong-*platform*
+  syntax, a different axis from a wrong *repo name* within the correct
+  platform's own syntax. **Built**: `/builds/skill-repo-registry-check/`
+  — a `Registry` of verified `CanonicalEntry` objects and
+  `check_install_reference()`, returning `MATCH`/`MISMATCH`/
+  `BUNDLED_NO_INSTALL_NEEDED`/the honest `UNKNOWN_SKILL` (never a
+  fabricated verdict for an unverified skill) — generalizing both this
+  round's findings as two genuinely distinct verdicts rather than one.
+  Proven against the real frontend-design mismatch and its real
+  correct-repo match, the real simplify bundled-no-install case shown as
+  a distinct code path from an otherwise-identical mismatch (same
+  claimed repo, different skill, different verdict), Shannon/Excalidraw
+  as real positive controls, and a real unofficial third-party
+  `browser-use` wrapper repo (found during this round's own search)
+  correctly reading as `MISMATCH` against the official one. 15/15 tests
+  pass. No bug found in this module's own first draft, stated plainly
+  rather than manufactured. Deliberately not built: claim auto-extraction
+  from raw article text (same caller-supplies-what-it-knows discipline as
+  `pitch_cost_disclosure_check`), a live repo-existence check (already
+  covered by `curriculum-link-auditor`'s `check_repo_exists_live()`), and
+  any deeper check of Remotion, PlanetScale Database Skills, or the four
+  linked showcase-app repos.
 
 ---
 
