@@ -7695,6 +7695,57 @@ yourself every time.
   Python), scanning the other three as Python only best-effort. Both
   pre-existing suites in the build re-run to confirm zero regression —
   24/24 and 15/15 pass unchanged.
+- **Deep analysis + new build from a pasted Medium article: "Ontology in
+  AI: The Semantic Layer That Turns Data into Reliable Intelligence"**
+  (DhanushKumar — the same author as this project's Harness² source, a
+  different, unrelated article). Full write-up in
+  `/notes/ontology-in-ai-semantic-layer-analysis.md`. A semantic-web
+  primer (RDF/RDFS/OWL/SPARQL vs. Cypher/Neo4j property graphs). Measured
+  first, before reading for meaning: saved the full 361-line text and
+  grepped it, finding a real, exact copy-paste defect — the "Classes/
+  Individuals/axioms" paragraph from "The building blocks" section is
+  duplicated verbatim inside the "1. RDF" section, spliced in front of
+  the sentence it was meant to precede and producing a literal published
+  run-on ("...is suspicious.data into atomic units called triples").
+  Checked `neosemantics`/`n10s` directly via web search: real, current,
+  at `neo4j-labs/neosemantics` — confirmed accurate but narrower than the
+  real plugin's full scope (it also does SHACL validation and export,
+  neither mentioned), a stated-direction understatement. Every other
+  RDF/RDFS/OWL mechanism the article describes (domain/range as RDFS
+  *inference* rules rather than validation rules, `disjointWith`/
+  `FunctionalProperty`/`inverseOf`/`TransitiveProperty`, the open-world
+  assumption) checks out against standard semantic-web specifications.
+  Checked `/builds/` first: `ontology-observability-gate` and
+  `semantic-graph-patch-guard` are adjacent in name only; nothing in this
+  project implements RDF triples, subclass closure, or OWL-style
+  reasoning — a genuinely new domain. **Built**:
+  `/builds/mini-rdfs-owl-reasoner/` — a real, dependency-free Python
+  triple store and RDFS/OWL-lite reasoner, scoped honestly to exactly the
+  mechanisms the article works through by hand (no `equivalentClass`, no
+  cardinality restrictions beyond `FunctionalProperty`, no custom rules,
+  no full OWL DL classification). Verified against every one of the
+  article's own worked examples by name, not synthetic fixtures: the
+  one-hop `PremiumCustomer` subclass inference, the two-hop
+  `ExpressShipment → Shipment → LogisticsEvent` chain, `placedBy`'s
+  domain/range inference including the article's own "accidentally wrong
+  data" example reproduced literally (`product99 placedBy customer7`
+  really does infer `product99 a Order`, unrejected, exactly as the
+  article states RDFS will), the `Customer`/`Product` disjoint-class
+  contradiction (proven to still fire when one of the conflicting types
+  only exists via inference, not direct assertion — the real-world case
+  the article's abstract example doesn't spell out), the `hasBirthDate`
+  functional-property violation, the `hasParent`/`hasChild` inverse
+  derivation (proven symmetric both directions), the `partOf` transitive
+  closure for Chennai/Tamil Nadu/India (with a control test proving the
+  identical two-hop shape is *not* closed when the property isn't
+  declared transitive), the open-world `hasEmail` example (a missing
+  property reports `"UNKNOWN"`, with no code path able to produce
+  `"FALSE"`), and the full "compact example" Turtle block run end to end.
+  20/20 tests pass. No bug found in this module's own first draft, stated
+  plainly rather than manufactured. Deliberately not built: a real
+  SPARQL/Cypher parser, a real Turtle/JSON-LD serializer, and full OWL DL
+  classification — all out of proportion to the article's actual worked
+  content.
 
 ---
 
