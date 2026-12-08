@@ -71,6 +71,45 @@ clean, non-traceback error handling for a missing reason and a negative
 count. No bug found in this build's own first draft, stated plainly
 rather than manufactured.
 
+## Extended: `check_metric_value_consistency()` — a real, different-shaped finding, same build
+
+A later round ("9 Must-Have Skills for Codex in 2026" analysis, see
+`/notes/codex-skills-2026-analysis.md`) found a genuinely different
+shape of consistency problem in the same spirit: that article's own
+body text states OpenAI Codex CLI has "~4 million weekly active
+users... confirmed by Sam Altman on April 8, 2026," while its own FAQ
+states "3 million weekly active users as of April 2026" — two numbers
+for the same metric and the same stated reference point, inside one
+document, with neither claim cross-referencing the other.
+
+This is a different mechanism from `check_count_claim()` above (which
+checks a document's claim against an external count the caller
+performed) — here there's no external counting at all, just two of a
+document's *own* stated numbers disagreeing. `check_metric_value_
+consistency(claims: list[MetricClaim])` takes two or more
+`MetricClaim(value, label, location)` entries the caller has already
+identified as describing the same real-world metric, and flags
+disagreement — distinct from `listicle-integrity-checker`'s cross-
+document metric-drift check (where two *different, dated* articles
+reporting a growing count over time are expected to differ, and the
+question is only whether the drift moved the right direction): here
+both claims describe the *same* reference point with no time elapsed,
+so any difference is a contradiction, not drift.
+
+Proven against the real 4-million-vs-3-million contradiction (correctly
+flagged) and a discrimination control — the same article's launch date,
+stated identically in both the body text and the FAQ, correctly *not*
+flagged. The same round also ran the pre-existing, unmodified
+`check_item_list_claim()` against a second, independent real finding
+from the same article (the body text claims "ten skills," the title
+says "9," and exactly 9 items are numbered, one of which — Codex
+Security — the article's own text says explicitly isn't a skill at
+all) — correctly `CONTRADICTED`, reinforcing that this module's existing
+mechanism generalizes to a document checking its own claim against its
+own enumerated items, not just against an external capture. 29/29 tests
+pass in this build overall (up from 22), including 6 new tests across
+both real findings. No bug found in this extension's own first draft.
+
 ## Deliberately not built
 
 Automatic cutoff detection from a raw image or PDF (e.g. comparing a

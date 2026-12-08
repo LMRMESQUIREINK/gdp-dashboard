@@ -192,6 +192,79 @@ def check_item_list_claim(
     )
 
 
+@dataclass(frozen=True)
+class MetricClaim:
+    """One stated value for a named metric, with enough of its own context
+    to anchor a finding -- where in the document it appeared and what it
+    was attributed to (a person, a date, a qualifier like "as of April
+    2026"). Two MetricClaims are "the same metric" purely by the caller
+    grouping them together -- this module never infers that two different
+    phrasings refer to the same real-world quantity; that judgment, like
+    CaptureEvidence.is_partial above, has to come from whoever actually
+    read the document."""
+
+    value: float
+    label: str
+    location: str
+
+
+@dataclass(frozen=True)
+class ConsistencyResult:
+    consistent: bool
+    distinct_values: tuple
+    claims: tuple
+    explanation: str
+
+
+def check_metric_value_consistency(claims: Sequence[MetricClaim]) -> ConsistencyResult:
+    """Generalizes a real finding from the "9 Must-Have Skills for Codex in
+    2026" round: the same article states OpenAI Codex CLI's weekly-active-user
+    count as "~4 million... confirmed by Sam Altman on April 8, 2026" in its
+    body text, and as "3 million weekly active users as of April 2026" in its
+    own FAQ -- two different numbers for the same metric and the same
+    stated time window, within one document, neither cross-referencing the
+    other. This is a different shape from check_count_claim above: that one
+    checks a document's claim against an external count the caller did;
+    this one checks two of a document's OWN claims against each other,
+    needing no external count at all.
+
+    This is NOT the same finding class as listicle-integrity-checker's
+    cross-document metric-drift check (two DIFFERENT dated articles
+    reporting a growing star count over time, where a difference is
+    expected and the question is only whether it moved the right
+    direction) -- here, both claims describe the SAME reference point with
+    no time elapsed between them, so any difference is a contradiction,
+    not drift.
+    """
+    if len(claims) < 2:
+        raise ValueError("need at least two claims to compare for consistency")
+
+    distinct_values = tuple(sorted({c.value for c in claims}))
+    if len(distinct_values) == 1:
+        return ConsistencyResult(
+            consistent=True,
+            distinct_values=distinct_values,
+            claims=tuple(claims),
+            explanation=(
+                f"All {len(claims)} claims agree on {distinct_values[0]!r} -- "
+                "consistent, not a finding."
+            ),
+        )
+
+    detail = "; ".join(f"{c.location}: {c.value!r} ({c.label})" for c in claims)
+    return ConsistencyResult(
+        consistent=False,
+        distinct_values=distinct_values,
+        claims=tuple(claims),
+        explanation=(
+            f"{len(distinct_values)} different values stated for what the "
+            f"caller grouped as the same metric: {detail}. A real internal "
+            "contradiction, not drift over time -- neither claim cites or "
+            "reconciles the other."
+        ),
+    )
+
+
 def _main() -> int:
     import argparse
 

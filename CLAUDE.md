@@ -7746,6 +7746,54 @@ yourself every time.
   SPARQL/Cypher parser, a real Turtle/JSON-LD serializer, and full OWL DL
   classification — all out of proportion to the article's actual worked
   content.
+- **Deep analysis + new build from a pasted Medium article: "9 Must-Have
+  Skills for Codex in 2026"** (unicodeveloper) — a listicle of OpenAI
+  Codex CLI skills/MCP servers, framed around the author's own Claude
+  Code rate-limit frustrations. Full write-up in
+  `/notes/codex-skills-2026-analysis.md`. Measured first, before reading
+  for meaning, and found **two real internal contradictions**: the body
+  text states "~4 million weekly active users... confirmed by Sam Altman
+  on April 8, 2026" while the article's own FAQ states "3 million weekly
+  active users as of April 2026" — same metric, same reference point,
+  two numbers, neither claim citing the other; and the body text's
+  lead-in claims "ten skills" against a title of "9" and exactly 9
+  numbered items, one of which (Codex Security) the article's own text
+  explicitly disqualifies as "not a skill." **The strongest finding**:
+  item #8, "Superpowers," is presented as a Codex skill with install
+  steps that are actually Claude Code's own plugin-marketplace mechanism
+  (`/plugins`, "Select Install Plugin") — checked directly via web
+  search, `obra/superpowers` is a real, popular **Claude Code** plugin
+  (`claude plugin install superpowers@claude-plugins-official`), and
+  Codex has no `/plugins` command anywhere in its documented interface;
+  every other entry in the same article gives genuinely Codex-
+  appropriate install steps, confirmed by checking all 8 of them.
+  GitHub issue `anthropics/claude-code#38335` and Thariq Shihipar's
+  March 26 statement about peak-hours session-limit tightening both
+  confirmed real via web search; WarpGrep's "59.1% SWE-bench Pro, +3.1"
+  figure confirmed to trace exactly to Morph's own self-reported launch
+  announcement (vendor-self-reported, not independently reproduced);
+  Codex Security, Codex CLI's Apache-2.0 license, and four named repos
+  (`vipulgupta2048/codex-skills`, `hardikpandya/stop-slop`,
+  `VoltAgent/awesome-agent-skills`, `ussumant/cc2codex`) all confirmed
+  real. Checked `/builds/` first: `listicle-integrity-checker`'s cross-
+  document drift check and `self-pitch-fact-check` are adjacent but
+  don't cover one document's own two claims about the same metric and
+  reference point disagreeing with each other; `partial-capture-count-
+  check`'s existing `check_item_list_claim()` already covers the skill-
+  count mismatch exactly, run unmodified as a regression. **Extended**
+  `/builds/partial-capture-count-check/` with
+  `check_metric_value_consistency()` for the weekly-active-user
+  contradiction (29/29 tests pass, up from 22). **Built**
+  `/builds/platform-instruction-mismatch-checker/` — a new, standalone
+  module checking a tool's install text against known platform-specific
+  command/path signatures, proven against the real Superpowers finding
+  and a clean discrimination run against the article's other 8 entries.
+  One real test-design flaw caught on the first run and fixed in the
+  test, not the module (the module's own documented contract is one
+  finding per wrong *platform*, not per matched marker — a first-draft
+  test wrongly expected the latter). 8/8 tests pass. Deliberately not
+  built: the article's "two-agent review loop" (Claude plans, Codex
+  reviews) — needs two live model APIs this sandbox has neither of.
 
 ---
 

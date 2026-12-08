@@ -5,9 +5,11 @@ from pathlib import Path
 
 from partial_capture_check import (
     CaptureEvidence,
+    MetricClaim,
     Verdict,
     check_count_claim,
     check_item_list_claim,
+    check_metric_value_consistency,
 )
 
 HERE = Path(__file__).parent
@@ -179,6 +181,98 @@ class TestCLI(unittest.TestCase):
         p = self._run("5", "7")
         self.assertEqual(p.returncode, 0)
         self.assertIn("OVERSHOOT", p.stdout)
+
+
+class TestRealCodexArticleSkillCountMismatch(unittest.TestCase):
+    """A second, independent real-world regression for check_item_list_claim:
+    the same article's body text says 'Here are the ten skills you can also
+    install', the title says '9 Must-Have Skills', and exactly 9 items are
+    numbered -- one of which (#9, Codex Security) the article itself states
+    explicitly is 'not a skill. This is a feature baked into Codex Cloud!',
+    so at most 8 of the 9 numbered items are even candidates for being a
+    real skill. The whole document was read in full, so the capture is
+    affirmed complete (is_partial=False)."""
+
+    def test_the_claimed_ten_against_the_real_nine_numbered_items(self):
+        numbered_items = [
+            "WarpGrep", "Valyu", "create-plan", "gh-fix-ci",
+            "gh-address-comments", "frontend-skill", "stop-slop",
+            "Superpowers", "Codex Security",
+        ]
+        result = check_item_list_claim(
+            claimed_count=10,
+            confirmed_items=numbered_items,
+            capture=CaptureEvidence(is_partial=False),
+        )
+        self.assertEqual(result.verdict, Verdict.CONTRADICTED)
+        self.assertEqual(result.gap, 1)
+
+    def test_excluding_the_articles_own_disqualified_ninth_item_widens_the_gap(self):
+        actual_skills = [
+            "WarpGrep", "Valyu", "create-plan", "gh-fix-ci",
+            "gh-address-comments", "frontend-skill", "stop-slop",
+            "Superpowers",
+        ]  # Codex Security excluded -- the article's own text says it isn't one
+        result = check_item_list_claim(
+            claimed_count=10,
+            confirmed_items=actual_skills,
+            capture=CaptureEvidence(is_partial=False),
+        )
+        self.assertEqual(result.verdict, Verdict.CONTRADICTED)
+        self.assertEqual(result.gap, 2)
+
+
+class TestRealCodexArticleWeeklyActiveUsersContradiction(unittest.TestCase):
+    """The real finding from '9 Must-Have Skills for Codex in 2026'
+    (unicodeveloper, Medium): the body text states '~4 million weekly
+    active users... confirmed by Sam Altman on April 8, 2026', and the
+    article's own FAQ states '3 million weekly active users as of April
+    2026' -- same metric, same stated reference point, two numbers,
+    within one document."""
+
+    def test_the_real_4_million_vs_3_million_contradiction_is_caught(self):
+        claims = [
+            MetricClaim(
+                value=4_000_000,
+                label="confirmed by Sam Altman on April 8, 2026",
+                location="body text, intro section",
+            ),
+            MetricClaim(
+                value=3_000_000,
+                label="as of April 2026",
+                location="FAQ: 'What is OpenAI Codex CLI?'",
+            ),
+        ]
+        result = check_metric_value_consistency(claims)
+        self.assertFalse(result.consistent)
+        self.assertEqual(result.distinct_values, (3_000_000, 4_000_000))
+        self.assertIn("Sam Altman", result.explanation)
+        self.assertIn("FAQ", result.explanation)
+
+    def test_two_claims_that_actually_agree_are_not_flagged(self):
+        """Discrimination check: the same article's launch date (April
+        16, 2025) is stated identically in both the body text and the
+        FAQ -- a genuine agreement, which must NOT be flagged."""
+        claims = [
+            MetricClaim(value=2025.0, label="launch year, body text", location="intro"),
+            MetricClaim(value=2025.0, label="launch year, FAQ", location="FAQ"),
+        ]
+        result = check_metric_value_consistency(claims)
+        self.assertTrue(result.consistent)
+
+    def test_three_or_more_claims_are_supported_not_just_pairs(self):
+        claims = [
+            MetricClaim(value=100, label="a", location="section 1"),
+            MetricClaim(value=100, label="b", location="section 2"),
+            MetricClaim(value=150, label="c", location="section 3"),
+        ]
+        result = check_metric_value_consistency(claims)
+        self.assertFalse(result.consistent)
+        self.assertEqual(result.distinct_values, (100, 150))
+
+    def test_fewer_than_two_claims_raises_rather_than_trivially_passing(self):
+        with self.assertRaises(ValueError):
+            check_metric_value_consistency([MetricClaim(1, "x", "y")])
 
 
 if __name__ == "__main__":
