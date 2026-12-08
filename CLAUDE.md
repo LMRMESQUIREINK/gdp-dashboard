@@ -7471,6 +7471,65 @@ yourself every time.
   "explicit capabilities" idea (closer in spirit to this project's
   existing `interface-lift-toolkit`/`policy-control-plane` tool-registry
   work than to this round's central finding).
+- **Deep analysis + new build from a bare repo link: `p10node/scene`** — a
+  real, MIT (code) + CC BY 4.0 (content) licensed bilingual (EN/VI)
+  handbook of film language: 158 filmmaking techniques, each with a
+  playable 3D simulation, on Vite + React 19 + TypeScript + three.js,
+  built with Bun. Full write-up in
+  `/notes/scene-film-language-handbook-analysis.md`. The README's own
+  summary table was checked against the real content files rather than
+  trusted: 158 techniques across 11 groups, 42 filmmakers, 14 film
+  movements, and 92 timeline milestones all matched exactly. The glossary
+  count (226) initially came up one short (225) on a first grep for
+  single-quoted `term: '...'` entries — resolved, not accepted as an
+  overstatement, by widening the grep: one real entry uses a
+  double-quoted `term: "..."`, found by a second, broader check, bringing
+  the count to the exact 226 claimed. The films-cited count (398) is
+  self-corroborated by the repo's own code comment in `Films.tsx` ("the
+  whole page has close to 400 films") but not independently recomputed to
+  the exact integer — the real figure needs a build-time title+year
+  dedup this sandbox's auto-mode classifier denied building (`bun
+  install` refused, `[Undermining Oversight]`, the same restriction
+  already documented for `morluto/rea` and `vercel-labs/zerolang`'s own
+  cloned code); a plain grep found 776 total film citations, 389 unique
+  titles, undeduplicated by year. The Wikipedia-only-URL validation rule
+  and the full tech-stack/licensing claims all confirmed exactly against
+  the real source. Credited directly: the README's own unusually candid
+  disclosure that the articles were AI-drafted and AI-fact-checked with
+  "no person has checked them line by line... some surely remain" — a
+  real, voluntary admission of fallibility, not a discrepancy to flag.
+  **Built**: `/builds/cinematography-shot-classifier/` — checked
+  `/builds/` first (83 existing builds, zero matches for "shot size,"
+  "focal length," "camera angle," or "cinematography" — a genuinely new
+  domain) — a standalone, dependency-free Python reimplementation of the
+  one framework-free mechanism in the repo, `src/engine/rig.ts`'s own
+  header-commented "Pure maths for the virtual camera (no dependency on
+  three.js)": the optics formulas (`vfov`/`distFor`/`lensFor`/
+  `frameHeightAt`) and the three classification ladders (shot size from
+  real-world frame height, camera angle from a height/pitch decision tree
+  with one compound condition for worms-eye-view, lens class from focal
+  length alone) behind the site's "lab" feature. Every threshold and the
+  36×20.25mm sensor constant read verbatim from the real source, not
+  invented. Deliberately not ported: `shots.ts` (158 bespoke per-technique
+  three.js animations) and `stage.ts` (the rendering layer), neither
+  framework-free — porting them would mean rebuilding a 3D renderer to
+  prove a classifier. Ran a cross-check the source repo's own code
+  doesn't: all 24 string literals the classifier can return were checked
+  against the real, measured 158-id technique taxonomy — a clean result,
+  confirming no drift, committed as a fixture (`real_technique_ids.txt`,
+  copied verbatim from the clone). 21/21 tests pass, including every
+  ladder boundary at and just past each strict threshold, a structural
+  guard that the size ladder's nine thresholds stay strictly decreasing,
+  and the optics formulas' algebraic identities. **Two real bugs found
+  and fixed in this build's own first-draft tests, not the module,
+  caught by the first real run**: a direction error (asserting a closer
+  camera reads a *taller* real-world frame height at a fixed lens, which
+  is backwards — farther away covers more real-world metres in the same
+  frame, not fewer) and a wrong plausibility bound (asserting a 50mm
+  lens's vertical field of view should be 10–15°, when the correct,
+  independently hand-computed value for this sensor is ≈22.9° — the
+  formula was already right; only the bound was wrong). Both fixed by
+  correcting the test, not the module.
 
 ---
 
