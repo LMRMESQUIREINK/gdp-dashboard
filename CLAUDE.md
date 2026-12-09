@@ -7858,6 +7858,38 @@ yourself every time.
   covered by `curriculum-link-auditor`'s `check_repo_exists_live()`), and
   any deeper check of Remotion, PlanetScale Database Skills, or the four
   linked showcase-app repos.
+- **Week 28 of the same newsletter series** — Easy Diffusion, Crawl4AI,
+  Palmier Pro, Hoppscotch, Cilium. Full write-up in
+  `/notes/week28-oss-repos-analysis.md`. Cloned four of the five
+  (Hoppscotch, Crawl4AI, Palmier Pro, Cilium) and checked the sharpest
+  claims directly: Cilium's Apache 2.0 license, Hubble, and kube-proxy
+  replacement claims all confirmed exactly; Hoppscotch's MIT license,
+  full protocol list (WebSocket/SSE/Socket.IO/MQTT/GraphQL), OAuth 2.0 +
+  OIDC PKCE, PWA, and Enterprise Edition footnote all confirmed verbatim;
+  Crawl4AI's Apache 2.0 crawler/Cloud-API split and its "secure-by-
+  default Docker server" caution both confirmed in detail (v0.9.0 made
+  auth/CORS/TLS secure by default, v0.9.3/v0.9.4 closed real coordinated-
+  disclosure advisories); Easy Diffusion's v4-engine model list (Flux,
+  Z-Image, Ernie, Lumina, Anima, quantized models) confirmed accurate via
+  web search against its own README/changelog. **The one real finding**:
+  the article states Palmier Pro's README "distinguishes the open-source
+  video editor, MCP server, and agent chat from the generative AI
+  processing, which is closed source and requires a subscription" — the
+  real, cloned README states a materially different, **version-based**
+  split instead (releases through v0.7.6 are GPLv3, all later releases
+  are proprietary binaries, no component-level distinction at all), and
+  contains zero mentions of "subscription" or pricing anywhere, grepped
+  directly. Everything else about Palmier Pro (GPLv3 license text, the
+  macOS 26/Apple Silicon-only requirement, the exact MCP endpoint and
+  `claude mcp add` command) matched the real README byte for byte.
+  Confirmed genuinely new to this project via grep before analyzing it.
+  No build — checked `/builds/` first: `self-pitch-fact-check`'s
+  `check_architecture_claim()` is the closest existing mechanism but is
+  scoped to one entity's own pitch checked against its own technical
+  docs, not a third-party description checked against a primary README;
+  this round's one real finding is a single prose-level discrepancy, not
+  a repeatable mechanism worth generalizing — same call as the Week
+  19/20, 21, 22, 24, and 25 rounds of this series.
 
 ---
 
