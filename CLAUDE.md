@@ -8177,6 +8177,67 @@ yourself every time.
   independently-famous-tools survey round (Weeks 19/20, 21, 22, 24, 25,
   26, 27, 28) — the clean cross-check against this project's own prior
   work is itself the finding.
+- **Deep analysis + extended build from a bare arXiv link**:
+  `arxiv.org/abs/2611.05306`, referred from a
+  `read.vijayasekhardeepak.com` newsletter article — NVIDIA's "You
+  don't need long context." Full write-up in
+  `/notes/you-dont-need-long-context-analysis.md`. Measured first: the
+  primary paper and seven independent mirrors/summaries (alphaxiv.org,
+  academy.dair.ai, smartscope.blog, a Substack critique, i10x.ai,
+  arxivsignals.io, hyper.ai) all failed with DNS errors from this
+  sandbox, extending this project's blocked-domain list — only
+  `github.com` stayed reachable, via a detailed third-party reading
+  note. **A real finding caught before even reaching that source**: a
+  first, generic web search's own AI-synthesized summary claimed "a
+  cost gap... could reach about 7x" and a context reduction from
+  "130K-200K tokens to between 15K-37K" — both contradicted by the
+  detailed note, which reports the real reduction as 256K→16K (15-37K
+  is the per-call median/max under one specific compaction method, not
+  a before/after range) and the 3.6x/5.6x/7x figures as H100 decode-
+  throughput ratios for three named open models, not a generic cost
+  multiplier — caught by not stopping at the first search result.
+  **The central finding**: the paper's own "2.2-8.8x cheaper" framing
+  (per the note) rests on a hypothetical pricing model where price
+  scales down with context length — true for self-hosted GPU serving
+  (where the real 3.6x/5.6x/7x throughput gains are real), but
+  commercial API billing is flat per token regardless of context
+  length, and compaction trades shorter per-call context for more
+  total calls with resummarization overhead; per the note, for GPT 5.6
+  Sol on SWE-bench Verified, real cost under current list pricing rises
+  from $167.68 to roughly $184-203 even as peak context drops
+  dramatically — the opposite of the headline claim, for one real
+  model under real billing. Also noted: open models collapse hard at
+  short context (Qwen 3 Coder Next's SWE-bench Verified score drops
+  from 53.0 to 3.6), so the paper's title doesn't really hold outside
+  the two strong closed models it tests; and the proposed "Semantic
+  State Space Model" (SSSM) was never actually trained, a conceptual
+  proposal stated as such. **Extended**
+  `/builds/ai-system-design-toolkit/` (checked `/builds/` first —
+  `managed-session-log/` decides what a model *sees*, not what a
+  deployment *pays*; nothing separates a self-hosted context-length-
+  dependent serving cost from flat-rate per-token billing for the same
+  workload) with `context_compaction_economics.py`:
+  `FlatRateApiPricing` (cost = tokens × a fixed price, provably
+  indifferent to peak context) and `SelfHostedThroughputModel`
+  (cost-per-decode-token falls by a configured throughput ratio when
+  context shrinks), with `compare_deployment_models()` computing both
+  verdicts for the same usage profile and never merging them. Reuses
+  `delivery_economics.cost_per_accepted_outcome()` directly for the
+  accuracy+cost combination rather than duplicating it. The
+  illustrative token-usage fixture is this build's own construction,
+  tuned to land close to — not claimed identical to — the source's
+  reported dollar range, since the real per-call token breakdown was
+  never available. **One real bug found and fixed on the first test
+  run**: the self-hosted-model test first reused an arbitrary
+  130,000-token peak-context fixture the model had no throughput data
+  for; the module correctly raised rather than silently interpolating —
+  fixed by setting the fixture to the source's own reported 256,000-
+  token baseline. 18/18 new tests pass; 60/60 across the whole toolkit
+  (up from 42). Deliberately not built: a reimplementation of the
+  compaction strategies/agent harness themselves (needs a live model)
+  and an independent re-derivation of the paper's own benchmark numbers
+  (needs real hardware and the primary text, neither available this
+  round).
 
 ---
 

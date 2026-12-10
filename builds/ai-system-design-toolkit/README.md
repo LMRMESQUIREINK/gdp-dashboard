@@ -1,6 +1,6 @@
 # AI System Design Toolkit
 
-Two real, dependency-free Python modules built from a pasted article,
+Three real, dependency-free Python modules, the first two built from a pasted article,
 "AI System Design: A Practical Guide to Production AI" (Piyush Kashyap,
 Medium) — full analysis in `/notes/ai-system-design-guide-analysis.md`.
 Unlike every other deep-dive in this project, this source had no code and
@@ -14,6 +14,14 @@ Two things qualified. Everything else in the article (RAG, HITL
 approval, model routing, caching, observability, deployment) already has
 a real, tested implementation elsewhere in this project — see the
 analysis note for the full cross-reference.
+
+A third module, `context_compaction_economics.py`, was added later from
+a different source: a bare arXiv link to NVIDIA's "You don't need long
+context" (arXiv 2611.05306). Full analysis in
+`/notes/you-dont-need-long-context-analysis.md` — the primary paper and
+seven mirrors/summaries were all DNS-blocked from this sandbox, so every
+number behind this module is sourced from one detailed secondary reading
+note, stated plainly rather than independently confirmed.
 
 ## `capacity_planner.py` — Section 3's math, made real
 
@@ -182,3 +190,61 @@ improvement case, a real-baseline regression case (not forced to read as
 an improvement), and an exact-tie case correctly read as "not improved."
 No bug found in this round's extension, stated plainly rather than
 manufactured.
+
+## `context_compaction_economics.py` — two cost models, kept separate
+
+The real finding behind this module: NVIDIA's paper argues frequent
+context compaction makes agents cheaper to run, citing real decode-
+throughput gains (3.6x-7x on H100 for three open models) when shrinking
+context from 256K to 16K. But per the one secondary source this round
+could reach (the primary paper and seven mirrors were all DNS-blocked),
+that throughput argument describes *self-hosted GPU serving cost*,
+which genuinely falls as context shrinks — it does not automatically
+describe *commercial per-token API billing*, which is flat regardless
+of context length. The source reports that for one real model/benchmark
+pair, a compaction strategy's extra round-trip overhead actually makes
+the real dollar cost go UP under current list pricing (GPT 5.6 Sol's
+SWE-bench Verified cost: $167.68 baseline → roughly $184-203 compacted),
+even as peak context drops dramatically.
+
+`TokenUsage` (total tokens actually consumed, the unit flat-rate billing
+charges for — distinct from peak context length), `FlatRateApiPricing`
+(cost = tokens × a fixed per-token price, provably indifferent to peak
+context), `SelfHostedThroughputModel` (cost-per-decode-token falls by
+exactly a configured throughput ratio when context shrinks to one other
+modeled length), and `compare_deployment_models()`, which computes both
+verdicts for the same baseline-vs-compacted usage and never merges them
+— a deployment billed by a flat-rate API is never told "this is
+cheaper" on the strength of a self-hosted throughput number that
+doesn't describe its own billing.
+
+Checked `/builds/` first: nothing in this project separates a self-
+hosted, context-length-dependent serving cost from a flat-rate,
+per-token commercial billing model for the same workload —
+`managed-session-log/` is the closest conceptual neighbor (it decides
+what the model *sees*), but doesn't model what either deployment
+*pays*. Reuses `delivery_economics.cost_per_accepted_outcome()` directly
+for the accuracy+cost combination rather than duplicating it: fed the
+source's own reported SWE-bench Verified accuracy deltas (84.4%→82.4%,
+500 real tasks) alongside this module's real flat-rate costs, the
+baseline is cheaper both in total and per accepted outcome.
+
+The illustrative token-usage fixture (50M/1.2M input/output tokens
+baseline vs. 62M/1.3M compacted, at $3/M-in/$15/M-out) is this build's
+own construction, tuned to land close to — not claimed identical to —
+the source's own reported dollar range, since the real per-call token
+breakdown behind those totals was never available. **One real bug found
+and fixed on the first test run**: the self-hosted-model test first
+reused an arbitrary 130,000-token peak-context fixture that
+`SelfHostedThroughputModel` had no throughput data for — the module
+correctly raised rather than silently interpolating a guess; fixed by
+setting the fixture's baseline peak context to 256,000 (the source's own
+reported baseline), which is also a more realistic number for a
+genuinely long-context run than the arbitrary value used elsewhere.
+
+18/18 new tests pass; 60/60 across the whole toolkit (up from 42).
+Deliberately not built: a reimplementation of the compaction strategies
+or the agent harness themselves (needs a live model, the same standing
+restriction as every model-dependent build here), and an independent
+re-derivation of the paper's own benchmark numbers (needs real hardware
+and the primary text, neither available this round).
