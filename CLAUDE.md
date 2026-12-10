@@ -7890,6 +7890,93 @@ yourself every time.
   this round's one real finding is a single prose-level discrepancy, not
   a repeatable mechanism worth generalizing — same call as the Week
   19/20, 21, 22, 24, and 25 rounds of this series.
+- **Deep analysis + new build from a pasted article: "From Babysitting AI
+  to Orchestrating Agents: How AI Coding Workflows Evolved from 2025 to
+  2026"** (Akshat Trivedi, levelup.gitconnected.com) — a conceptual
+  taxonomy of three 2025 supervised-AI-coding patterns (Micro-manage
+  Everything, Plan First Execute Later, Spec-Driven Development) and
+  three 2026 autonomous patterns (YOLO Mode, Ralph Loops, Multi-Agent
+  Systems and Swarms), no code, no linked repo. Full write-up in
+  `/notes/ralph-loop-orchestration-workflows-analysis.md`. Measured
+  first: the article's own "I would broadly/I'd classify these... into
+  three categories" claims for each era check out exactly (grepped for
+  `Type A/B/C`, exactly three per era). Verified the one specific,
+  checkable claim — "The Ralph Wiggum technique, popularised by Geoffrey
+  Huntley" — via web search (`ghuntley.com` itself is blocked from this
+  sandbox, DNS failure, the same egress-restriction class already
+  documented for dozens of other domains, now extended here; checked via
+  multiple independent secondary sources instead, plus Wikipedia, which
+  now carries its own page on the technique): **confirmed accurate** —
+  Huntley is the real originator (named July 14, 2025), and multiple
+  independent sources credit him as both inventor and the person who
+  drove its adoption. **One real, precise gap found between the
+  article's framing and the real, primitive technique**: the article's
+  step 6 presents an explicit "completion criteria met or a stopping
+  condition reached" as part of "a typical Ralph loop," but the real,
+  primitive mechanism Huntley actually named is a bare, unbounded shell
+  loop (`while :; do cat PROMPT.md | agent; done`) with no stopping
+  condition built in at all — the clearest explicit stopping mechanism
+  found in any source is Anthropic's own later Claude Code plugin
+  packaging of the technique (`--completion-promise`/`--max-iterations`),
+  a tool built on top of the primitive, not a property of it; Huntley's
+  own documented practice also involves him actively tuning the prompt
+  across iterations, closer to ongoing human supervision of convergence
+  than the article's fully hands-off six-step framing implies. Every
+  other mechanical detail (one task per pass, test-driven feedback,
+  state persisted in files/Git rather than conversational memory, a
+  fresh context window per pass) matched real secondary-source
+  descriptions of the technique closely. Checked `/builds/` first across
+  all six named patterns: `orchestration-decision-engine` (retry-bounded
+  Observe-Evaluate-Choose-Execute-Verify loop, but scoped to one
+  workflow's single objective, not a task list), `agent-checkpoint-layer`
+  (durable cross-process checkpoint/resume, but scoped to one linear
+  workflow's fixed stages), `gate-floor-checker` (FAIL_IMPROVABLE vs.
+  FAIL_STRUCTURAL, directly on-point for the article's own named Type B
+  risk — "agents can get stuck repeating failed approaches"),
+  `test-integrity-guard` (catches a test-softening cheat — a real risk
+  the article itself never names in its own Type B "What doesn't" list),
+  `policy-control-plane`/`claude-code-mods`'s `blast-radius` (already
+  address YOLO-mode's destructive-operation risk via approval tiers/
+  confirmation dialogs), and `subagent-admission-pool`/`dsh-thread-
+  mandate` (the closest existing coverage of Type C's multi-agent
+  swarms). No single existing build implements the article's own
+  specific Type B mechanism — select exactly one task per pass from a
+  persistent task list, with durable cross-process state — since every
+  existing piece is either single-workflow-scoped or solves a different,
+  adjacent problem. **Built**: `/builds/ralph-loop-runner/` — composes
+  three existing mechanisms rather than inventing new ones:
+  `RalphTaskStore` (a new, durable SQLite+WAL task list, genuinely
+  different in shape from `agent-checkpoint-layer`'s single-workflow
+  checkpointing — this one holds a list of independent tasks and must
+  pick exactly one per pass, matching Huntley's own quoted discipline,
+  "pick the most important item and do only one"), `gate_floor_checker.py`
+  and `test_integrity_guard.py` (both copied in unmodified, same
+  cross-build convention as every other interface in this project).
+  **Two real bugs found and fixed on the first test run, not assumed
+  working from the design**: (1) `test_integrity_guard.IntegrityReport.
+  is_clean` is a `@property`, not a method — the first draft called it
+  as `integrity.is_clean()` and crashed with a `TypeError`; (2) the real
+  design flaw — `run_iteration()`'s first draft defaulted
+  `max_attempts_before_structural_check` to `1`, but `gate_floor_checker`'s
+  `never_cleared` is true for any case whose recorded trials never
+  include a pass, so checking the gate after a single failure classified
+  **every** ordinary retry-needing task as `FAIL_STRUCTURAL` immediately
+  — fixed by changing the default to `3`, the floor `gate_floor_checker`'s
+  own source material explicitly names ("three trials is few") before
+  even tentatively trusting a structural read, documented directly in
+  the function's own docstring rather than silently patched. Proven via
+  11/11 tests, including a real, genuine subprocess crash
+  (`os._exit(1)`, not a mocked exception) right after one attempt is
+  recorded, followed by a completely fresh process opening the same
+  database file and resuming correctly — the actual proof that progress
+  lives in durable state rather than conversation memory, the same
+  proof method `agent-checkpoint-layer` already established for its own
+  checkpoint/resume claim — plus a discrimination test proving a task
+  that fails twice then succeeds is correctly `DONE`, never `BLOCKED`.
+  Deliberately not built: a reimplementation of Huntley's own bare,
+  unbounded shell-loop primitive, and the actual "implement this task"
+  step — both need either nothing worth building or a live coding-agent
+  call this sandbox doesn't have.
 
 ---
 
