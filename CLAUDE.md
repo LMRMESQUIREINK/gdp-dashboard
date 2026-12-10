@@ -8017,6 +8017,71 @@ yourself every time.
   reproduction vs. a primary paper, and now a page's own summary vs.
   its own detailed table), with zero modification needed and no bug
   found.
+- **Deep analysis + new build from a bare repo link:
+  `comfy-org/ComfyUI`** — the famous node-graph generative-media
+  workflow UI, confirmed real and current (GPL-3.0, Apr Org/Comfy Org
+  commercial product suite, latest commit the same day as this
+  analysis). Full write-up in
+  `/notes/comfyui-dag-memoization-analysis.md`. Rather than audit the
+  README's own feature bullets, read one concrete, fully-specified
+  mechanism in full: `comfy_execution/caching.py`'s real node-
+  execution cache. The real algorithm never hashes a node's actual
+  data (mostly large tensors, too expensive to hash per tick) —
+  instead it builds a **structural signature** from a node's own class
+  type plus the same signature, recursively, for every node it depends
+  on through a linked input, so an upstream change busts every
+  downstream cache key without the signature ever touching the data.
+  Checked directly rather than assumed from the design: a linked input
+  is recorded by the ancestor's position in its own discovery-ordered
+  ancestry list, never by its raw node id, so two structurally-
+  identical workflows with completely different node-id numbering
+  share a cache key — renaming/renumbering nodes never busts the
+  cache. Two deliberate fail-safe properties, both read directly in
+  the real source: a node's real `IS_CHANGED`/`fingerprint_inputs`
+  volatility hook that raises gets caught and stored as `float("NaN")`
+  instead of crashing — and since `nan != nan`, that sentinel can never
+  match itself across two evaluations, so a crashing check fails
+  toward "always recompute," never a silently-wrong cache hit; and a
+  constant input of a type the signature algorithm can't represent
+  (not a primitive/dict/list) becomes a fresh, uniquely-identitied
+  sentinel each time, with the identical never-equal-to-itself
+  property, applied to inputs instead of volatility checks. Checked
+  `/builds/` first: `manifest-drift-guard`/`run-terminal-ledger`/
+  `fingerprinted-ledger-prereg` all deal with hashes or idempotent
+  confirmation, and `semantic-graph-patch-guard` (from an unrelated
+  Zerolang round) does whole-graph-hash-gated compare-and-swap, but
+  none of them implement ancestry-aware memoization over a dependency
+  graph — a genuinely new mechanism, closer to a build system's action
+  cache (Bazel, Make) than anything already in this project. **Built**:
+  `/builds/dag-memoization-cache/` — `signature.py` (an independent
+  reimplementation of `to_hashable()`/`get_ordered_ancestry()`/
+  `node_signature()`, read and rebuilt from understanding the real
+  algorithm, not copied) and `cache.py`'s `DagMemoCache` (a flat
+  memoization cache matching the real `BasicCache`'s preserve-keys-
+  across-live-ticks eviction rule). 17/17 tests pass, including a
+  direct proof of the central ancestor-by-index property (two
+  differently-numbered, structurally identical graphs share a cache
+  key), transitive invalidation through structure rather than data, a
+  diamond-shared-ancestor dedup check, both fail-safe-to-recompute
+  properties proven to actually force a miss (a crashing volatility
+  hook, an unhashable constant input) rather than merely described as
+  doing so — with a discrimination test confirming genuinely hashable
+  inputs do *not* get forced to miss — and a real end-to-end run: an
+  identical re-run of a 3-node linear graph produces zero
+  re-executions, changing the root forces exactly the root and
+  everything downstream to re-run, and `clean_unused()` evicts only
+  entries no longer referenced by any live tick. No bug found in this
+  build's own first draft — every test passed on the first real run,
+  stated plainly rather than manufactured. Deliberately not built:
+  ComfyUI's multi-tier cache backends (LRU/RAM-pressure eviction, the
+  hierarchical subcache system for nested dynamic prompts) — none
+  change the signature algorithm itself, just eviction policy on top
+  of it; the actual node execution/tensor pipeline, since this sandbox
+  has no GPU workload and the point here is the cache mechanism, not a
+  diffusion engine; and an audit of the README's own product-table
+  claims (Desktop/Platform/Cloud/Agent/MCP/CLI/Enterprise), a real
+  company's self-description of real, separately-documented products
+  with nothing this round found reason to doubt.
 
 ---
 
