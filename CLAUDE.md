@@ -8277,6 +8277,34 @@ yourself every time.
   (correctly not flagged — proving a real overlap check, not an
   exact-string match). 8/8 tests pass on the first real run, no bug
   found; 29/29 across the whole build (21 prior + 8 new).
+- **Analysis-only round: a pasted article, "5 Beginner AI Projects
+  Every Developer Should Build"** (vijayasekhardeepak.com, this round
+  on the `blog.` subdomain rather than the `read.` one seen in earlier
+  rounds — noted as an observation, not an error). Full write-up in
+  `/notes/five-beginner-ai-projects-analysis.md`. A clean learning-
+  roadmap piece (RAG chatbot → local-model research assistant →
+  memory agent → tool-calling/MCP agent → a full production-style
+  harness), no code to run and no fabricated claim found. Checked the
+  one specific, checkable claim directly: cloned `NousResearch/
+  hermes-agent` (named as a real open-source agent to study for
+  project 5) and confirmed it's real, substantial, MIT-licensed, with
+  a documented eight-layer security model — including a real
+  `approvers`/`approvers_only` human-in-the-loop approval system and a
+  visible `/yolo` toggle — that closely matches the exact permission
+  system the article's own project-5 challenge asks the reader to
+  build from scratch. **No build this round** — checked `/builds/`
+  first against every project's own stated "challenge": project 3's
+  memory-management-screen challenge is a CRUD UI on top of the
+  already-built `agent-memory-layer`; project 4's duplicate-task-on-
+  retry challenge is the same generalizable problem already solved
+  four separate times in this project (`provider_breaker.py`,
+  `run-terminal-ledger`, `fingerprinted-ledger-prereg`,
+  `policy-control-plane/execution_ledger.py`); project 5's permission-
+  system challenge is `policy-control-plane`'s whole domain, already
+  built and tested. Same call as the "AI Engineer vs FDE" round and
+  the many Week N newsletter-survey rounds — a clean, accurate source
+  with nothing genuinely new underneath it isn't a reason to build a
+  duplicate.
 
 ---
 
