@@ -1,6 +1,6 @@
 import unittest
 
-from prereg import Preregistration, PreregistrationError, resume_holds
+from prereg import Amendment, Preregistration, PreregistrationError, decide_amended, resume_holds
 
 
 class TestDecide(unittest.TestCase):
@@ -90,6 +90,103 @@ class TestResumeHolds(unittest.TestCase):
 
     def test_a_run_that_never_actually_crashed_fails(self):
         self.assertFalse(resume_holds("completed", 20, 0, 20, repeat_paid=0, same_report=True))
+
+
+class TestAmendment(unittest.TestCase):
+    """The real H5b scenario from FareedKhan-dev/memo-vs-rag: the sealed
+    rule's own wording ("interval above 0 -> met") contradicts the claim
+    it is meant to decide ("the Memory adds LESS to Sonnet"), corrected by
+    a separate, separately-hashed erratum rather than by editing the seal."""
+
+    def setUp(self):
+        self.prereg = Preregistration(
+            "memo-vs-rag",
+            [{"id": "H5b", "claim": "the Memory adds less to Sonnet than to the main Executive"}],
+        )
+
+    def test_the_same_amendment_inputs_reproduce_the_same_hash(self):
+        a = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        b = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        self.assertEqual(a.sha256, b.sha256)
+
+    def test_verify_against_passes_when_the_preregistration_is_unchanged(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        amendment.verify_against(self.prereg)  # must not raise
+
+    def test_verify_against_raises_if_the_preregistration_drifted(self):
+        pinned = self.prereg.sha256
+        drifted = Preregistration(
+            "memo-vs-rag",
+            [{"id": "H5b", "claim": "the Memory adds less to Sonnet than to the main Executive, revised"}],
+        )
+        amendment = Amendment(pinned, "H5b", "sign flip", "below")
+        with self.assertRaises(PreregistrationError):
+            amendment.verify_against(drifted)
+
+    def test_verify_against_raises_for_a_hypothesis_id_never_registered(self):
+        amendment = Amendment(self.prereg.sha256, "H99", "no such hypothesis", "below")
+        with self.assertRaises(PreregistrationError):
+            amendment.verify_against(self.prereg)
+
+    def test_reseal_keeps_the_old_hash_in_superseded_hashes(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "written 18:13 UTC", "below")
+        original_hash = amendment.sha256
+        new_hash = amendment.reseal(reason="written 18:13 UTC (time corrected from 18:20)")
+        self.assertNotEqual(original_hash, new_hash)
+        self.assertEqual(amendment.sha256, new_hash)
+        self.assertEqual(amendment.superseded_hashes, (original_hash,))
+
+    def test_reseal_twice_keeps_both_old_hashes_in_order(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "v1", "below")
+        h1 = amendment.sha256
+        h2 = amendment.reseal(reason="v2")
+        amendment.reseal(reason="v3")
+        self.assertEqual(amendment.superseded_hashes, (h1, h2))
+
+    def test_decide_amended_supports_the_claim_when_the_interval_sits_below_zero(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        v = decide_amended(self.prereg, amendment, "H5b", measured_interval_sign=-1, measured="-6.0 points")
+        self.assertEqual(v["verdict"], "SUPPORTED")
+        self.assertTrue(v["amended"])
+        self.assertEqual(v["amendment_sha256"], amendment.sha256)
+
+    def test_decide_amended_rejects_the_claim_when_the_interval_sits_above_zero(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        v = decide_amended(self.prereg, amendment, "H5b", measured_interval_sign=1, measured="+4.0 points")
+        self.assertEqual(v["verdict"], "NOT SUPPORTED")
+
+    def test_decide_amended_reproduces_the_real_memo_vs_rag_h5b_result(self):
+        # The real README states: "H5b ... unresolved: 0.0 points on the 100
+        # swap questions" -- an interval spanning zero, reported rather than
+        # forced into a verdict.
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        v = decide_amended(self.prereg, amendment, "H5b", measured_interval_sign=0, measured="0.0 points")
+        self.assertEqual(v["verdict"], "REPORTED")
+
+    def test_a_naive_unamended_reading_would_have_gotten_this_backwards(self):
+        # Without the amendment, Preregistration.decide() has no notion of
+        # "below" vs "above" at all -- it just takes a bare boolean. Reading
+        # the SEALED TEXT literally ("interval above 0 -> met") and handing
+        # that boolean straight to decide() reaches the opposite verdict from
+        # decide_amended() on the identical measured interval, which is
+        # exactly the mistake the real repo's erratum exists to prevent.
+        naive_holds = True  # "interval above 0" literally read, for an interval that IS above 0
+        naive_verdict = self.prereg.decide("H5b", naive_holds, "+4.0 points")
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        corrected_verdict = decide_amended(self.prereg, amendment, "H5b", measured_interval_sign=1, measured="+4.0 points")
+        self.assertEqual(naive_verdict["verdict"], "SUPPORTED")
+        self.assertEqual(corrected_verdict["verdict"], "NOT SUPPORTED")
+        self.assertNotEqual(naive_verdict["verdict"], corrected_verdict["verdict"])
+
+    def test_decide_amended_rejects_an_amendment_hypothesis_id_mismatch(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "below")
+        with self.assertRaises(PreregistrationError):
+            decide_amended(self.prereg, amendment, "H1", measured_interval_sign=-1, measured="x")
+
+    def test_decide_amended_rejects_an_unknown_corrected_rule(self):
+        amendment = Amendment(self.prereg.sha256, "H5b", "sign flip", "sideways")
+        with self.assertRaises(PreregistrationError):
+            decide_amended(self.prereg, amendment, "H5b", measured_interval_sign=-1, measured="x")
 
 
 if __name__ == "__main__":

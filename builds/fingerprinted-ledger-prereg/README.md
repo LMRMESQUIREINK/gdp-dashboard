@@ -148,6 +148,55 @@ input, rather than silently tightening the rule to make the test look
 better than the real source's own documented behavior — a design decision,
 not a bug, named directly in both the module's docstring and its test.
 
+### Round 3 (`Amendment` + `decide_amended()`, from a different Fareed Khan repo)
+
+A bare link to a different repo, `FareedKhan-dev/memo-vs-rag` (a from-the-
+paper rebuild of "MeMo: Memory as a Model," arXiv:2605.15156 — confirmed
+real via web search: the real authors, a real ICML 2026 listing, a real
+original-authors' repo, `arunv3rma/MeMo`). This round's source is
+otherwise unrelated to `dynamic-workflow-agents` — different author's
+repo, different method, different corpus — but its pre-registration
+mechanism is the same shape as `Preregistration`, sealed the same way
+(`notes/hypotheses.md`, sha256 `a109f832...`, recomputed directly and
+confirmed to match exactly), so the two sources' shared mechanism gets
+extended in one place rather than duplicated.
+
+**The real finding**: the repo's own sealed `notes/hypotheses.md` states
+H5b's rule in a way that contradicts the claim it exists to test. The
+claim is "the Memory adds LESS to Sonnet than to the main Executive" —
+true when the measured difference-in-differences is negative — but the
+sealed rule reads "interval above 0," the opposite sign, confirmed by
+reading `notes/hypotheses.md` directly rather than trusting the README's
+summary table. The repo does not fix this by editing the sealed file
+(`notes/hypotheses.sha256` would then no longer match, erasing the record
+that a mistake was ever sealed) and does not silently flip the comparison
+in code either (the same loss, one level down). It writes a **separate**
+file, `notes/hypotheses_erratum.md`, stating exactly what was wrong and
+how the analysis actually reads the rule, and seals that file with its
+own independent sha256 (`5b6b853b...`, also recomputed directly and
+confirmed exact). The erratum file goes one step further, worth
+reproducing exactly: its own first-written timestamp was later corrected,
+which changed its bytes and therefore its hash — and rather than quietly
+republish the new hash as if it had always been the only one, the sealed
+`.sha256` file states both the current hash and the one superseded
+("the file as written had sha256 11f81370...").
+
+`Preregistration.verify_unchanged()` alone has no way to express any of
+this — it can only detect drift and raise, with no notion of a
+disclosed, superseding correction that leaves the original seal intact.
+**`Amendment`** (new in `prereg.py`) generalizes the real pattern:
+`verify_against(preregistration)` refuses to apply unless the exact
+sealed document it targets is still unchanged and still registers the
+hypothesis it names; `reseal()` lets the amendment's own text be
+corrected while keeping every prior hash, in order, in
+`superseded_hashes` — never discarding history the way a plain overwrite
+would. `decide_amended()` reads a hypothesis's verdict through the
+amendment's corrected direction rather than through the sealed text's
+own (wrong) wording, and a dedicated test
+(`test_a_naive_unamended_reading_would_have_gotten_this_backwards`)
+proves the two readings genuinely diverge on the identical measured
+interval — not a cosmetic difference.
+
 ## Checked against `/builds/` first
 
 `agent-checkpoint-layer/` does stage-level checkpoint/pause/resume with a
@@ -161,8 +210,18 @@ guard, or a static AST whitelist for an LLM-written program.
 
 ## Proven
 
-53/53 tests across `test_ledger.py`, `test_prereg.py`, and
-`test_plan_guard.py` (26 new in round 2, up from 27), including:
+65/65 tests across `test_ledger.py`, `test_prereg.py`, and
+`test_plan_guard.py` (12 new in round 3, up from 53), including, from
+round 3: the real `memo-vs-rag` H5b scenario reproduced exactly
+(`decide_amended()` correctly reports `REPORTED` for the real 0.0-point
+interval, and separately `SUPPORTED`/`NOT SUPPORTED` for a below-zero/
+above-zero interval respectively), `reseal()` confirmed to keep every
+prior hash in order across two successive corrections, `verify_against()`
+confirmed to raise both on a drifted preregistration and on a hypothesis
+id the amendment's target never registered, and the naive-vs-amended
+divergence test proving the sealed text's literal wording and the
+corrected reading reach opposite verdicts on the same interval. From
+rounds 1-2, including:
 cross-process persistence (a fresh `FingerprintedLedger` instance against
 the same file sees prior writes — not two in-process objects sharing one
 Python process); replay mode genuinely never falls back to a live call on
@@ -193,3 +252,11 @@ stand-in cost-estimation step (`dry_run()`/`blind()` in the real source) —
 needs a scripted model-shaped stand-in wired through a real runtime to
 mean anything, and this build's scope is the static checker and the
 approval policy that consumes its output, not the runtime around it.
+
+From round 3: `memo-vs-rag`'s own Memory training/merging/questioning
+pipeline and its McNemar's-test/paired-bootstrap machinery (the latter
+already covered, from a different source, by
+`/builds/paired-bootstrap-ratchet/` — duplicating it here would add
+nothing); the genuinely new, generalizable piece extracted this round is
+the amendment mechanism itself, not a reproduction of MeMo's own
+architecture.

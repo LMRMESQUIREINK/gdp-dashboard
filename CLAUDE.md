@@ -8345,6 +8345,63 @@ yourself every time.
   help either, since the attack is surgical to the one question it
   targets. 11/11 new tests pass, all on the first real run; the
   pre-existing suite re-runs clean, zero regression.
+- **Deep analysis + extended build from a bare repo link:
+  `FareedKhan-dev/memo-vs-rag`** — a sixteenth Fareed Khan source,
+  confirmed genuinely new before touching anything. Full write-up in
+  `/notes/memo-vs-rag-analysis.md`. A from-the-paper rebuild of "MeMo:
+  Memory as a Model" (arXiv:2605.15156, confirmed real via web search —
+  the real authors, a real ICML 2026 listing, the original authors' own
+  repo `arunv3rma/MeMo`) tested on 200 MuSiQue questions against
+  retrieval, under predictions sealed by SHA-256 before any scored run.
+  License correctly names Fareed Khan; the real notebook is genuinely
+  executed (113/113 code cells carry a sequential `execution_count`, no
+  gaps) — the opposite finding from several earlier Fareed Khan rounds
+  in this project. Every headline number in the README's own system
+  table checked out exactly on recomputation, including the study's own
+  primary, honestly-reported negative result: H2 ("MeMo beats agentic
+  RAG") is pre-registered as the primary hypothesis and comes back "not
+  met, the opposite holds: -9.5 points" — the paper's own central claim,
+  tested against the exact comparison it names, and losing. **The real
+  finding**: the sealed `notes/hypotheses.md`'s own stated rule for H5b
+  ("interval above 0 -> met") contradicts the sign of the claim it is
+  meant to decide ("the Memory adds LESS to Sonnet than to Haiku," which
+  holds when the interval is *below* zero, not above). The repo doesn't
+  edit the sealed file to fix this (which would erase the record a
+  mistake was ever sealed) or silently flip the comparison in code
+  either (the same loss, one level down) — it writes a **separate**
+  file, `notes/hypotheses_erratum.md`, stating the inconsistency and the
+  corrected reading, sealed with its own independent SHA-256 (both
+  hashes recomputed directly and confirmed exact). That erratum file
+  goes one step further: its own first-written timestamp was later
+  corrected, changing its bytes and its hash, and rather than quietly
+  republish the new hash, the sealed `.sha256` file states both the
+  current hash and the superseded one. **Extended**
+  `/builds/fingerprinted-ledger-prereg/prereg.py` (checked `/builds/`
+  first — its existing `Preregistration.verify_unchanged()`, built from
+  a different Fareed Khan source, can only detect drift and raise; it
+  has no way to express a disclosed, superseding correction that keeps
+  the original seal intact) with `Amendment` and `decide_amended()`:
+  `verify_against()` refuses to apply unless the exact sealed document
+  an amendment targets is unchanged and still registers the named
+  hypothesis; `reseal()` lets the amendment's own text be corrected
+  while keeping every prior hash, in order, in `superseded_hashes`,
+  reproducing the real repo's own "state both hashes" discipline
+  exactly; `decide_amended()` reads a verdict through the amendment's
+  corrected direction rather than the sealed text's own (in this one
+  case, wrong) wording. 12 new tests (65/65 total across the whole
+  build, up from 53, zero regression), including the real H5b scenario
+  reproduced exactly (the real 0.0-point interval correctly `REPORTED`
+  rather than forced either way), `reseal()`'s hash history confirmed
+  across two successive corrections, and a dedicated test proving the
+  sealed text's literal (wrong) reading and the amendment's corrected
+  reading reach opposite verdicts on the identical measured interval.
+  No bug found in this round's extension — every test passed on the
+  first real run. Deliberately not built: MeMo's own training/merging/
+  questioning pipeline (needs a live GPU and model APIs this sandbox
+  doesn't have) and the paired-bootstrap/McNemar statistics behind the
+  confidence intervals (already covered, from a different Fareed Khan
+  source, by `/builds/paired-bootstrap-ratchet/` — a second
+  implementation would add nothing).
 
 ---
 
