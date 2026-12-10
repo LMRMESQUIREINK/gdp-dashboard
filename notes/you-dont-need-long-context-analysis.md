@@ -203,3 +203,84 @@ regression.
   ReStructure AI gate round) already tried that exact workaround for a
   different blocked article and found it equally blocked; not repeated
   here without new evidence it would work differently for this host.
+
+## Addendum 1: the full referring newsletter article arrived
+
+The user pasted the full text of the `read.vijayasekhardeepak.com`
+article the original `utm_source`/`utm_campaign` referred from —
+"Your AI Agent May Not Need Long Context" — not a repeat of the bare
+link, but the actual referring article this round's analysis could
+only infer the existence of before. `read.vijayasekhardeepak.com`
+itself is unreachable from this sandbox (checked directly; consistent
+with the eight-mirror block above, now extended to this host), so this
+is the first time this round's analysis could read it at all.
+
+**Two numbers this article reports independently corroborate the one
+prior secondary source (the GitHub reading note)**: Claude Opus 4.5's
+SWE-bench Verified score under one-action-per-conversation compaction
+(70.0% → 70.2%) and Qwen 3 Coder Next's collapse under the paper's
+tightest compaction setting (53.0% → **3.6%**) both match exactly,
+word for number, across two genuinely independent secondary sources —
+real cross-confirmation, not the same citation repeated twice.
+
+**A real self-correction, caught by reading this article closely
+rather than assumed consistent**: this article's own headline number
+for the Opus 4.5 experiment is a **measured** median peak context drop
+from 32K to 8K tokens (a 75% reduction) during real SWE-bench Verified
+runs — not the 256K→16K figure this round's earlier analysis led with
+as "the real context-window reduction tested." Re-reading the GitHub
+note's own wording shows these are two different numbers answering two
+different questions, not a contradiction: 256K→16K is the
+**configured context-window ceiling** used specifically to measure the
+decode-**throughput** premise on three *open* models on H100 hardware
+(the 3.6x/5.6x/7x figures); 32K→8K is the **measured actual median
+peak context** Claude Opus 4.5 used during real agent runs on
+SWE-bench Verified under full-history vs. one-action-per-conversation
+— an empirical result of the agent's own behavior, not a configured
+limit. This round's earlier write-up conflated the two by presenting
+256K→16K as if it were the paper's single headline number; corrected
+here in public, per this project's own "correct yourself in public"
+rule, rather than silently edited away. Both are real, sourced numbers;
+they just measure different things.
+
+**A genuine independent convergence, worth crediting directly**: this
+article's own Section 7 ("Does shorter context actually reduce API
+costs?") arrives, by itself, at essentially the same caution this
+round's own build (`context_compaction_economics.py`) was built to
+operationalize — "a smaller context does not automatically translate
+into an equivalent reduction in API spending... A system that uses
+fewer tokens per request might still spend more overall if it needs
+additional requests to finish the task." The article states this
+qualitatively, with no specific dollar figures (unlike the GitHub
+note's $167.68→$184-203 numbers) and explicitly recommends the same
+A/B-with-real-cost-and-accuracy experiment that build's
+`compare_deployment_models()` plus `delivery_economics.
+cost_per_accepted_outcome()` already implement together — a real,
+independently-arrived-at validation of the mechanism this round built,
+from a source that never saw this project's own build.
+
+**One more thing checked and credited**: the article's own illustrative
+JSON state representation and TypeScript agent-loop sketch are both
+explicitly self-labeled "illustrative," "not a format prescribed by the
+paper," and "a simplified architectural illustration" — the article is
+careful not to overstate what the paper itself specifies, a discipline
+this project credits directly rather than silently assumes.
+
+**Built**: `/builds/managed-session-log/compaction_loss_check.py` —
+checked `/builds/` first (`agent-memory-layer`'s lifecycle state
+machine is for agent memory records generally, not specifically
+whether a compaction step preserved a failed attempt's reason;
+`wiki-health-check` checks staleness/contradictions in a different kind
+of document) — a real, narrow implementation of the article's own
+section-6 failure mode: given a session's real recorded failed attempts
+(action + reason) and the compacted text about to replace them,
+`check_compaction_preserves_failure_reasons()` flags any attempt whose
+reason's significant words are mostly absent from the compacted text.
+Proven directly against the article's own two named compactions of its
+own three-attempt migration example (the lossy one flags all three, the
+complete one flags none), a partial-loss case (flags exactly the one
+dropped reason), and a reworded-but-substantively-identical reason
+(correctly not flagged, proving this is a real overlap check and not an
+exact-string match). 8/8 tests pass, all on the first real run — no bug
+found this round. 29/29 across the whole `managed-session-log` build
+(21 prior + 8 new), zero regression.

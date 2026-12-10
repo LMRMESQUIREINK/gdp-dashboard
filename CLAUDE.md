@@ -8238,6 +8238,45 @@ yourself every time.
   and an independent re-derivation of the paper's own benchmark numbers
   (needs real hardware and the primary text, neither available this
   round).
+- **The full referring newsletter article behind the round above
+  arrived, reconciled as Addendum 1 rather than redone**: the user
+  pasted "Your AI Agent May Not Need Long Context"
+  (vijayasekhardeepak.com) in full — the actual article the earlier
+  round's `utm_source` pointed at but couldn't reach (confirmed
+  unreachable again this round too). Two numbers it reports
+  independently match the one prior secondary source exactly (Opus
+  4.5's SWE-bench Verified 70.0%→70.2%; Qwen 3 Coder Next's collapse
+  53.0%→3.6%) — real cross-confirmation, not a repeated citation. **A
+  real self-correction**: this article's own headline number for the
+  Opus 4.5 experiment is a *measured* median peak context drop (32K→8K,
+  75%) during real runs — not the 256K→16K figure the earlier round led
+  with as "the real context-window reduction tested." Re-reading the
+  prior source shows these answer different questions (256K→16K is the
+  *configured ceiling* used to measure the open-model throughput
+  premise; 32K→8K is the *measured actual usage* for Opus 4.5 on
+  SWE-bench Verified) — corrected in public rather than silently edited
+  away. **A genuine independent convergence**: this article's own
+  Section 7 arrives, on its own, at essentially the same caution
+  `context_compaction_economics.py` was built to operationalize (fewer
+  tokens per request ≠ lower total cost if more requests are needed) —
+  a real validation of that mechanism from a source that never saw this
+  project's build. Credited: the article's own JSON/TypeScript examples
+  are explicitly self-labeled illustrative, not claimed as the paper's
+  own format. **Built**: `/builds/managed-session-log/
+  compaction_loss_check.py` — checked `/builds/` first
+  (`agent-memory-layer`'s lifecycle is for memory records generally,
+  not this specific check) — implements the article's own section-6
+  failure mode directly: given a session's real failed attempts
+  (action + reason) and the compacted text about to replace them,
+  `check_compaction_preserves_failure_reasons()` flags any attempt
+  whose reason's significant words are mostly absent from the
+  compacted text. Proven against the article's own two named
+  compactions of its own three-attempt migration example (the lossy one
+  flags all three, the complete one flags none), a partial-loss case
+  (flags exactly the one dropped), and a reworded-but-equivalent reason
+  (correctly not flagged — proving a real overlap check, not an
+  exact-string match). 8/8 tests pass on the first real run, no bug
+  found; 29/29 across the whole build (21 prior + 8 new).
 
 ---
 

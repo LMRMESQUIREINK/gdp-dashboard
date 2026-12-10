@@ -145,3 +145,51 @@ python3 -m unittest test_managed_session -v
   needs the model to reason about where each operation runs) is a
   model-capability question, not a mechanism with fixed, testable
   behavior to reimplement.
+
+## `compaction_loss_check.py` -- added from a different, later source
+
+A pasted newsletter article, "Your AI Agent May Not Need Long Context"
+(vijayasekhardeepak.com), covering NVIDIA's "You don't need long
+context" (arXiv 2611.05306) -- see
+`/notes/you-dont-need-long-context-analysis.md`, Addendum 1, the round
+this extends from (also the round that built
+`/builds/ai-system-design-toolkit/context_compaction_economics.py`
+from the same paper, from a different, earlier source).
+
+The article's own worked failure mode (section 6): an agent tries
+three approaches to fix a database migration, each failing for a
+different reason. A naive compaction keeps only "Database migration is
+failing." -- every reason is gone. Its own stated lesson: "a shorter
+state is useful only when it preserves the information required for
+future decisions." Without the reasons, a future invocation can't tell
+it already ruled those three approaches out, and may repeat them.
+
+`check_compaction_preserves_failure_reasons()` makes that check
+mechanical: given the real `FailedAttempt` records a session recorded
+(action + stated reason) and the compacted text about to replace them
+in the model's context, flag any attempt whose reason's significant
+words are mostly absent from the compacted text -- a lexical-overlap
+check, not full semantic equivalence, the same honestly-narrow
+discipline this project's other grounding checks state elsewhere
+(`isGroundedField()` in `ai-agent-testing-framework`).
+
+Proven directly against the article's own two named compactions of the
+same three attempts: the "bad" one (losing every reason) flags all
+three; the "good" one (preserving every reason, verbatim) flags none.
+A partial-loss case (2 of 3 reasons kept) flags exactly the one
+dropped, not all three and not none; a reworded-but-substantively-
+identical reason is correctly NOT flagged, proving this is a real
+overlap check and not an exact-string match; a reason with no
+significant words of its own is skipped rather than always-flagged.
+8/8 tests pass, all on the first real run -- no bug found this round,
+stated plainly rather than manufactured. 29/29 across the whole build
+(21 prior + 8 new), zero regression.
+
+Deliberately not built: wiring this into `build_context_window()`
+itself as an automatic gate -- that would need the harness to actually
+classify which past events are "failed attempts with a reason" in the
+first place, a labeling job this module takes as a given input rather
+than infers from raw event payloads, the same "caller supplies what it
+already knows" discipline this project applies elsewhere
+(`assessment.AssessmentRequest.gate_declined_scopes`,
+`pitch_cost_disclosure_check`'s caller-supplied feature keyword).
