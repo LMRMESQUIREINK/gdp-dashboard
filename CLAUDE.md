@@ -8402,6 +8402,43 @@ yourself every time.
   confidence intervals (already covered, from a different Fareed Khan
   source, by `/builds/paired-bootstrap-ratchet/` — a second
   implementation would add nothing).
+- **The full source article behind `FareedKhan-dev/memo-vs-rag` arrived,
+  reconciled as Addendum 1 rather than redone** — "Building a New Kind
+  of RAG System With No Search Step" (Fareed Khan). Confirmed first via
+  grep that this traces to the repo-only round above, not a new source.
+  Every headline number cross-checks exactly against the already-
+  verified README table and H2 gap. The article's own "Limits That I
+  Faced" section directly corroborates, from the primary source itself,
+  the exact H5b sign-flip finding the repo-only round found by reading
+  `notes/hypotheses_erratum.md`: "A written erratum fixed one rule's
+  reversed sign before any MeMo answer was scored." **A real, precisely-
+  reconciled count discrepancy found**: the article's own figure caption
+  reads "Eight predictions under one seal," and its Limits section
+  tallies "Two were met, the second came out the opposite way, four
+  stayed unresolved, and the near-copy one was not met" (2+1+4+1 = 8) —
+  but the real sealed `notes/hypotheses.md` (hash re-confirmed exact)
+  lists **nine** distinct rows (H1-H4, **H5a**, **H5b**, H6-H8), with
+  real verdicts summing met=2/opposite=1/**unresolved=5**/not-met=1 = 9.
+  The reconciliation is precise, not a miscount: H5a and H5b are two
+  separately-sealed rows with two different measures and rules, both
+  resolving "unresolved" — narrating them as one combined "H5" drops the
+  total from 9 to 8 and the unresolved count from 5 to 4, exactly the
+  two numbers the article states; both the sealed file and the
+  article's prose are internally correct, the prose simply collapses a
+  real two-rule split for readability without saying so. **Built**:
+  `/builds/ties-weight-merge/` — checked `/builds/` first, nothing
+  reimplements a model-weight merge algorithm. TIES (TRIm, Elect Sign,
+  Merge), read directly from the article's own shown `memory/merge.py`
+  code, independently reimplemented over plain `list[float]` arithmetic
+  rather than torch tensors (torch confirmed blocked from this sandbox
+  in an earlier round, `weight-ablation-verifier` — both the official
+  CPU-wheel channel and plain PyPI failed). 19/19 tests pass on the real
+  run, including a direct reproduction of the article's own hand-
+  described four-entry example (both-agree-and-average, one-agrees-
+  and-is-kept, trimmed-to-zero — the article shows this only as an
+  image with no transcribable numbers, so the four weight values are
+  this build's own construction, stated plainly as such) and an exact
+  sign-cancellation case. No bug found in this round's build.
 
 ---
 

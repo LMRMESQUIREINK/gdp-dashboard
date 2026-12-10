@@ -141,3 +141,62 @@ different Fareed Khan source, by `/builds/paired-bootstrap-ratchet/` —
 a second implementation would add nothing). This round's extraction is
 scoped to the one genuinely new mechanism: a disclosed, hash-chained
 correction to a sealed hypothesis's own wording.
+
+## Addendum 1 — the full source article arrived, reconciled rather than redone
+
+The user pasted the full published article behind this exact repo,
+"Building a New Kind of RAG System With No Search Step" (Fareed Khan,
+levelup.gitconnected.com). Confirmed via `grep` against `/notes/`,
+`CLAUDE.md`, and `/builds/*/README.md` that this round's source traces
+to the already-shipped repo-only round above — this is a reconciliation,
+not a fresh analysis.
+
+**Everything numeric cross-checks exactly.** The article's own system
+table (EM/F1/judge for no-context, BM25, dense, MeMo, agentic RAG, the
+right passages) matches the real README's table figure for figure, and
+its H2 gap ("-9.5 points... 95% interval 0.035 to 0.155... McNemar
+p 0.0043") matches the already-verified "not met, the opposite holds:
+-9.5 points... McNemar p = 0.004" exactly (0.0043 rounds to 0.004).
+
+**The article's own Limits section directly corroborates this project's
+central finding, from the primary source itself rather than only this
+project's own reading of the repo**: "A written erratum fixed one rule's
+reversed sign before any MeMo answer was scored" — independent
+confirmation, from the author, of the exact H5b sign-flip finding the
+repo-only round found by reading `notes/hypotheses_erratum.md` directly
+and built `Amendment`/`decide_amended()` to generalize.
+
+**A real, precisely-reconciled count discrepancy found by checking the
+article's own summary against the real sealed file, not assumed
+consistent**: the article's figure is captioned "Eight predictions under
+one seal," and its Limits section tallies "Two were met, the second came
+out the opposite way, four stayed unresolved, and the near-copy one was
+not met" (2+1+4+1 = 8). But the real sealed `notes/hypotheses.md` (hash
+re-confirmed exact at `a109f832...`) lists **nine** distinct hypothesis
+rows — H1, H2, H3, H4, **H5a**, **H5b**, H6, H7, H8 — with real verdicts
+met={H1,H7} (2), opposite={H2} (1), **unresolved={H3,H4,H5a,H5b,H6} (5)**,
+not-met={H8} (1), summing to 9. The reconciliation is precise, not a
+sloppy miscount: H5a and H5b are two separately-sealed rows with two
+different measures and two different "met when" rules, both of which
+happen to resolve "unresolved" — narrating them as one combined "H5"
+in the article's prose drops the total from 9 to 8 and the unresolved
+count from 5 to 4, exactly the two numbers stated. Both the sealed file
+and the article's own narrative are internally correct; the article's
+prose simply collapses a real, deliberate two-rule split into one for
+readability, without saying so.
+
+**Built**: `/builds/ties-weight-merge/` — checked `/builds/` first,
+nothing reimplements a model-weight merge algorithm. TIES (TRIm, Elect
+Sign, Merge), read directly from the article's own shown
+`memory/merge.py` code (not copied), is a genuinely new, fully-specified,
+narrow mechanism: independently reimplemented over plain `list[float]`
+arithmetic rather than torch tensors (torch confirmed blocked from this
+sandbox in an earlier round, `weight-ablation-verifier` — both the
+official CPU-wheel channel and plain PyPI failed). 19/19 tests pass on
+the real run, including a direct reproduction of the article's own
+hand-described four-entry example (its three described properties:
+both-agree-and-average, one-agrees-and-is-kept, trimmed-to-zero — the
+article shows this only as an image with no transcribable numbers, so
+the four weight values are this build's own construction, stated
+plainly as such) and an exact sign-cancellation case. No bug found in
+this round's build, stated plainly rather than manufactured.
