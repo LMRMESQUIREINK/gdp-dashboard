@@ -67,6 +67,23 @@ already-cloned open-source repo it shares branding and domain with
    extra rewards beyond the paper, it also omits a real one the paper
    documents.
 
+5. **Extended again this round** (same `check_completeness_claims`, a
+   fourth domain: not a pitch vs. a separate repo, and not a
+   reproduction vs. a primary paper, but a **same-page** internal
+   contradiction). GitHub's own `github.com/features/copilot/plans`
+   page claims, in its Pro-tier summary bullet, "Access to 3rd party
+   agents (Claude Code and Codex)" with no qualifier — but the SAME
+   page's own detailed feature-comparison table, further down, marks
+   the identical capability "Not included" for Pro (only Pro+ and Max
+   show "Included"), confirmed via a second, independent direct fetch
+   of the live page specifically to rule out a secondary-source
+   summarization artifact; both values were read verbatim, not
+   inferred. Full write-up in
+   `/notes/github-copilot-features-page-analysis.md`. The check
+   generalized with zero modification: the "pitch" and the
+   "authoritative source" are just two different sections of one page
+   instead of two different documents.
+
 Each check compares a pitch's claim against a **named, authoritative
 source's own documented facts** — never against web opinion, inference,
 or a guess at what "should" be true. The caller supplies the
@@ -101,9 +118,10 @@ the module never guesses" discipline this project applies elsewhere
 
 ## Tests
 
-17/17 pass (up from 15), including the real reproduction of all four
+19/19 pass (up from 17), including the real reproduction of all five
 findings (`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
 `TestCompletenessClaimsDeepSeekR1RewardFunctions`,
+`TestCompletenessClaimsGitHubCopilotPlans`,
 `TestCrossSurfaceCountsRealCase`) plus discrimination tests proving
 each check stays quiet on clean input: a claim never made isn't
 flagged, a claim corroborated by the authoritative source reads

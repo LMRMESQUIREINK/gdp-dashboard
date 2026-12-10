@@ -16,6 +16,8 @@ from pitch_fact_check import (
 from fixtures import (
     AUTHORITATIVE_README_EXCERPT,
     AUTHORITATIVE_VERTICAL_STATUS,
+    COPILOT_PRO_CLAIMED_FEATURES,
+    COPILOT_PRO_TABLE_STATUS,
     DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS,
     DEEPSEEK_R1_PAPER_REWARD_STATUS,
     PITCH_14_VERTICALS,
@@ -184,6 +186,46 @@ class TestCompletenessClaimsDeepSeekR1RewardFunctions(unittest.TestCase):
         self.assertEqual(
             DEEPSEEK_R1_PAPER_REWARD_STATUS["language_consistency"], "Yes"
         )
+
+
+class TestCompletenessClaimsGitHubCopilotPlans(unittest.TestCase):
+    """A third real-world application of check_completeness_claims(),
+    on yet another different axis: not a pitch vs. a separate repo, and
+    not a reproduction vs. a primary paper, but a SAME-PAGE internal
+    contradiction. GitHub's own github.com/features/copilot/plans page
+    claims, in its Pro-tier summary bullet, that Pro includes "Access
+    to 3rd party agents (Claude Code and Codex)" -- but the SAME page's
+    own detailed feature-comparison table marks the identical
+    capability "Not included" for Pro (only Pro+ and Max show
+    "Included"), confirmed by a direct, targeted fetch of the live page
+    specifically to rule out a secondary-source summarization
+    artifact. check_completeness_claims() generalizes to this case with
+    no modification: the "pitch" and the "authoritative source" are
+    just two different sections of one page instead of two different
+    documents."""
+
+    def test_pro_tier_claim_is_overstated_against_the_pages_own_table(self):
+        results = check_completeness_claims(
+            COPILOT_PRO_CLAIMED_FEATURES,
+            COPILOT_PRO_TABLE_STATUS,
+            complete_tier_values=("Included",),
+        )
+        self.assertEqual(len(results), 1)
+        result = results[0]
+        self.assertEqual(result.verdict, CompletenessVerdict.OVERSTATED)
+        self.assertEqual(result.authoritative_status, "Not included")
+
+    def test_pro_plus_and_max_would_correctly_match_the_same_claim(self):
+        # The discrimination half: the identical claimed feature, checked
+        # against Pro+/Max's own real table value ("Included"), must NOT
+        # be flagged -- proving this is a real Pro-specific finding, not
+        # an artifact of how the check itself is wired.
+        results = check_completeness_claims(
+            COPILOT_PRO_CLAIMED_FEATURES,
+            {"3rd party agents (Claude Code and Codex)": "Included"},
+            complete_tier_values=("Included",),
+        )
+        self.assertEqual(results[0].verdict, CompletenessVerdict.MATCHES_CLAIM)
 
 
 class TestCrossSurfaceCountsRealCase(unittest.TestCase):

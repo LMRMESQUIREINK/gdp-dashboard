@@ -124,3 +124,25 @@ AUTHORITATIVE_VERTICAL_STATUS = {
     "ServiceOS": "Definition only",
     "TenderOS": "Definition only",
 }
+
+# GitHub Copilot features/plans pages (github.com/features/copilot,
+# github.com/features/copilot/plans), fetched and read directly this
+# round -- not a pitch summarized from memory. The Pro tier's own
+# top-level plan-summary bullet claims this feature as included; the
+# SAME page's own detailed feature-comparison table, further down,
+# marks the identical capability "Not included" for Pro. Confirmed via
+# a second, targeted direct fetch of the plans page specifically to
+# check this contradiction wasn't a secondary-source summarization
+# artifact -- the exact row text and "Included"/"Not included" values
+# were read verbatim from the live page.
+COPILOT_PRO_CLAIMED_FEATURES = [
+    "3rd party agents (Claude Code and Codex)",
+]
+
+# The real comparison-table row's own status value for the Pro column,
+# read verbatim: "Delegate tasks to third-party coding agents like
+# Claude by Anthropic and OpenAI Codex (Preview)" -> Pro: "Not included"
+# (Free: "Not included", Pro+: "Included", Max: "Included").
+COPILOT_PRO_TABLE_STATUS = {
+    "3rd party agents (Claude Code and Codex)": "Not included",
+}

@@ -7977,6 +7977,46 @@ yourself every time.
   unbounded shell-loop primitive, and the actual "implement this task"
   step — both need either nothing worth building or a live coding-agent
   call this sandbox doesn't have.
+- **Deep analysis of a bare link: `github.com/features/copilot`** —
+  GitHub Copilot's own product/pricing page. Full write-up in
+  `/notes/github-copilot-features-page-analysis.md`. Measured first:
+  fetched the live page directly rather than described from memory.
+  Pricing ($0/$10/$39/$100 across Free/Pro/Pro+/Max, with $15/$70/$200
+  monthly credit allowances) confirmed real and current against ten
+  independent pricing-guide sites. "Copilot Fusion" — the page's own
+  model-routing feature, with a "30% off... until Dec 31" banner — was
+  initially flagged unverified by a first, generic search, then
+  confirmed real on a second, targeted search (announced at GitHub
+  Universe Oct 28 2026, GA Dec 7 2026 per secondary coverage, matching
+  the page's own exact Standard/High/Max effort-level naming and 30%
+  discount figure exactly) — recorded as an honest false start rather
+  than silently dropped. **The round's central finding, confirmed via a
+  second, independent direct fetch specifically to rule out a
+  secondary-source artifact**: `github.com/features/copilot/plans`'s
+  own Pro-tier summary bullet claims, with no qualifier, "Access to 3rd
+  party agents (Claude Code and Codex)" — but the SAME page's own
+  detailed feature-comparison table marks the identical capability
+  "Not included" for Pro (only Pro+ and Max show "Included"), both
+  values read verbatim from the live page. A related, web-verified
+  precision point (GitHub's own Feb 26 2026 changelog): the real
+  capability is a Copilot-hosted Claude agent inside GitHub's cloud
+  workflow, in public preview, not the standalone Claude Code CLI with
+  the user's own key — easy to misread from the summary bullet alone.
+  Checked `/builds/` first: `self-pitch-fact-check`'s
+  `check_completeness_claims()` (built from an earlier SARA/S.C.A.L.A.
+  pitch round) was an exact, unmodified fit — the Pro summary bullet is
+  the "pitch," the page's own detail table is the authoritative
+  per-item status source. No new build warranted; added
+  `TestCompletenessClaimsGitHubCopilotPlans` to that build's existing
+  test suite instead, reproducing the finding as a permanent regression
+  test plus a discrimination case proving the identical claim correctly
+  does *not* flag against Pro+/Max's real "Included" value. 19/19 tests
+  pass across the whole suite (up from 17) — the third genuinely
+  independent real-world case this one mechanism has now been proven
+  against, each on a different axis (a pitch vs. a separate repo, a
+  reproduction vs. a primary paper, and now a page's own summary vs.
+  its own detailed table), with zero modification needed and no bug
+  found.
 
 ---
 
