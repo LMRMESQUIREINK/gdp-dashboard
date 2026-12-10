@@ -8439,6 +8439,47 @@ yourself every time.
   image with no transcribable numbers, so the four weight values are
   this build's own construction, stated plainly as such) and an exact
   sign-cancellation case. No bug found in this round's build.
+- **Analysis-only round, and a clean verification result: "Real-World AI
+  Engineering Interview Questions (RAG, Agents, Evals & Scale)"**
+  (shravani14100, Medium) — a purely educational/conceptual 13-round
+  mock AI-engineering-interview walkthrough (RAG design, chunking,
+  embeddings, HNSW/IVF, vector DB selection, hybrid search/RRF, latency,
+  evaluation metrics, multimodal/CLIP, prompt-vs-RAG-vs-finetune,
+  LoRA/QLoRA/SFT/DPO, agentic tool-calling, error handling, tracing),
+  with no code and no linked repo. Full write-up in
+  `/notes/ai-engineering-interview-questions-analysis.md`. Confirmed via
+  grep this author/article is genuinely new to this project. Four of the
+  article's most specific, checkable claims verified via web search:
+  CLIP's real ~400-million-image-caption-pair training scale (OpenAI's
+  own paper); `text-embedding-3`'s normalized-vector claim that cosine
+  similarity, dot product, and Euclidean distance rank identically,
+  confirmed exactly against OpenAI's own Embeddings FAQ (with two real
+  caveats named — the equivalence breaks on any un-renormalized
+  transform, and different models/dimensionalities can't be compared at
+  all); Reciprocal Rank Fusion's `1/(k+rank)` formula and widely-used
+  `k=60` default (Cormack et al. 2009, flat optimum across `k ∈
+  [40,80]`), with one real literature-wide ambiguity found (rank
+  starting at 0 vs. 1), not an error specific to this article; and DPO's
+  "comparable to RLHF without a separate reward model" claim, confirmed
+  as the original paper's own stated result and widely repeated, with
+  one honest caveat (`source-is-silent` on the exact comparability
+  magnitude; at least one source notes DPO can underperform RLHF along
+  some dimensions). No claim in this round came back contradicted — a
+  clean result. **No build this round** — checked `/builds/` first
+  across all 13 topics: RAG/eval/claim-checking is already covered by
+  `rag-article-claims-checker`/`kg-pipeline-toolkit`/
+  `content-provenance-check`/`paired-bootstrap-ratchet`; agentic error
+  handling (retries/backoff/circuit breakers/idempotency) is already
+  covered by `ai-system-design-toolkit`'s `provider_breaker.py`,
+  `policy-control-plane`'s `execution_ledger.py`, `run-terminal-ledger`,
+  `fingerprinted-ledger-prereg`, `agent-checkpoint-layer`, and
+  `orchestration-decision-engine`; tracing/observability is already
+  covered by `managed-session-log`. Every topic in this article is
+  either well-known industry practice with nothing narrow enough to
+  extract, or already built from an earlier, more specific round — same
+  call as every prior clean, well-known-material survey round in this
+  project (the Week 19-28 newsletter rounds, "AI Engineer vs FDE," "5
+  Beginner AI Projects").
 
 ---
 
