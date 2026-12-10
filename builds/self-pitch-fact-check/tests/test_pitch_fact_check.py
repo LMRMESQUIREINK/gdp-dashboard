@@ -1,0 +1,298 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent))
+
+from pitch_fact_check import (
+    ArchitectureVerdict,
+    CompletenessVerdict,
+    SurfaceClaim,
+    check_architecture_claim,
+    check_completeness_claims,
+    check_cross_surface_counts,
+)
+from fixtures import (
+    AUTHORITATIVE_README_EXCERPT,
+    AUTHORITATIVE_VERTICAL_STATUS,
+    COPILOT_PRO_CLAIMED_FEATURES,
+    COPILOT_PRO_TABLE_STATUS,
+    DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS,
+    DEEPSEEK_R1_PAPER_REWARD_STATUS,
+    PITCH_14_VERTICALS,
+    PITCH_TEXT,
+)
+
+
+class TestArchitectureClaimRealCase(unittest.TestCase):
+    """Reproduces the round's central finding: the pitch's 'self-hosted
+    LLaMA model' claim is directly contradicted by the real SARA
+    README's documented Groq->Cerebras->SambaNova->Mistral chain."""
+
+    def test_real_pitch_contradicts_real_readme(self):
+        r = check_architecture_claim(
+            pitch_text=PITCH_TEXT,
+            claimed_terms=["self-hosted", "llama"],
+            authoritative_text=AUTHORITATIVE_README_EXCERPT,
+            contradicting_terms=["Groq", "Cerebras", "SambaNova", "Mistral"],
+        )
+        self.assertEqual(r.verdict, ArchitectureVerdict.CONTRADICTED)
+        self.assertIn("self-hosted", r.matched_claim_terms)
+        self.assertIn("llama", r.matched_claim_terms)
+        self.assertIn("Groq", r.matched_contradicting_terms)
+
+    def test_ollama_mention_in_readme_is_for_embeddings_not_the_contradiction(self):
+        # The README DOES mention Ollama -- but only for local embeddings,
+        # never as the primary chat/reasoning engine. The contradicting
+        # terms are the real provider chain, not "ollama" itself, so this
+        # confirms the check isn't accidentally keying off the wrong term.
+        self.assertIn("OLLAMA_BASE_URL", AUTHORITATIVE_README_EXCERPT)
+        self.assertIn("local embeddings", AUTHORITATIVE_README_EXCERPT)
+
+
+class TestArchitectureClaimDiscrimination(unittest.TestCase):
+    """Proves the check discriminates: a claim never made isn't flagged,
+    and a claim that IS corroborated by the authoritative source reads
+    as consistent, not as a false alarm."""
+
+    def test_no_claim_made_is_not_mentioned(self):
+        r = check_architecture_claim(
+            pitch_text="We built a great dashboard for small businesses.",
+            claimed_terms=["self-hosted", "llama"],
+            authoritative_text=AUTHORITATIVE_README_EXCERPT,
+            contradicting_terms=["Groq", "Cerebras"],
+        )
+        self.assertEqual(r.verdict, ArchitectureVerdict.NOT_MENTIONED)
+
+    def test_claim_corroborated_by_confirming_terms(self):
+        r = check_architecture_claim(
+            pitch_text="Our AI runs on Groq's free tier for fast inference.",
+            claimed_terms=["groq"],
+            authoritative_text=AUTHORITATIVE_README_EXCERPT,
+            contradicting_terms=["ollama primary engine"],  # won't hit
+            confirming_terms=["Groq"],
+        )
+        self.assertEqual(r.verdict, ArchitectureVerdict.CONSISTENT)
+
+    def test_claim_with_no_evidence_either_way_is_not_assessable(self):
+        r = check_architecture_claim(
+            pitch_text="Our AI is extremely fast and private.",
+            claimed_terms=["extremely fast"],
+            authoritative_text="This system has 40 unit tests.",
+            contradicting_terms=["slow", "sluggish"],
+            confirming_terms=["benchmarked at"],
+        )
+        self.assertEqual(r.verdict, ArchitectureVerdict.NOT_ASSESSABLE)
+
+
+class TestCompletenessClaimsRealCase(unittest.TestCase):
+    """Reproduces the round's second finding: 3 of the pitch's 14 claimed
+    'pre-configured, out of the box' modules (ShopOS, WellnessOS,
+    ServiceOS) are marked 'Definition only' in the real repo's own
+    vertical table -- not actually complete."""
+
+    def test_real_14_verticals_against_real_table(self):
+        results = check_completeness_claims(
+            PITCH_14_VERTICALS, AUTHORITATIVE_VERTICAL_STATUS
+        )
+        by_item = {r.item: r for r in results}
+
+        overstated = {"ShopOS", "WellnessOS", "ServiceOS"}
+        for item in overstated:
+            self.assertEqual(
+                by_item[item].verdict, CompletenessVerdict.OVERSTATED,
+                f"{item} should be flagged overstated",
+            )
+            self.assertEqual(by_item[item].authoritative_status, "Definition only")
+
+        matched = set(PITCH_14_VERTICALS) - overstated
+        for item in matched:
+            self.assertEqual(
+                by_item[item].verdict, CompletenessVerdict.MATCHES_CLAIM,
+                f"{item} should match the claim",
+            )
+
+    def test_exactly_three_of_fourteen_are_overstated(self):
+        results = check_completeness_claims(
+            PITCH_14_VERTICALS, AUTHORITATIVE_VERTICAL_STATUS
+        )
+        overstated = [r for r in results if r.verdict == CompletenessVerdict.OVERSTATED]
+        self.assertEqual(len(overstated), 3)
+
+
+class TestCompletenessClaimsDiscrimination(unittest.TestCase):
+    def test_item_not_in_authoritative_source_at_all(self):
+        results = check_completeness_claims(
+            ["GhostOS"], {"DineOS": "Yes"}
+        )
+        self.assertEqual(
+            results[0].verdict, CompletenessVerdict.NOT_IN_AUTHORITATIVE_SOURCE
+        )
+
+    def test_all_claimed_complete_matches_clean(self):
+        results = check_completeness_claims(
+            ["A", "B"], {"A": "Yes", "B": "Yes"}
+        )
+        self.assertTrue(all(r.verdict == CompletenessVerdict.MATCHES_CLAIM for r in results))
+
+    def test_custom_complete_tier_values(self):
+        results = check_completeness_claims(
+            ["A"], {"A": "Shipped"}, complete_tier_values=("Shipped", "Yes")
+        )
+        self.assertEqual(results[0].verdict, CompletenessVerdict.MATCHES_CLAIM)
+
+
+class TestCompletenessClaimsDeepSeekR1RewardFunctions(unittest.TestCase):
+    """A second real-world application of check_completeness_claims(),
+    on a different axis entirely: not a pitch's claimed modules, but a
+    reproduction's claimed reward-function set checked against the real
+    primary DeepSeek-AI paper's own documented reward mechanisms.
+    Confirms 3 of 5 claimed reward functions (reasoning_steps,
+    cosine_scaled, repetition_penalty) are not documented anywhere in
+    the real paper, while the other 2 (accuracy, format) are."""
+
+    def test_three_of_five_claimed_rewards_are_not_in_the_real_paper(self):
+        results = check_completeness_claims(
+            DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS,
+            DEEPSEEK_R1_PAPER_REWARD_STATUS,
+        )
+        by_item = {r.item: r for r in results}
+
+        undocumented = {"reasoning_steps", "cosine_scaled", "repetition_penalty"}
+        for item in undocumented:
+            self.assertEqual(
+                by_item[item].verdict,
+                CompletenessVerdict.NOT_IN_AUTHORITATIVE_SOURCE,
+                f"{item} should be flagged as not in the real paper",
+            )
+
+        documented = {"accuracy", "format"}
+        for item in documented:
+            self.assertEqual(
+                by_item[item].verdict, CompletenessVerdict.MATCHES_CLAIM,
+                f"{item} should match the real paper",
+            )
+
+    def test_the_real_papers_third_reward_type_is_not_claimed_by_the_reproduction(self):
+        # A finding in the other direction: the real paper's own third
+        # reward mechanism, language_consistency (R1's RL stage only),
+        # is never one of the reproduction's five claimed functions at
+        # all -- the reproduction doesn't just add extra rewards beyond
+        # the paper, it also omits a real one the paper does document.
+        self.assertNotIn(
+            "language_consistency", DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS
+        )
+        self.assertEqual(
+            DEEPSEEK_R1_PAPER_REWARD_STATUS["language_consistency"], "Yes"
+        )
+
+
+class TestCompletenessClaimsGitHubCopilotPlans(unittest.TestCase):
+    """A third real-world application of check_completeness_claims(),
+    on yet another different axis: not a pitch vs. a separate repo, and
+    not a reproduction vs. a primary paper, but a SAME-PAGE internal
+    contradiction. GitHub's own github.com/features/copilot/plans page
+    claims, in its Pro-tier summary bullet, that Pro includes "Access
+    to 3rd party agents (Claude Code and Codex)" -- but the SAME page's
+    own detailed feature-comparison table marks the identical
+    capability "Not included" for Pro (only Pro+ and Max show
+    "Included"), confirmed by a direct, targeted fetch of the live page
+    specifically to rule out a secondary-source summarization
+    artifact. check_completeness_claims() generalizes to this case with
+    no modification: the "pitch" and the "authoritative source" are
+    just two different sections of one page instead of two different
+    documents."""
+
+    def test_pro_tier_claim_is_overstated_against_the_pages_own_table(self):
+        results = check_completeness_claims(
+            COPILOT_PRO_CLAIMED_FEATURES,
+            COPILOT_PRO_TABLE_STATUS,
+            complete_tier_values=("Included",),
+        )
+        self.assertEqual(len(results), 1)
+        result = results[0]
+        self.assertEqual(result.verdict, CompletenessVerdict.OVERSTATED)
+        self.assertEqual(result.authoritative_status, "Not included")
+
+    def test_pro_plus_and_max_would_correctly_match_the_same_claim(self):
+        # The discrimination half: the identical claimed feature, checked
+        # against Pro+/Max's own real table value ("Included"), must NOT
+        # be flagged -- proving this is a real Pro-specific finding, not
+        # an artifact of how the check itself is wired.
+        results = check_completeness_claims(
+            COPILOT_PRO_CLAIMED_FEATURES,
+            {"3rd party agents (Claude Code and Codex)": "Included"},
+            complete_tier_values=("Included",),
+        )
+        self.assertEqual(results[0].verdict, CompletenessVerdict.MATCHES_CLAIM)
+
+
+class TestCrossSurfaceCountsRealCase(unittest.TestCase):
+    """Reproduces the real four-way vertical/module count discrepancy
+    found across Alessandro Binda's own self-published surfaces: the
+    GitHub README (20), this Medium article (14), a Product Hunt
+    listing ('roughly 20'), and a Malt freelance profile (11) -- found
+    via web search this round, reported here as what each surface
+    states, not independently re-fetched in full."""
+
+    def test_real_four_surface_disagreement(self):
+        claims = [
+            SurfaceClaim("GitHub README (sara repo)", 20,
+                         "'Industry Verticals (20)' table header, confirmed by direct clone"),
+            SurfaceClaim("Medium article (this round's pitch)", 14,
+                         "'we built 14 vertical modules', fully enumerated"),
+            SurfaceClaim("Product Hunt listing", 20,
+                         "web-search summary: 'roughly 20 tools'"),
+            SurfaceClaim("Malt freelance profile", 11,
+                         "web-search summary: '11 vertical AI deployments'"),
+        ]
+        report = check_cross_surface_counts(claims)
+        self.assertFalse(report.all_agree)
+        self.assertEqual(report.min_count, 11)
+        self.assertEqual(report.max_count, 20)
+        self.assertEqual(report.spread, 9)
+        self.assertFalse(report.any_cross_referenced)
+        self.assertIn("unreconciled", report.explanation)
+
+
+class TestCrossSurfaceCountsDiscrimination(unittest.TestCase):
+    def test_all_agree_is_clean(self):
+        claims = [
+            SurfaceClaim("A", 5, "ev1"),
+            SurfaceClaim("B", 5, "ev2"),
+        ]
+        report = check_cross_surface_counts(claims)
+        self.assertTrue(report.all_agree)
+        self.assertEqual(report.spread, 0)
+
+    def test_disagreement_with_cross_reference_is_not_called_unreconciled(self):
+        claims = [
+            SurfaceClaim("A", 20, "primary count"),
+            SurfaceClaim("B", 14, "subset of A's 20, see A",
+                         cross_references=("A",)),
+        ]
+        report = check_cross_surface_counts(claims)
+        self.assertFalse(report.all_agree)
+        self.assertTrue(report.any_cross_referenced)
+        # The stronger "a real, unreconciled disagreement" framing is
+        # reserved for the no-cross-reference case; here the softer
+        # "may explain" framing applies instead. Checking for the literal
+        # word "unreconciled" alone would false-positive on this
+        # sentence's own negated clause ("rather than leave it
+        # unreconciled") -- the same false-positive class this project
+        # has hit before (Recovery Desk's "diagnose"/"treat").
+        self.assertIn("may explain", report.explanation)
+        self.assertNotIn("a real, unreconciled disagreement", report.explanation)
+
+    def test_single_claim_trivially_agrees(self):
+        report = check_cross_surface_counts([SurfaceClaim("A", 7, "ev")])
+        self.assertTrue(report.all_agree)
+
+    def test_empty_claims_rejected(self):
+        with self.assertRaises(ValueError):
+            check_cross_surface_counts([])
+
+
+if __name__ == "__main__":
+    unittest.main()
