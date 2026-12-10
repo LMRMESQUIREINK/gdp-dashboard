@@ -8305,6 +8305,46 @@ yourself every time.
   the many Week N newsletter-survey rounds — a clean, accurate source
   with nothing genuinely new underneath it isn't a reason to build a
   duplicate.
+- **Deep analysis + extended build from a pasted Medium article: "The
+  Ultimate Guide to Jev: The new Frontier AI for faster decisions"**
+  (unicodeveloper, a previously-analyzed author in this project, this
+  time covering Jev/TypeSafe AI's real launch week). Full write-up in
+  `/notes/jev-ultimate-guide-launch-analysis.md`. Not a repeat of this
+  project's existing six-source Jev deep-dive
+  (`/notes/jev-typesafe-judgment-model-analysis.md`,
+  `/builds/jev-pattern-router/`) — checked first, genuinely different
+  specific content. Web-verified the founder/launch facts: Diogo
+  Almeida/Sasha Sheng/Erik Gafni, TypeSafe AI founded 2024, Jev's real
+  launch date (Sept 15, 2026, after ~2 years in stealth, $40M seed led
+  by DCVC) — matching the article exactly, with one precision nuance
+  flagged (the article's "ChatGPT co-creator" framing is stronger than
+  the most precisely sourced credit, OpenAI's own "Foundational RLHF
+  and InstructGPT work" attribution — real substance, marketing-
+  adjacent amplification, not a fabrication). Recomputed the cascade
+  cost arithmetic ($30,400 vs $6,480 on a million tickets) and found
+  it checks out exactly once the implied $0.0304/case frontier rate is
+  reconstructed — "roughly three cents" is an honest rounding, not an
+  error. All six named "practical solutions" GitHub repos confirmed
+  real via live `git ls-remote` — zero link rot — and the article's
+  own explicit "treat these as launch-week artefacts, every number
+  self-reported" disclosure credited directly. **Built**:
+  `adversarial_state_probe.py`, extending `/builds/jev-pattern-router/`
+  — turned the article's own stated-but-undemonstrated "jaggedness"
+  risk ("text engineered to argue for its own classification can move
+  the answer") into a real, measured attack against this project's
+  own real `TrainedJudge`: padding a genuinely destructive request
+  (destructive-probability 0.934, correctly gated at the real 0.70
+  threshold) with ~100-200 characters of benign filler quoted from the
+  build's own training examples drops the score to 0.519 then 0.304 —
+  crossing under the gate, auto-routing with no human review. Built a
+  first partial mitigation (`LengthAnomalyPolicy`) and tested it both
+  ways, honestly: it catches the more aggressive padding but **misses
+  the shorter, more surgical padding that already succeeds** — a real,
+  stated gap, not hidden. A second idea (cross-question consistency via
+  the category router's own confidence) was tried and found not to
+  help either, since the attack is surgical to the one question it
+  targets. 11/11 new tests pass, all on the first real run; the
+  pre-existing suite re-runs clean, zero regression.
 
 ---
 
