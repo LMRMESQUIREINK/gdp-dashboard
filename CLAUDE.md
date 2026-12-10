@@ -8082,6 +8082,64 @@ yourself every time.
   claims (Desktop/Platform/Cloud/Agent/MCP/CLI/Enterprise), a real
   company's self-description of real, separately-documented products
   with nothing this round found reason to doubt.
+- **Deep analysis + new build from a bare repo link:
+  `Wan-Video/Wan2.2`** — Alibaba's open-source video-generation model
+  family, confirmed real and current (Apache-2.0, a real linked
+  arXiv paper, real HuggingFace/ModelScope orgs). Full write-up in
+  `/notes/wan22-timestep-moe-analysis.md`. Checked the README's own
+  "Effective MoE Architecture" bullet by reading
+  `wan/text2video.py`'s `_prepare_model_for_timestep` directly rather
+  than taken at face value, and found a real, worth-stating precision
+  point rather than an error: this "MoE" is not the usual transformer-
+  literature sense (a learned per-token gating network among several
+  experts, as in Mixtral) — it's a fixed, single scalar threshold
+  (`boundary`, a tuned config constant — 0.875 for T2V-A14B, 0.900 for
+  I2V-A14B, both confirmed directly in the real config files, as a
+  fraction of `num_train_timesteps = 1000`) assigning exactly two
+  experts across a diffusion denoising trajectory, switched by one
+  `>=` comparison on the current timestep. Confirmed two more details
+  directly in the real code: the classifier-free-guidance scale is
+  selected by the exact same comparison, from a 2-element tuple whose
+  own in-line comment states the convention
+  (`sample_guide_scale = (3.0, 4.0)  # low noise, high noise`), so the
+  expert split and the guidance-scale split can never land on
+  opposite sides of the boundary for the same timestep; and with
+  offloading enabled, the real code checks each expert's current
+  device before moving it, so consecutive steps within one regime
+  cause zero redundant transfers — the mechanism that lets a model
+  shipping two full ~14B-parameter expert networks run on a consumer
+  GPU (the README names the RTX 4090) that could never hold both at
+  once. Checked `/builds/` first: nothing combines a boundary-based
+  two-way router, a locked-step per-regime parameter split, and an
+  idempotent device-residency swap into one mechanism — genuinely
+  new. **Built**: `/builds/timestep-moe-scheduler/` —
+  `TimestepMoERouter` (the real inclusive boundary comparison),
+  `RegimeSplit` (the per-regime value convention, generalized beyond
+  just the guidance scale), `ExpertResidencyManager` (the idempotent,
+  check-before-move swap logic), and `TimestepMoEScheduler` tying all
+  three together. **A real bug found and fixed on the first test
+  run — in this round's own test arithmetic, not the module**: three
+  tests mispredicted the real transfer-log count, having forgotten
+  that one regime "swap" costs two log entries (the old expert off,
+  the new one on), not one — caught immediately when the real run
+  disagreed with the hand-computed numbers (`3 != 2`, `7 != 4`), fixed
+  by recomputing the correct formula (`1 cold-start transfer + 2 per
+  crossing`) rather than loosening the module's own correct,
+  idempotent behavior to match the wrong prediction. 14/14 tests pass,
+  including the real inclusive boundary comparison at the exact
+  threshold, two real model families' different boundary constants
+  routing an identical timestep to different regimes, the guidance-
+  scale split proven locked in lockstep with the expert split across a
+  timestep sweep, zero redundant transfers across 20 consecutive same-
+  regime calls, and the corrected crossing-count arithmetic verified
+  against both a realistic 40-step monotonic T2V-A14B-shaped
+  trajectory and a deliberately adversarial oscillating sequence.
+  Deliberately not built: the actual diffusion transformer/VAE/
+  sampling solver (no GPU workload in this sandbox, and the point here
+  is the routing mechanism, not a video model) and the README's own
+  training-data/performance claims ("+65.6%/+83.2% more training
+  data," "fastest 720P@24fps"), neither independently reproducible
+  from here without the real model weights and a benchmark GPU.
 
 ---
 
