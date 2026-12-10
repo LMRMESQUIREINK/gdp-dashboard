@@ -8140,6 +8140,43 @@ yourself every time.
   training-data/performance claims ("+65.6%/+83.2% more training
   data," "fastest 720P@24fps"), neither independently reproducible
   from here without the real model weights and a benchmark GPU.
+- **Analysis-only round: a pasted Medium listicle, "10 Free AI Tools
+  That Can Replace Paid AI Subscriptions Like Claude, Astra, Higgsfield
+  and Lovable"** (rumeshprasanga66) — a ten-tool survey (ChatGPT, Google
+  Gemini, DeepSeek, Perplexity, GitHub Copilot, Google AI Studio, Dyad,
+  Google Flow, ComfyUI, Wan 2.2) with no code or repo of the author's
+  own. Full write-up in `/notes/ten-free-ai-tools-listicle-analysis.md`.
+  A rare chance to cross-check two entries against this project's own
+  just-completed, source-code-level deep dives from the two immediately
+  preceding rounds: the article's ComfyUI description (free/open-source
+  core, large custom-node community) and Wan 2.2 description (open
+  model weights, text-to-video/image-to-video, "can integrate... with
+  ComfyUI") both check out exactly against the real GPL-3.0/Apache-2.0
+  repos read directly in `/notes/comfyui-dag-memoization-analysis.md`
+  and `/notes/wan22-timestep-moe-analysis.md` — including the real
+  README changelog line confirming the stated ComfyUI integration.
+  GitHub Copilot's vague "limited... compared with paid plans" claim
+  also checked clean against this project's own prior-round exact
+  figures for its real Free tier ($0, 2,000 completions/month). Two
+  externally-checked claims via web search: Google Flow's "50 Flow
+  credits" daily allowance confirmed real (Google's own stated
+  with-or-without-subscription daily grant, per multiple independent
+  sources, with real peak-hour/Workspace caveats the article doesn't
+  cover); Dyad confirmed real (a genuine local, open-source, BYOK app
+  builder), with one real, modest nuance found — Dyad's own docs
+  describe it as "open-source under the Apache 2.0 license (with FSL
+  1.1 for pro features)," but FSL 1.1 isn't an OSI-approved open-source
+  license, so the blanket "open source" framing both Dyad's docs and
+  this article use is only partially accurate once the disclosed
+  `src/pro` carve-out is accounted for — a nuance the article inherits
+  from Dyad's own self-description, not an error it introduced. **No
+  build this round** — checked `/builds/` first (`self-pitch-fact-check`'s
+  architecture/completeness checkers are the closest fit, but this
+  round's one real finding is a modest license-framing nuance, not a
+  stark, generalizable contradiction); same call as every prior broad
+  independently-famous-tools survey round (Weeks 19/20, 21, 22, 24, 25,
+  26, 27, 28) — the clean cross-check against this project's own prior
+  work is itself the finding.
 
 ---
 
