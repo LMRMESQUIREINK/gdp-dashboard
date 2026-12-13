@@ -8480,6 +8480,78 @@ yourself every time.
   call as every prior clean, well-known-material survey round in this
   project (the Week 19-28 newsletter rounds, "AI Engineer vs FDE," "5
   Beginner AI Projects").
+- **Deep analysis + new build from a bare repo link:
+  `tashfeenahmed/freellmapi`** — a real, substantial MIT-licensed
+  monorepo (server/client/CLI/desktop apps, v0.16.72) aggregating free
+  tiers from 87 LLM providers behind one OpenAI-compatible `/v1`
+  endpoint. Full write-up in `/notes/freellmapi-analysis.md`. Measured
+  first: 115 distinct `Platform` identifiers and 114 `register()` calls
+  in the real provider registry; the README's 12 logo'd providers plus
+  its stated "75 more" sums to exactly the headline "87 free LLM
+  providers." The live model catalog backing "736 model families /
+  1,313 endpoints / 10.1B tokens/month" lives entirely outside the repo
+  (fetched from `freellmapi.co`, confirmed blocked from this sandbox,
+  403 `connect_rejected`, extending this project's long blocked-domain
+  list) — those specific numbers are `source-is-silent` here, a
+  reasonable design since the catalog is the proprietary asset behind
+  the $19/yr premium tier, kept server-side with an honestly-disclosed
+  30-day free-tier lag rather than hidden client-side gating. Among
+  the most rigorously engineered, most precisely self-documented
+  sources this project has analyzed, in the same register as
+  `morluto/rea`/`bytedance/deer-flow`/`deepseek-harness`'s `AGENTS.md`:
+  the real `server/src/lib/crypto.ts` implements genuine AES-256-GCM
+  (not a toy cipher) with a deliberately pinned 16-byte auth-tag length
+  closing a real truncation-forgery vulnerability class (GCM otherwise
+  accepts a 4-16 byte tag per RFC 5116 §3.2), an atomic key-file write
+  ordered so the key is never briefly world-readable, and a boot-time
+  probe turning "every provider looks broken" into one accurate
+  diagnosis when a restored database's key file mismatches its
+  ciphertext; and the real `Platform` union type carries dense inline
+  per-provider free-tier documentation (exact quota numbers, dated
+  observations, issue numbers) and explicitly self-discloses that 10
+  named platforms are web-search-only, not chat providers
+  (`SEARCH_PLATFORMS`), plus several voice/image/decision-only ones —
+  the repo stating its own category boundaries rather than letting
+  "87 LLM providers" be read as 87 interchangeable chat endpoints. **The
+  real finding worth building from**: the router isn't round-robin or
+  fixed-priority — `docs/en/architecture/01-routing-and-bandit-scoring.md`
+  documents a genuine contextual multi-armed bandit, verified line-by-
+  line against the real `server/src/services/scoring.ts`/`router.ts`
+  rather than trusted from the doc's prose: a correct, textbook
+  Marsaglia & Tsang rejection-sampling Gamma generator backing Thompson-
+  sampled Beta-posterior reliability (7-day window, 2-day half-life
+  decay), with `MAX_PENALTY=10`/`DECAY_INTERVAL_MS=120000`/
+  `RATE_LIMIT_MAX_DAMP=0.6` all confirmed exactly against the real
+  constants, matching the doc's "40% of score retained at max penalty"
+  claim precisely. **Built**: checked `/builds/` first —
+  `provider_breaker.py` (a circuit-breaker state machine),
+  `account-headroom-monitor` (usage-percentage comparison, no learning),
+  `jev-pattern-router` (a trained classifier picking one category), and
+  `token_budget_gateway.py` (hard caps, no demotion ramp) are all
+  adjacent but none implement a learned, Thompson-sampling bandit —
+  `/builds/contextual-bandit-router/`, a standalone, dependency-free
+  Python reimplementation (independently re-derived, not copied) of the
+  reliability/speed/intelligence scoring axes and the two multiplicative
+  guardrails (headroom ramp, rate-limit penalty decay). 51/51 tests
+  pass, including a real statistical correctness check on the
+  reimplemented Gamma sampler (20,000+ samples' mean/variance matching
+  the theoretical Beta distribution, not just a formula read-through)
+  and — the central proof this build exists to make, the same
+  "does the mechanism actually work" discipline this project applied to
+  `active-falsification-harness`'s CEM-vs-uniform demonstration — two
+  simulated-traffic tests: 1,000 rounds of real routing decisions
+  converge to routing over 85% of the last 200 requests to a genuinely
+  reliable (95%) provider over a flaky (55%) one after automatically
+  exploring both early with no prior information, and a second
+  simulation proves the bandit isn't frozen on an early read — traffic
+  shifts decisively to a recovering provider within 200 rounds of a
+  leading provider suddenly degrading. No bug found in this round's
+  build, stated plainly rather than manufactured. Deliberately not
+  built: the fallback-loop's failure-classification dispatch table
+  (closer to `provider_breaker.py`'s existing domain), the per-key
+  bandit and LLM-based decision-routing strategy-picker (both reuse this
+  same scoring machinery at a different granularity rather than being a
+  new algorithm), and a live fetch of the blocked catalog.
 
 ---
 

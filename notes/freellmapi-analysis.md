@@ -1,0 +1,155 @@
+# Analysis: `tashfeenahmed/freellmapi`
+
+**Source:** a bare GitHub URL, `https://github.com/tashfeenahmed/freellmapi.git`,
+no accompanying instruction — per this project's standing convention, the
+bare link is itself the instruction to run the full deep-analysis-and-ship
+loop.
+
+## 0. Repeat-upload check
+
+```
+grep -il "freellmapi\|tashfeenahmed" notes/*.md CLAUDE.md
+```
+Zero matches — a genuinely new source.
+
+## What this is
+
+FreeLLMAPI: a real, substantial, MIT-licensed monorepo (server, React
+client, CLI, Electron desktop app, npm/Docker/App Store/Play Store/
+Microsoft Store distribution) at commit `dc8228c` (v0.16.72, dated the
+day of this analysis). It aggregates free tiers from dozens of LLM
+providers behind one OpenAI-compatible `/v1` endpoint, with a router that
+picks the best available model per request, fails over when one is
+rate-limited, and tracks per-key usage against each provider's free-tier
+cap. Copyright Tashfeen Ahmed, 2026.
+
+## Measured first
+
+- 75 files directly under `server/src/providers/`, but the real
+  `Platform` union type (`shared/types.ts`) lists **115** distinct
+  platform identifiers — more than the file count, since several files
+  (`OpenAICompatProvider`, `KeylessDecisionProvider`, `DailyGateway`,
+  `SpecialistProvider`) are instantiated multiple times for different
+  platforms. `register(` is called **114** times in the provider
+  registry.
+- The README's 12 providers shown with logos (Google, Groq, Cerebras,
+  OpenCode Zen, Mistral, OpenRouter, Cloudflare, Cohere, Z.ai, NVIDIA,
+  HuggingFace, ModelScope) plus its stated "and 75 more free providers"
+  sums to **87**, matching the headline "87 free LLM providers" figure
+  exactly as stated — a real, checkable number that holds up precisely,
+  once the 10 search-only and several voice/image/decision-only
+  platforms (both explicitly self-disclosed in the type's own comments,
+  see below) are accounted for separately from the "LLM provider" count.
+- The signed model catalog itself (backing "736 model families / 1,313
+  endpoints / 10.1 billion tokens/month") is **not** checked into this
+  repo — it's fetched live from `freellmapi.co`, confirmed blocked from
+  this sandbox (`curl` returns `403 connect_rejected`, the same
+  egress-restriction class already documented for dozens of other
+  vendor domains in this project). Those specific headline counts are
+  `source-is-silent` from here, not disputed — a reasonable design,
+  since the catalog is the proprietary data asset behind the premium
+  tier, not something an MIT license would require disclosing in the
+  repo itself.
+
+## Verified claims
+
+1. **"Keys stored encrypted."** Confirmed exactly, and more rigorously
+   engineered than the one-line README claim suggests: `server/src/lib/
+   crypto.ts` implements real AES-256-GCM, with a deliberately pinned
+   16-byte GCM auth-tag length (`AUTH_TAG_BYTES = 16`) — the code's own
+   comment explains this closes a real vulnerability class, since Node's
+   default accepts any tag from 4–16 bytes per RFC 5116 §3.2, and a
+   4-byte tag lets anyone who can rewrite an `api_keys` row brute-force a
+   forged ciphertext at 2^32 attempts instead of 2^128. The dev-fallback
+   key is deliberately written to a sibling file next to the database
+   (not inside it, and not world-readable, via an atomic
+   temp-file-then-rename with permissions restricted before the rename)
+   specifically because storing the key beside the ciphertext it protects
+   in the same database file would mean copying the DB also copies the
+   key. A boot-time probe (`probeStoredSecrets`) decrypts one row to turn
+   "every provider's health check looks broken" into a single accurate
+   diagnosis when a restored database's key file doesn't match.
+2. **"A router picks the best available model for each request, falls
+   over to the next provider when one is rate-limited, and tracks
+   per-key usage."** Confirmed, and substantially more sophisticated than
+   the README's one-sentence summary implies: `docs/en/architecture/
+   01-routing-and-bandit-scoring.md` documents a genuine **contextual
+   multi-armed bandit**, not a round-robin or fixed-priority chain —
+   checked directly against the real `server/src/services/scoring.ts`
+   and `router.ts`, not trusted from the doc's prose:
+   - `sampleBeta`/`sampleGamma` in the real code is a correct, textbook
+     Marsaglia & Tsang rejection-sampling Gamma generator (the
+     `shape < 1` boosting trick, `d = shape - 1/3`, `c = 1/sqrt(9d)`),
+     confirmed by reading the function line by line.
+   - `MAX_PENALTY = 10`, `DECAY_INTERVAL_MS = 2 * 60 * 1000`,
+     `RATE_LIMIT_MAX_DAMP = 0.6` all confirmed exactly in the real
+     source, matching the doc's stated "a 429 penalty 0..10 that decays
+     1 point per 2 minutes, keeping 40% of score at max penalty" claim
+     precisely (`rateLimitFactor(10) === 1 - (10/10)*0.6 === 0.4`).
+   - The reliability axis's decay-weighted sample window (7 days, 2-day
+     half-life, `0.5 ** (age_days / 2)`) and the intelligence axis's
+     tier-dominant, √-compressed rank composite are both confirmed
+     directly in `scoring.ts`.
+3. **The Platform-type's own self-disclosure.** The 115-entry union
+   type carries dense, specific inline documentation of each provider's
+   real free-tier terms (exact quota numbers, dates of observation, issue
+   numbers for where a quirk was discovered) and explicitly separates
+   search-only platforms (`SEARCH_PLATFORMS`, a named constant of 10:
+   tavily, exa, firecrawl, linkup, parallel, serpsearch, keenable, brave,
+   outcrawl, tinyfish — with a comment stating plainly "Web search APIs
+   ... not chat providers") plus several decision-only/voice-only/
+   image-only platforms, from genuine chat providers — a repo disclosing
+   its own category boundaries rather than letting "87 free LLM
+   providers" be read as "87 interchangeable chat completion endpoints."
+
+## Credited
+
+This is among the most rigorously engineered, most precisely
+self-documented sources this project has analyzed — in the same
+register as `morluto/rea`, `bytedance/deer-flow`, and `deepseek-ai/
+deepseek-harness`'s `AGENTS.md`. The architecture docs lead with the
+source file they describe (`> Source: server/src/services/router.ts,
+scoring.ts`) and state every constant's real value inline; the crypto
+module's comments explain *why* each defensive choice exists, not just
+what it does; and the Platform type's inline per-provider notes read
+like a maintained incident log, not marketing copy.
+
+## No contradicted claim found
+
+Every specific, checkable claim in this round's scope held up exactly
+against the real source. The one honest limitation is structural, not a
+discrepancy: the live catalog's headline aggregate numbers can't be
+independently recomputed from this sandbox, since they live outside the
+repository by design.
+
+## Build decision
+
+Checked `/builds/` first across the project's existing provider/routing-
+adjacent work: `provider_breaker.py` (circuit-breaker state machine),
+`account-headroom-monitor` (usage-percentage comparison, no learning),
+`jev-pattern-router` (a trained classifier picking one category),
+`token_budget_gateway.py` (hard caps, no demotion ramp). None of them
+implement a contextual bandit with Thompson sampling over a Beta
+posterior, decay-weighted reliability, or multiplicative guardrails —
+a genuinely new mechanism. Built `/builds/contextual-bandit-router/`:
+a standalone, dependency-free Python reimplementation of the real
+scoring engine (reliability/speed/intelligence axes, the two
+guardrails, the combined score), independently re-derived rather than
+copied, with 51/51 tests passing including a real statistical
+correctness check on the reimplemented Gamma sampler (sample mean/
+variance against the theoretical Beta distribution) and a genuine
+simulated-traffic demonstration that the bandit converges to a better
+provider and recovers when a leading provider degrades — not merely
+unit tests against the documented formulas.
+
+## Deliberately not built
+
+- The fallback-loop failure-classification dispatch table (401/402/403/
+  429/5xx-specific cooldowns) — closer in kind to the already-built
+  `provider_breaker.py`'s domain than to this round's scoring-algorithm
+  finding.
+- The per-key bandit and LLM-based "decision routing" strategy-picker —
+  both real, but each reuses the same `sample_beta`/`combine_score`
+  machinery at a different granularity rather than being a new
+  algorithm.
+- A live fetch of `freellmapi.co`'s catalog — blocked from this sandbox.
