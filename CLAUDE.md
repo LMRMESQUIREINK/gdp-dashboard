@@ -8552,6 +8552,29 @@ yourself every time.
   bandit and LLM-based decision-routing strategy-picker (both reuse this
   same scoring machinery at a different granularity rather than being a
   new algorithm), and a live fetch of the blocked catalog.
+- **The full text of "Real-World AI Engineering Interview Questions"
+  (shravani14100) arrived, reconciled as Addendum 1 rather than redone**
+  — the earlier round in this session worked from a detailed
+  description, not the raw article. Confirmed by grep this traces to
+  the already-shipped round (same title/author/13-round structure).
+  One small, genuine oddity noted plainly: the sharing link pasted
+  alongside this article carries the URL slug of a completely different
+  Fareed Khan piece this project analyzed earlier in this same session
+  (`FareedKhan-dev/memo-vs-rag`'s source article) — almost certainly a
+  stale clipboard/share-link artifact, not an error in this article's
+  own content. One new specific claim found in the full text and
+  checked via web search: Unsloth's LoRA/QLoRA speedup claim. The
+  article's own hedged phrasing ("much faster... far less memory," no
+  specific numbers) held up better under checking than a sharper
+  version would have — Unsloth's real headline figure ("2x faster, 70%
+  less VRAM") is the vendor's own self-reported benchmark, and at least
+  one 2026 arXiv preprint ("Chronicals") disputes its benchmark
+  methodology directly, reporting a configuration bug where Unsloth's
+  own highest-throughput run showed no actual training occurred.
+  Every other claim in the full text matches what the earlier round
+  already verified (CLIP, embedding normalization, RRF, DPO vs. RLHF) —
+  nothing changes. Build decision stands: no build, same reasoning as
+  the earlier round.
 
 ---
 

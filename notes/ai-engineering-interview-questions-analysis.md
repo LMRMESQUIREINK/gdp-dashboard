@@ -144,3 +144,47 @@ survey round (the Week 19/20/21/22/24/25/26/27/28 newsletter rounds, the
 outcome — the right call when a source is accurate and informative but
 has no narrow, generalizable, sandbox-testable gap underneath it that
 this project doesn't already cover.
+
+## Addendum 1: the full article text arrived
+
+The full article was pasted (the round above worked from a detailed
+description, not the raw text). Confirmed via grep that this traces to
+the already-shipped round — same title, same author, same 13-round
+structure — so this is a reconciliation, not a fresh analysis.
+
+**A small, genuine oddity, not about the article's content**: the
+sharing link accompanying this paste
+(`levelup.gitconnected.com/building-a-new-kind-of-rag-system-with-no-
+search-step-44c98908a609`) carries the URL slug of a *different* Fareed
+Khan article — "Building a New Kind of RAG System With No Search Step,"
+the exact piece this project analyzed from `FareedKhan-dev/memo-vs-rag`
+earlier in this session — not this shravani14100 interview-prep piece.
+Almost certainly a stale clipboard/share-link artifact on the sender's
+side (Medium's `?sk=` parameter is a member-link signature, which
+doesn't change the slug if a link gets reused), not an error in the
+article itself; noted plainly rather than either ignored or treated as
+a real finding about the piece's content.
+
+One new specific claim in the full text, not covered by the earlier
+round's description: **Unsloth**, cited for LoRA/QLoRA speedups,
+"report[s] much faster training with far less memory than a standard
+setup." Checked via web search rather than taken at face value — the
+article's own phrasing is appropriately hedged: Unsloth's specific
+headline figure ("2x faster, 70% less VRAM") is the vendor's own
+self-reported benchmark, repeated widely by secondary guides but not
+independently reproduced in every case, and at least one 2026 arXiv
+preprint ("Chronicals") explicitly disputes Unsloth's benchmark
+methodology, reporting a configuration bug where its highest claimed
+throughput run showed no actual training occurring (loss unchanged).
+The article itself never repeats the specific "2x/70%" numbers as
+fact — it only says "much faster... far less memory," which is the
+correct level of hedging for a self-reported, now-disputed vendor
+benchmark. Credited: the article's own caution here holds up better
+under checking than a more specific-sounding version would have.
+
+Every other claim in the full text matches what the summary-level round
+already verified (CLIP's ~400M pairs, the normalization/cosine/dot-
+product equivalence, RRF's formula and `k=60`, DPO vs. RLHF) — nothing
+in the fuller text changes those findings or surfaces a new,
+independently checkable factual error. The build decision stands: no
+build this round, same reasoning as before.
