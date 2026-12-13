@@ -117,17 +117,79 @@ this build's own first draft:
   suddenly degrades to 5% success and the laggard recovers to 95%,
   traffic shifts to the recovered provider within 200 further rounds.
 
+## Round 2: the per-key bandit (`per_key_bandit.py`)
+
+The within-a-week follow-up named in round 1's own "deliberately not
+built" list. Re-cloned the repo fresh (same commit, `dc8228c` — unchanged)
+specifically to read Section 8 ("In-Model Key Selection (Bandit per Key)")
+of `docs/en/architecture/01-routing-and-bandit-scoring.md` and the real
+`server/src/services/declarative-config.ts`-driven "Key Selection
+Strategy" table in Section 12.1, then verified both against the real
+behavioral tests in `server/src/__tests__/services/router-key-bandit.test.ts`
+and `server/src/__tests__/routes/routing-semantics.test.ts` before writing
+anything — same discipline as round 1.
+
+This is a genuinely **separate, finer-grained** bandit from the
+provider/model-level one above — the real docs state this explicitly
+("model ranking and key selection are independent choices, and folding
+this into the strategy enum would make switching key policy also switch
+the model bandit"). When one provider has several free-tier API keys
+(several accounts, several regions), `per_key_bandit.py` picks which key
+to use, reusing `bandit_router.py`'s already-proven `reliability_posterior`,
+`sample_beta` and `speed_score` rather than duplicating them:
+
+```
+keyReliability = sampleBeta(alpha_key + community_alpha, beta_key + community_beta)
+keySpeed       = speedScore(keyStats.tokPerSec, keyStats.avgTtfbMs)
+keyScore       = 0.75 * keyReliability + 0.25 * keySpeed
+```
+
+Three key-selection strategies, all read from the real source: `auto`
+(bandit-ranked when any available key has data, else round-robin),
+`least-remaining` (re-ranks that same existing order by observed
+remaining quota, roomiest first, with ties falling back to the order that
+was already there), and `round-robin` (strict rotation, ignoring every
+score, with cooldown/rate-limit/disabled gates still applied).
+
+**One real design choice this module makes that the source doc never
+specifies**, stated plainly rather than silently assumed: every real test
+read for `least-remaining` shows either "no key has a quota observation at
+all" (both `None`) or "both keys tie exactly" (a shared account-wide
+pool) — never one key with a *known* remaining fraction against one with
+an *unknown* one. This module ranks "unknown" behind "known" rather than
+guessing it means full or empty — this build's own choice, not confirmed
+from the real source.
+
+Proven via `test_per_key_bandit.py`, 17/17 passing on the first real run,
+no bug found: eight of the seventeen are direct reproductions of the real
+source's own named test scenarios (prefers the better-success-rate key by
+>3x; still explores a key with zero data, at the same 3000-draw scale the
+real test's own comment explains is needed to avoid Thompson-sampling
+flakiness; a gated key is excluded regardless of score; a single key
+always wins trivially; two keys with zero data split exactly evenly;
+`round-robin` ignores scores entirely even with strong history and still
+skips a gated key while rotating the rest; `least-remaining` reorders a
+drained key behind a roomy one even though rowid order would pick the
+drained key first; `least-remaining` with *no* quota observation anywhere
+reproduces the real source's own exact three-pick sequence,
+`[first, second, first]`, proving the fallback-to-round-robin rule holds
+char-for-char) — the rest exercise the tied-known-quota case, the
+quota-ties-fall-back-to-*bandit*-order case (not just insertion order),
+the unknown-vs-known design choice above, and an invalid-strategy error.
+Re-ran the flake-prone exploration test under 20 different seeds with
+zero flakes, and confirmed the pre-existing 51 `bandit_router.py` tests
+are still unaffected (51/51, unchanged).
+
 ## Deliberately not built
 
 - The full fallback-loop/failure-classification table (401/402/403/429/
   5xx-specific cooldown durations and model-penalty weights) — a real,
   useful mechanism, but a dispatch table around network calls rather than
   a scoring algorithm; closer in kind to `provider_breaker.py`'s existing
-  domain than to this round's bandit-scoring finding.
-- The per-key bandit (Section 8 of the doc) and the LLM-based "decision
-  routing" strategy-picker (Section 12.1) — both real, documented
-  mechanisms, but each reuses this same `sample_beta`/`combine_score`
-  machinery at a different granularity rather than introducing a new
-  algorithm; left as named next moves rather than restated.
+  domain than to either round's bandit-scoring finding.
+- The LLM-based "decision routing" strategy-picker (Section 12.1) — a
+  real, documented mechanism, but it needs a live decision-model API call
+  this sandbox doesn't have, and it reuses the same four fixed strategy
+  presets rather than introducing a new scoring algorithm.
 - A live check of the `freellmapi.co` catalog's headline counts — blocked
   from this sandbox, stated plainly above rather than guessed at.

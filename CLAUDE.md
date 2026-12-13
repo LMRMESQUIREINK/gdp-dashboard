@@ -8575,6 +8575,39 @@ yourself every time.
   already verified (CLIP, embedding normalization, RRF, DPO vs. RLHF) —
   nothing changes. Build decision stands: no build, same reasoning as
   the earlier round.
+- **`/builds/contextual-bandit-router` extended with the within-a-week
+  next move: the per-key bandit.** Re-cloned `tashfeenahmed/freellmapi`
+  fresh (same commit `dc8228c`, unchanged) specifically to read Section 8
+  ("In-Model Key Selection (Bandit per Key)") of
+  `docs/en/architecture/01-routing-and-bandit-scoring.md` and Section
+  12.1's "Key Selection Strategy" table, then verified both against the
+  real `server/src/__tests__/services/router-key-bandit.test.ts` and
+  `server/src/__tests__/routes/routing-semantics.test.ts` behavioral
+  tests before writing anything — same discipline as round 1. This is a
+  genuinely separate, finer-grained bandit from the provider/model-level
+  one already built — the real docs state explicitly that model ranking
+  and key selection are independent choices, kept apart on purpose.
+  Confirmed real and exact: `keyScore = 0.75 * sampleBeta(...) + 0.25 *
+  speedScore(...)`, the fallback-to-round-robin rule when no available
+  key has data, the single-key trivial-win rule, the gate-excludes-
+  regardless-of-score rule, `round-robin`'s strict score-blind rotation,
+  and `least-remaining`'s "layers on top of the existing order — ties
+  fall back to that order instead of rowid" rule — the last confirmed via
+  three separate real tests, including the exact `[first, second,
+  first]` three-pick sequence when no quota observation exists at all.
+  **One real gap in the source's own documentation, stated rather than
+  silently resolved**: no real test shows a *known* remaining-quota key
+  ranked against an *unknown* one — `per_key_bandit.py` ranks unknown
+  behind known, this build's own choice, not confirmed from source.
+  Built `per_key_bandit.py`, reusing `bandit_router.py`'s already-proven
+  reliability posterior, Beta sampler and speed score rather than
+  duplicating them. 17/17 tests pass on the first real run, 8 of them
+  direct reproductions of the real source's own named test scenarios
+  (including the exact three-pick round-robin sequence above); re-ran
+  the flake-prone exploration test under 20 different seeds with zero
+  flakes, and the pre-existing 51 `bandit_router.py` tests are confirmed
+  unaffected. No bug found in this round's build, stated plainly rather
+  than manufactured.
 
 ---
 

@@ -142,7 +142,7 @@ simulated-traffic demonstration that the bandit converges to a better
 provider and recovers when a leading provider degrades — not merely
 unit tests against the documented formulas.
 
-## Deliberately not built
+## Deliberately not built (round 1)
 
 - The fallback-loop failure-classification dispatch table (401/402/403/
   429/5xx-specific cooldowns) — closer in kind to the already-built
@@ -153,3 +153,36 @@ unit tests against the documented formulas.
   machinery at a different granularity rather than being a new
   algorithm.
 - A live fetch of `freellmapi.co`'s catalog — blocked from this sandbox.
+
+## Addendum 1: the per-key bandit (round 2, within-a-week move)
+
+Re-cloned the repo fresh (same commit `dc8228c`, unchanged) specifically
+to read Section 8 ("In-Model Key Selection (Bandit per Key)") of
+`docs/en/architecture/01-routing-and-bandit-scoring.md` and Section
+12.1's "Key Selection Strategy" table, then verified both against the
+real `server/src/__tests__/services/router-key-bandit.test.ts` and
+`server/src/__tests__/routes/routing-semantics.test.ts` behavioral tests
+before writing anything.
+
+Confirmed real and exact: `keyScore = 0.75 * sampleBeta(...) + 0.25 *
+speedScore(...)`, the fallback-to-round-robin rule when no available key
+has any recorded data, the single-key trivial-win rule, the
+gate-excludes-regardless-of-score rule, `round-robin`'s strict
+score-blind rotation, and `least-remaining`'s "layers on top of the
+existing order — ties fall back to that order instead of rowid" rule —
+the last confirmed via three separate real tests, including the exact
+`[first, second, first]` three-pick sequence when no quota observation
+exists at all.
+
+One gap in the real source's own documentation, stated rather than
+silently resolved: no real test shows a *known* remaining-quota key
+ranked against an *unknown* one. `per_key_bandit.py` ranks unknown
+behind known — this build's own choice, not confirmed from source.
+
+Built `/builds/contextual-bandit-router/per_key_bandit.py`, reusing
+`bandit_router.py`'s already-proven reliability posterior, Beta sampler
+and speed score rather than duplicating them. 17/17 tests pass on the
+first real run, 8 of them direct reproductions of the real source's own
+named test scenarios (including the exact three-pick round-robin
+sequence above). No bug found in this round's build. Full writeup in
+the build's own README.
