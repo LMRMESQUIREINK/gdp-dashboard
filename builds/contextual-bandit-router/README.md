@@ -271,11 +271,31 @@ the TTL elapses calls the decider again) — proven with a fake clock
 advancing by an exact, deterministic amount rather than a flaky real
 sleep. No bug found in this module's own logic on the real run.
 
+## Round 5: wired into `/builds/trading-jarvis/`
+
+`bandit_router.py` and `failure_classifier.py` are copied in unmodified
+there as `jarvis_model_router.py`'s mechanics, governing which Anthropic
+model answers `ask_jarvis()`'s one API call. Trading-jarvis has exactly
+one provider and one shared API key across every candidate model —
+collapsing several of the real table's distinctions, all stated plainly
+in that build's own module docstring rather than silently assumed (only
+`MODEL`/`MODEL_AND_KEY`-scoped failures trigger a real fallback; a
+`KEY`/`PLATFORM`-scoped one re-raises immediately since a different
+candidate model would hit the identical shared-key problem). Ranking
+there uses only the reliability axis — no fabricated speed/intelligence
+inputs for models this build has no real telemetry for. See
+`/builds/trading-jarvis/README.md`'s "Model-level fallback router"
+section and `/builds/trading-jarvis/test_jarvis_model_router.py`
+(43/43 assertions) for the full account, including a real bug this
+round's own test suite caught and fixed (an unconditional streak-reset
+call was erasing the very empty-completion streak it had just
+incremented, so a model could never actually reach its real 3-in-a-row
+threshold).
+
 ## Deliberately not built
 
 - The per-key LLM-based strategy-picker overlap — none; `decision_
-  routing.py` above closes the one item that was left open after round
-  2.
+  routing.py` closed the one item that was left open after round 2.
 - A live check of the `freellmapi.co` catalog's headline counts — blocked
   from this sandbox, stated plainly above rather than guessed at. This
   remains the only item from any round's "not built" list still open,

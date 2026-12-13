@@ -8648,6 +8648,63 @@ yourself every time.
   from any prior round's suggested-next-moves list is a live fetch of
   `freellmapi.co`'s blocked catalog — a network restriction, not a
   scope gap.
+- **`/builds/contextual-bandit-router` wired into `/builds/trading-
+  jarvis/`, on direct request.** `bandit_router.py`/
+  `failure_classifier.py` copied in unmodified as a new
+  `jarvis_model_router.py`, governing which Anthropic model answers
+  `ask_jarvis()`'s single `client.messages.create()` call — a fifth,
+  independent layer under the four existing tool categories, not a
+  tool itself. Re-cloned `tashfeenahmed/freellmapi` fresh first
+  (same commit `dc8228c`, unchanged). The real wiring needed one
+  honest adaptation, stated plainly in the new module's own docstring:
+  trading-jarvis has exactly one provider and one shared
+  `ANTHROPIC_API_KEY` across every candidate model, where freellmapi's
+  real table assumes many providers each with several keys — so a
+  `KEY`/`PLATFORM`-scoped failure (401, 403 account suspended, 429
+  transient, 5xx/timeout/transport) re-raises immediately rather than
+  falling back (any other candidate shares the identical key/platform
+  problem) and leaves the attempted model's own reliability score
+  untouched, while only `MODEL`/`MODEL_AND_KEY`-scoped failures (403
+  model forbidden, 429 daily exhausted, context too large,
+  response_format ignored) trigger a real Thompson-ranked fallback,
+  since Anthropic can restrict or retire one model independently of
+  the others under the same key. A `Retry-After` header over one hour
+  is read as the daily-exhausted signal (this build's own heuristic,
+  since Anthropic's SDK gives no structural way to distinguish that
+  from a transient 429 otherwise) and empty-completion tracking is
+  adapted from the real table's per-key scope to per-model, since
+  every candidate shares the one key here. Ranking uses only the
+  reliability axis (`reliability_posterior`/`sample_beta` reused
+  directly) — no fabricated speed/intelligence inputs for models this
+  build has no real per-model telemetry for. Default behavior is
+  unchanged unless opted into: with `JARVIS_MODEL_FALLBACKS` unset the
+  candidate list is exactly today's one `MODEL`, confirmed by
+  re-running both pre-existing mocked-Anthropic-client suites
+  (`test_jarvis_memory.py` 16/16, `test_jarvis_okf.py` 19/19) with zero
+  regression and zero stray state file written (reliability
+  persistence is skipped entirely with fewer than two real candidates).
+  **One real bug found and fixed on this round's own first test run**:
+  the success path unconditionally reset the empty-completion streak
+  tracker immediately after recording an empty completion within its
+  exempt window, so a model could never actually reach the real
+  3-consecutive threshold — fixed by returning immediately after
+  accepting an exempt empty completion instead of touching the tracker
+  again. A second issue surfaced in this round's own tests, not the
+  module: two candidates sharing an identical Beta(1,1) prior make
+  Thompson-sampled ranking genuinely random per call, so two early test
+  drafts assumed a fixed candidate order and flaked roughly half the
+  time — fixed by forcing a deterministic rank order via monkeypatch
+  where the test is specifically about streak/bench logic, and by
+  asserting on *which* candidate was tried rather than its name for the
+  full `ask_jarvis()` wiring test, confirmed stable across 5 repeated
+  real runs afterward. `test_jarvis_model_router.py`: 43/43 assertions,
+  including every real Anthropic SDK exception type mapped through
+  `classify_exception` (built from real `httpx2.Request`/`Response`
+  objects, never a live call), the KEY/PLATFORM-vs-MODEL/MODEL_AND_KEY
+  fallback distinction proven both ways, a fully-benched pool still
+  being tried (demote, never fully exclude), and the full wiring
+  exercised end-to-end through `ask_jarvis()`'s real dispatch loop with
+  a mocked Anthropic client.
 
 ---
 

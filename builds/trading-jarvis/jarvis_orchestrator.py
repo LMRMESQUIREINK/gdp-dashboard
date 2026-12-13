@@ -138,6 +138,7 @@ CODEBASE-IMPACT TOOL — check_module_impact
 
 import os
 import json
+from datetime import datetime, timezone
 
 from anthropic import Anthropic
 
@@ -154,9 +155,18 @@ from prop_pass_simulator import PassSimulator
 
 import jarvis_memory
 import jarvis_okf
+from jarvis_model_router import JarvisModelRouter, ModelExhausted, candidates_from_env
 
 client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY", "YOUR_ANTHROPIC_KEY"))
 MODEL = os.getenv("JARVIS_MODEL", "claude-opus-5")
+
+# PATCHED (6): wired in /builds/contextual-bandit-router/ as a model-
+# level fallback layer under the single client.messages.create() call
+# below -- not a tool, a fifth independent layer governing WHICH model
+# answers. With JARVIS_MODEL_FALLBACKS unset this is exactly one
+# candidate (MODEL) and behaves identically to the unwrapped call. See
+# jarvis_model_router.py for the real wiring and its adaptation notes.
+MODEL_ROUTER = JarvisModelRouter(candidates_from_env(MODEL))
 
 DEFAULT_EQUITY = 50_000  # override per-user in a real deployment
 
@@ -638,13 +648,19 @@ def ask_jarvis(user_query: str, max_tool_rounds: int = 6) -> str:
     messages = [{"role": "user", "content": user_query}]
 
     for _ in range(max_tool_rounds):
-        response = client.messages.create(
-            model=MODEL,
-            max_tokens=1024,
-            system=SYSTEM_PROMPT,
-            tools=TOOLS,
-            messages=messages,
-        )
+        try:
+            response = MODEL_ROUTER.call(
+                lambda model_id: client.messages.create(
+                    model=model_id,
+                    max_tokens=1024,
+                    system=SYSTEM_PROMPT,
+                    tools=TOOLS,
+                    messages=messages,
+                ),
+                datetime.now(timezone.utc),
+            )
+        except ModelExhausted as exc:
+            return f"♛ Jarvis could not reach any configured model — {exc}"
 
         if response.stop_reason != "tool_use":
             # Final text answer
