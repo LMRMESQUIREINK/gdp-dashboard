@@ -41,6 +41,24 @@ Product Hunt listing, a freelance profile), with none of them
 cross-referencing another, that disagreement is itself worth
 surfacing -- not because any one figure is provably wrong, but because
 nothing reconciles them.
+
+4. MODULE-DESCRIPTION OVERLAP (added from the "ReStructure AI"/Jev
+   newsletter round, /notes/jev-restructure-marketing-system-analysis.md).
+   The earlier /builds/restructure-ai-gate/ article's own "Module 1:
+   Marketing" describes Jev scoring the BUSINESS'S OWN ad performance
+   ("is this ad producing real leads, yes or no") to reallocate spend
+   by lead quality. A later, separately-published piece from the same
+   apparent source -- a newsletter walkthrough literally titled "Jev AI
+   Inside a Marketing System" -- never once describes that mechanism.
+   Instead it describes Jev tagging COMPETITOR ads for content-research
+   angles, a pre-publish content gate, and inbox-message triage (which
+   much more closely matches the earlier article's separate "Module 2:
+   Sales," not Marketing). Two self-published descriptions of the same
+   named module, from the same apparent source, sharing ZERO described
+   mechanisms in common on the one thing ("ad lead-scoring for spend
+   decisions") both would most need to agree on if describing the same
+   system -- not proof either is fabricated, but a real, checkable gap
+   worth surfacing rather than silently merged into one story.
 """
 
 from __future__ import annotations
@@ -286,5 +304,92 @@ def check_cross_surface_counts(claims: Sequence[SurfaceClaim]) -> CrossSurfaceRe
         max_count=max_count,
         spread=max_count - min_count,
         any_cross_referenced=any_cross_referenced,
+        explanation=explanation,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4. Module-description overlap across self-published surfaces
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ModuleMechanismClaim:
+    surface: str
+    module_name: str
+    mechanisms: tuple
+    evidence: str = ""
+
+
+@dataclass(frozen=True)
+class ModuleOverlapReport:
+    module_name: str
+    claims: tuple
+    shared_mechanisms: tuple
+    surface_only: dict
+    any_overlap: bool
+    explanation: str
+
+
+def check_module_description_overlap(
+    claims: Sequence[ModuleMechanismClaim],
+) -> ModuleOverlapReport:
+    """Given 2+ self-published descriptions of the SAME named module
+    from (apparently) the same entity, check whether they describe any
+    of the same mechanisms at all.
+
+    Each claim's ``mechanisms`` is a tuple of short, caller-supplied
+    tags naming what that surface says the module actually does (e.g.
+    "scores own ad lead-quality for spend reallocation") -- never
+    auto-extracted from prose, the same "the caller supplies what it
+    already knows, the module never guesses" discipline every other
+    check in this file follows.
+
+    Zero overlap across ALL claims is the strongest, most checkable
+    finding this surfaces: it means every surface nominally describing
+    the same module names a completely disjoint set of what it does,
+    not merely a difference in emphasis or level of detail. Partial
+    overlap, or full overlap, are both reported plainly too -- this
+    never inflates a real stylistic difference into a false
+    contradiction.
+    """
+    if len(claims) < 2:
+        raise ValueError("at least two claims are required to compare")
+    names = {c.module_name for c in claims}
+    if len(names) != 1:
+        raise ValueError("all claims must describe the same module_name")
+
+    mech_sets = [set(c.mechanisms) for c in claims]
+    shared = set.intersection(*mech_sets)
+
+    surface_only = {}
+    for i, (claim, own) in enumerate(zip(claims, mech_sets)):
+        others_union = set()
+        for j, other in enumerate(mech_sets):
+            if j != i:
+                others_union |= other
+        surface_only[claim.surface] = tuple(sorted(own - others_union))
+
+    any_overlap = bool(shared)
+    module_name = claims[0].module_name
+    if any_overlap:
+        explanation = (
+            f"{len(claims)} surfaces describing '{module_name}' share "
+            f"{sorted(shared)!r} in common."
+        )
+    else:
+        explanation = (
+            f"{len(claims)} surfaces all describing '{module_name}' "
+            "share ZERO mechanisms in common -- each names a "
+            "completely disjoint set of what the module actually "
+            "does, not just a difference in emphasis or detail."
+        )
+
+    return ModuleOverlapReport(
+        module_name=module_name,
+        claims=tuple(claims),
+        shared_mechanisms=tuple(sorted(shared)),
+        surface_only=surface_only,
+        any_overlap=any_overlap,
         explanation=explanation,
     )

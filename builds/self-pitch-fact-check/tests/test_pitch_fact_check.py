@@ -8,20 +8,26 @@ sys.path.insert(0, str(Path(__file__).parent))
 from pitch_fact_check import (
     ArchitectureVerdict,
     CompletenessVerdict,
+    ModuleMechanismClaim,
     SurfaceClaim,
     check_architecture_claim,
     check_completeness_claims,
     check_cross_surface_counts,
+    check_module_description_overlap,
 )
 from fixtures import (
     AUTHORITATIVE_README_EXCERPT,
     AUTHORITATIVE_VERTICAL_STATUS,
+    CLEAN_FINANCE_SURFACE_A_MECHANISMS,
+    CLEAN_FINANCE_SURFACE_B_MECHANISMS,
     COPILOT_PRO_CLAIMED_FEATURES,
     COPILOT_PRO_TABLE_STATUS,
     DEEPSEEK_R1_CLAIMED_REWARD_FUNCTIONS,
     DEEPSEEK_R1_PAPER_REWARD_STATUS,
+    JEV_NEWSLETTER_MARKETING_MECHANISMS,
     PITCH_14_VERTICALS,
     PITCH_TEXT,
+    RESTRUCTURE_GATE_MARKETING_MECHANISMS,
 )
 
 
@@ -292,6 +298,113 @@ class TestCrossSurfaceCountsDiscrimination(unittest.TestCase):
     def test_empty_claims_rejected(self):
         with self.assertRaises(ValueError):
             check_cross_surface_counts([])
+
+
+class TestModuleDescriptionOverlapRealCase(unittest.TestCase):
+    """Reproduces this round's real finding: /builds/restructure-ai-gate/'s
+    own Module 1 (Marketing) and the separately-published Jev newsletter
+    walkthrough of "the marketing module" describe ZERO mechanisms in
+    common, despite both nominally covering the same named module from
+    (apparently) the same source."""
+
+    def test_real_marketing_module_descriptions_share_nothing(self):
+        claims = [
+            ModuleMechanismClaim(
+                surface="restructure-ai-gate source article, Module 1",
+                module_name="Marketing",
+                mechanisms=RESTRUCTURE_GATE_MARKETING_MECHANISMS,
+            ),
+            ModuleMechanismClaim(
+                surface="Jev newsletter, 'Jev AI Inside a Marketing System'",
+                module_name="Marketing",
+                mechanisms=JEV_NEWSLETTER_MARKETING_MECHANISMS,
+            ),
+        ]
+        report = check_module_description_overlap(claims)
+        self.assertFalse(report.any_overlap)
+        self.assertEqual(report.shared_mechanisms, ())
+        self.assertIn("ZERO mechanisms in common", report.explanation)
+        # The one mechanism both pieces would most need to agree on --
+        # scoring the business's OWN ad performance for spend decisions
+        # -- appears only on the earlier article's side.
+        self.assertIn(
+            "jev scores own-ad lead quality yes/no",
+            report.surface_only["restructure-ai-gate source article, Module 1"],
+        )
+        self.assertNotIn(
+            "jev scores own-ad lead quality yes/no",
+            report.surface_only[
+                "Jev newsletter, 'Jev AI Inside a Marketing System'"
+            ],
+        )
+
+
+class TestModuleDescriptionOverlapDiscrimination(unittest.TestCase):
+    """Proves the check doesn't always report zero overlap by
+    construction -- a genuinely overlapping pair reports the real
+    shared mechanism."""
+
+    def test_overlapping_pair_reports_shared_mechanism(self):
+        claims = [
+            ModuleMechanismClaim(
+                surface="A",
+                module_name="Finance",
+                mechanisms=CLEAN_FINANCE_SURFACE_A_MECHANISMS,
+            ),
+            ModuleMechanismClaim(
+                surface="B",
+                module_name="Finance",
+                mechanisms=CLEAN_FINANCE_SURFACE_B_MECHANISMS,
+            ),
+        ]
+        report = check_module_description_overlap(claims)
+        self.assertTrue(report.any_overlap)
+        self.assertEqual(report.shared_mechanisms, ("jev flags anomalous spend",))
+        self.assertIn("share", report.explanation)
+        self.assertNotIn("ZERO mechanisms", report.explanation)
+        # Each surface still has its own unique mechanism reported too.
+        self.assertEqual(
+            report.surface_only["A"], ("claude writes the daily one-page summary",)
+        )
+        self.assertEqual(
+            report.surface_only["B"], ("dunning reminders fire automatically",)
+        )
+
+    def test_full_overlap_leaves_no_surface_only_mechanisms(self):
+        claims = [
+            ModuleMechanismClaim(surface="A", module_name="X", mechanisms=("m1", "m2")),
+            ModuleMechanismClaim(surface="B", module_name="X", mechanisms=("m1", "m2")),
+        ]
+        report = check_module_description_overlap(claims)
+        self.assertEqual(report.shared_mechanisms, ("m1", "m2"))
+        self.assertEqual(report.surface_only["A"], ())
+        self.assertEqual(report.surface_only["B"], ())
+
+    def test_three_way_comparison(self):
+        claims = [
+            ModuleMechanismClaim(surface="A", module_name="X", mechanisms=("m1", "m2")),
+            ModuleMechanismClaim(surface="B", module_name="X", mechanisms=("m2", "m3")),
+            ModuleMechanismClaim(surface="C", module_name="X", mechanisms=("m2",)),
+        ]
+        report = check_module_description_overlap(claims)
+        # Only m2 is common to all three.
+        self.assertEqual(report.shared_mechanisms, ("m2",))
+        self.assertTrue(report.any_overlap)
+
+    def test_fewer_than_two_claims_rejected(self):
+        with self.assertRaises(ValueError):
+            check_module_description_overlap(
+                [ModuleMechanismClaim(surface="A", module_name="X", mechanisms=("m1",))]
+            )
+
+    def test_mismatched_module_names_rejected(self):
+        with self.assertRaises(ValueError):
+            check_module_description_overlap(
+                [
+                    ModuleMechanismClaim(surface="A", module_name="X", mechanisms=("m1",)),
+                    ModuleMechanismClaim(surface="B", module_name="Y", mechanisms=("m1",)),
+                ]
+            )
 
 
 if __name__ == "__main__":

@@ -146,3 +146,55 @@ COPILOT_PRO_CLAIMED_FEATURES = [
 COPILOT_PRO_TABLE_STATUS = {
     "3rd party agents (Claude Code and Codex)": "Not included",
 }
+
+# ---------------------------------------------------------------------------
+# Module-description-overlap fixtures: the ReStructure AI / Jev newsletter
+# round (/notes/jev-restructure-marketing-system-analysis.md).
+# ---------------------------------------------------------------------------
+
+# From /builds/restructure-ai-gate/source/article.txt ("What One AI
+# System That Runs a Whole Business Actually Does"), Module 1's own
+# text, quoted verbatim:
+#   "Claude runs the marketing the way a growth team runs a launch:
+#   which ads bring in leads, and what people search right before they
+#   buy. Jev scores every ad on real leads, not likes, so the budget
+#   follows what works... Jev handles the typed judgment (is this ad
+#   producing real leads, yes or no). Spend is reallocated against lead
+#   quality, not engagement..."
+RESTRUCTURE_GATE_MARKETING_MECHANISMS = (
+    "jev scores own-ad lead quality yes/no",
+    "ad spend reallocated by lead quality not engagement",
+    "claude writes angles and briefs",
+)
+
+# From the pasted newsletter article, "Jev AI Inside a Marketing
+# System: How One Model Reads 700 Ads in 41 Seconds"
+# (re-structure.ai/newsletter/...), its own stated mechanisms under
+# the "Monday research," "content gate," and "inbox" sections, quoted
+# in substance:
+#   Monday research: "Jev AI reads each [competitor] ad and tags it...
+#   does it lead with price? With proof? With urgency? What's the
+#   actual offer?"
+#   Content gate: "Jev AI reads the draft and checks it against three
+#   things: is it on brand, does it over promise, and is there
+#   anything sensitive in it."
+#   Inbox: "Jev AI scores each message for three things: how angry it
+#   is, how urgent it is, and how ready the person is to buy."
+JEV_NEWSLETTER_MARKETING_MECHANISMS = (
+    "jev tags competitor ads for content angles",
+    "jev gates drafts on brand/overpromise/sensitivity before publish",
+    "jev scores inbound messages for anger/urgency/buy-readiness",
+)
+
+# A clean, discrimination-test pair: two self-published surfaces
+# describing the SAME module that genuinely do share a mechanism, so
+# the overlap check isn't always "zero" by construction. Synthetic,
+# built for this test only -- not drawn from any real source.
+CLEAN_FINANCE_SURFACE_A_MECHANISMS = (
+    "jev flags anomalous spend",
+    "claude writes the daily one-page summary",
+)
+CLEAN_FINANCE_SURFACE_B_MECHANISMS = (
+    "jev flags anomalous spend",
+    "dunning reminders fire automatically",
+)

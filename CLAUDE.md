@@ -8705,6 +8705,59 @@ yourself every time.
   being tried (demote, never fully exclude), and the full wiring
   exercised end-to-end through `ask_jarvis()`'s real dispatch loop with
   a mocked Anthropic client.
+- **Deep analysis + extended build from a pasted newsletter article:
+  "Jev AI Inside a Marketing System: How One Model Reads 700 Ads in 41
+  Seconds"** (re-structure.ai) — a direct sequel to an earlier
+  `ruthless-gate` round on "What One AI System That Runs a Whole
+  Business Actually Does" (branded "ReStructure AI,"
+  `/builds/restructure-ai-gate/`). Full write-up in
+  `/notes/jev-restructure-marketing-system-analysis.md`. The source
+  domain, `re-structure.ai`, is a near-exact hyphenated match for the
+  earlier "ReStructure AI" brand, suggestive of the same source but not
+  provable — confirmed blocked from direct access (403
+  `connect_rejected`), with two tried mirror routes
+  (`web.archive.org`, `cache.google.com`) also blocked the identical
+  way, and zero web-search results for the domain, the brand, or the
+  earlier article's exact title, a second independent confirmation of
+  that same finding from the earlier gate round. Credited: "Jev is
+  TypeSafe's System One model" is real, official TypeSafe product
+  terminology (DataCamp, Sanity, Vercel all corroborate it
+  independently), not a loose label; the never-rewrites/human-signs-
+  off architecture matches every other Jev source this project has
+  read; and the broad genre of claim (Jev reads hundreds of ads for
+  pennies in under a minute) is real and independently demonstrated by
+  several different parties found via web search (724 ads/40s/9¢;
+  ~700 ads/40s/4¢; 4,367 ads/39s/27¢; 1,000 ads/<60s/<6¢). **The
+  round's strongest finding**: the earlier article's own "Module 1:
+  Marketing" describes Jev scoring the business's OWN ad performance
+  for spend reallocation, but this newsletter's own marketing-module
+  walkthrough never mentions that mechanism at all — instead
+  describing competitor-ad tagging, a content gate, and inbox triage
+  (the last of which more closely matches the earlier article's
+  separate Module 2: Sales) — two self-published descriptions of the
+  same named module sharing zero mechanisms in common on the one thing
+  both would most need to agree on. Also flagged, honestly: this
+  article's own specific headline figures ("700 ads, 41 seconds, 2.7
+  cents"; "800 messages... under two cents") don't match any of the
+  four independently-found real demo instances exactly, despite the
+  genre itself being real — could be a genuine fourth independent run
+  or a loose retelling, left unresolved rather than asserted either
+  way. **Extended** `/builds/self-pitch-fact-check/` (checked
+  `/builds/` first — exact fit, built from an earlier, unrelated
+  SARA/S.C.A.L.A. round) with a fourth mechanism,
+  `check_module_description_overlap()`: given 2+ caller-supplied
+  `ModuleMechanismClaim`s naming the same module, reports whether they
+  share any described mechanism at all, never auto-extracted from
+  prose. 25/25 tests pass (up from 19), including the real
+  Marketing-module mismatch as a permanent regression test and a
+  discrimination suite (a genuinely overlapping pair, a fully-
+  overlapping pair, a three-way comparison) proving the check doesn't
+  always report zero overlap by construction. No bug found in this
+  round's addition. Deliberately not built: a generalized "near-miss
+  numeric claim vs. a family of unrelated precedent claims" checker —
+  a genuinely fuzzier shape than this module's other checks, risking a
+  false "fabrication" verdict on what could be a real independent demo,
+  reported as a plain finding in the note instead of forced into code.
 
 ---
 

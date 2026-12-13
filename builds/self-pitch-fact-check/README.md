@@ -84,6 +84,26 @@ already-cloned open-source repo it shares branding and domain with
    "authoritative source" are just two different sections of one page
    instead of two different documents.
 
+6. **A new mechanism this round, `check_module_description_overlap`**
+   — the ReStructure AI / Jev newsletter round (`/notes/
+   jev-restructure-marketing-system-analysis.md`). The real finding
+   isn't a count mismatch, it's a described-mechanism mismatch: the
+   earlier `/builds/restructure-ai-gate/` article's own "Module 1:
+   Marketing" describes Jev scoring the business's OWN ad performance
+   ("is this ad producing real leads, yes or no") to reallocate spend
+   by lead quality. A separately-published piece from the same
+   apparent source — a newsletter walkthrough literally titled "Jev AI
+   Inside a Marketing System" — never once describes that mechanism;
+   instead it describes Jev tagging *competitor* ads for content
+   research, a pre-publish content gate, and inbox-message triage
+   (which much more closely matches the earlier article's separate
+   Module 2: Sales). Given two or more `ModuleMechanismClaim`s naming
+   the same `module_name`, the function reports whether they share
+   ANY described mechanism at all (`shared_mechanisms`) and, per
+   surface, which mechanisms are unique to it (`surface_only`) — never
+   inferring a contradiction from style or emphasis differences, only
+   from an actual empty intersection.
+
 Each check compares a pitch's claim against a **named, authoritative
 source's own documented facts** — never against web opinion, inference,
 or a guess at what "should" be true. The caller supplies the
@@ -96,6 +116,19 @@ the module never guesses" discipline this project applies elsewhere
 
 ## Honest limits
 
+- The `re-structure.ai` domain itself (the Jev newsletter round's
+  source) could not be independently corroborated as a real company or
+  confirmed as the same source as the earlier `/builds/
+  restructure-ai-gate/` article's "ReStructure AI" brand — a direct
+  fetch returned 403 `connect_rejected` from this sandbox, two tried
+  mirror routes (`web.archive.org`, `cache.google.com`) were also
+  blocked the same way, and a dedicated web search found zero results
+  for the domain under any name. The domain-name match to the
+  "ReStructure AI" brand is suggestive but not provable from here —
+  reported as `source-is-silent`, not disputed, same treatment as every
+  other unverifiable-but-plausible brand identity this project has
+  flagged (Factory.ai's white paper, REA's star count before
+  independent corroboration).
 - The Product Hunt and Malt figures came from web-search result
   summaries, not a full independent fetch of either page (both domains
   weren't directly fetched this round) — used here as "what a source
@@ -118,18 +151,25 @@ the module never guesses" discipline this project applies elsewhere
 
 ## Tests
 
-19/19 pass (up from 17), including the real reproduction of all five
+25/25 pass (up from 19), including the real reproduction of all six
 findings (`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
 `TestCompletenessClaimsDeepSeekR1RewardFunctions`,
 `TestCompletenessClaimsGitHubCopilotPlans`,
-`TestCrossSurfaceCountsRealCase`) plus discrimination tests proving
-each check stays quiet on clean input: a claim never made isn't
-flagged, a claim corroborated by the authoritative source reads
-`CONSISTENT` not `CONTRADICTED`, an item not in the authoritative
-source at all gets its own distinct verdict rather than being folded
-into "overstated," and a cross-surface disagreement that one surface
-explicitly explains (`cross_references`) is reported with a softer
-framing than one nobody explains.
+`TestCrossSurfaceCountsRealCase`, `TestModuleDescriptionOverlapRealCase`)
+plus discrimination tests proving each check stays quiet on clean
+input: a claim never made isn't flagged, a claim corroborated by the
+authoritative source reads `CONSISTENT` not `CONTRADICTED`, an item
+not in the authoritative source at all gets its own distinct verdict
+rather than being folded into "overstated," a cross-surface
+disagreement that one surface explicitly explains (`cross_references`)
+is reported with a softer framing than one nobody explains, and a
+genuinely overlapping module-description pair reports its real shared
+mechanism plus each surface's own unique one rather than always
+reading "zero overlap" by construction (`TestModuleDescriptionOverlapDiscrimination`,
+including a 3-way comparison and the two `ValueError` guards). No bug
+found in this round's addition, stated plainly rather than
+manufactured — unlike the GitHub Copilot round's own false-positive
+catch above, this one passed clean on the first real run.
 
 **One real bug found and fixed in this build's own test suite, not the
 module** — the same false-positive class this project has hit before
@@ -157,3 +197,20 @@ general NLP-based completeness-claim extractor that reads a pitch's
 prose and infers which items it implicitly claims as complete (this
 module takes the claimed item list as explicit caller input, the same
 "never guess" discipline applied throughout this project).
+
+A generalized "near-miss numeric claim vs. a family of unrelated
+precedent claims" checker — the Jev newsletter round's own specific
+headline figures ("700 ads, 41 seconds, 2.7 cents"; "800 messages...
+under two cents") didn't match any of four independently-found real
+instances of this popular Jev-demo genre exactly (real instances found:
+724 ads/40s/9¢; ~700 ads/40s/4¢; 4,367 ads/39s/27¢; 1,000 ads/<60s/<6¢),
+despite the genre itself being well-corroborated. Unlike every other
+check in this file, this isn't "claim vs. one authoritative source" —
+it's "claim vs. several independent, differently-scaled precedents,
+none of which is 'the same thing re-measured.'" That shape is
+genuinely fuzzier to generalize safely without risking a false
+"fabrication" verdict on what could just as easily be a real, fourth
+independent demo run, so this round reported it as a plain, honest,
+unresolved finding in `/notes/
+jev-restructure-marketing-system-analysis.md` rather than forcing a
+narrow mechanism into code.
