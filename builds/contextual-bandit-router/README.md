@@ -180,16 +180,103 @@ Re-ran the flake-prone exploration test under 20 different seeds with
 zero flakes, and confirmed the pre-existing 51 `bandit_router.py` tests
 are still unaffected (51/51, unchanged).
 
+## Round 3: the failure-classification table (`failure_classifier.py`)
+
+The "two-week" move from round 1's own "Deliberately not built" list.
+Re-cloned the repo a third time (same commit `dc8228c`, unchanged) to
+read Section 9 ("Fallback Loop & Exhaustion Diagnostics") of
+`docs/en/architecture/01-routing-and-bandit-scoring.md` in full,
+transcribed verbatim into the module's own docstring before writing any
+code.
+
+Implements the real 10-row dispatch table (which error gets which skip
+scope — key only / model / platform / model+key / key-and-every-model-
+on-platform-plus-platform — which cooldown, which model penalty, and
+whether it counts toward rate-limit learning), plus the two bookkeeping
+rules around it: model-level failure benching (3 qualifying failures
+across keys within 15 minutes benches the model on all its keys for 10
+minutes) and the empty-completion streak exemption (3 consecutive
+reasoning-truncated completions on one model+key lifts the normal
+"exempt" treatment).
+
+Two real, precise distinctions this round checked rather than
+conflated, each with its own dedicated discrimination test: the
+footnote's `*` ("only when no other usable key remains") covers four
+rows (403 model forbidden, 429 daily-exhausted, 429 transient, 5xx/
+timeout/transport), while the separate "provider-moment attribution"
+exemption covers a **different, narrower** set — 429/5xx/timeout/
+transport only, explicitly excluding 403 model forbidden. A module that
+conflated these two would wrongly suppress the model-forbidden penalty
+under provider-moment attribution; `TestProviderMomentAttributionExemption.
+test_model_forbidden_is_NOT_exempted_by_provider_moment_attribution`
+locks in the correct, narrower reading.
+
+Two places where the real source text under-specifies a detail, stated
+plainly rather than silently resolved: the exact escalation-ladder
+cooldown schedule beyond "90s / escalation ladder" (this module's own
+90/180/360/720/1440-second doubling, not sourced), and whether "3
+retryable failures across keys" requires 3 distinct keys or just 3
+qualifying events regardless of key (this module takes the more
+conservative latter reading).
+
+**A real bug found and fixed in this module's own first draft**, caught
+on the very first test run, not by inspection: the non-Gemini
+"Retry-After, else next UTC midnight" cooldown computation applied the
+Gemini-only "never shorter than midnight" floor unconditionally, so a
+plain (non-Gemini) `Retry-After: 60` was silently overridden by the next
+UTC midnight instead of being honored — the floor is a Gemini-specific
+property, not a general rule, and the real doc's own parenthetical makes
+that explicit on a careful read. Fixed by restructuring the function so
+the floor-vs-candidate `max()` only ever runs inside the Gemini branch.
+
+42/42 tests pass on the real run (after that one fix), including every
+row of the real table reproduced exactly, both exemption sets tested
+with their precise boundary distinguished, the escalation ladder's
+clamp-at-top-rung behavior, and the model-bench tracker's single-probe-
+per-cycle mechanism.
+
+## Round 4: decision routing (`decision_routing.py`)
+
+The "three-week" move from the same list. Section 12.1 ("Decision
+Routing") and the Section 12 "Strategy Presets" weight table, read and
+transcribed the same way. No live decision-model API exists in this
+sandbox — the same standing restriction as every model-dependent build
+in this project — so the actual judgment call is a pluggable `Decider`
+protocol; everything real and testable around it (excerpting, the
+30-minute judged-text cache, the four documented when-in-doubt-Balanced
+triggers, and the four fixed strategy-preset weight triples) is real,
+tested logic reusing `bandit_router.py`'s own `RoutingWeights` dataclass
+rather than a parallel one.
+
+Each of the real doc's four named Balanced triggers gets its own test,
+reproduced with a deterministic fake clock rather than real sleeping
+(same convention as `ai-system-design-toolkit`'s `provider_breaker.py`):
+confidence below the 0.5 floor, a decision call that takes longer than
+1.5s (simulated by having the fake decider itself advance the shared
+clock), no usable decision-model key (`DecisionUnavailable`), and an
+unexpected exception from the decider — which must fall back to
+Balanced rather than ever propagating, since "the call fails" is one of
+the four documented triggers, not an error condition for the router
+itself. A fifth, closely related case this module also guards against —
+the decider returning a choice outside the four real presets — is
+treated the same way. The pinned/sticky-session skip ("never asked
+about") is modeled as a parameter that short-circuits before the
+decider is ever called, proven by asserting zero calls.
+
+19/19 tests pass on the real run, including the exact 400/1600-character
+excerpt lengths, all four strategy-preset weight triples matching the
+real table and each summing to 1.0, and the 30-minute cache TTL (a
+second call on identical judged text hits the cache; the same call after
+the TTL elapses calls the decider again) — proven with a fake clock
+advancing by an exact, deterministic amount rather than a flaky real
+sleep. No bug found in this module's own logic on the real run.
+
 ## Deliberately not built
 
-- The full fallback-loop/failure-classification table (401/402/403/429/
-  5xx-specific cooldown durations and model-penalty weights) — a real,
-  useful mechanism, but a dispatch table around network calls rather than
-  a scoring algorithm; closer in kind to `provider_breaker.py`'s existing
-  domain than to either round's bandit-scoring finding.
-- The LLM-based "decision routing" strategy-picker (Section 12.1) — a
-  real, documented mechanism, but it needs a live decision-model API call
-  this sandbox doesn't have, and it reuses the same four fixed strategy
-  presets rather than introducing a new scoring algorithm.
+- The per-key LLM-based strategy-picker overlap — none; `decision_
+  routing.py` above closes the one item that was left open after round
+  2.
 - A live check of the `freellmapi.co` catalog's headline counts — blocked
-  from this sandbox, stated plainly above rather than guessed at.
+  from this sandbox, stated plainly above rather than guessed at. This
+  remains the only item from any round's "not built" list still open,
+  and it is blocked by network access rather than scope.

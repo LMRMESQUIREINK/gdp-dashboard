@@ -8608,6 +8608,46 @@ yourself every time.
   flakes, and the pre-existing 51 `bandit_router.py` tests are confirmed
   unaffected. No bug found in this round's build, stated plainly rather
   than manufactured.
+- **`/builds/contextual-bandit-router` extended with the remaining two
+  next moves — the two-week failure-classification table and the
+  three-week decision-routing strategy-picker — both in one round.**
+  Re-cloned `tashfeenahmed/freellmapi` a third and fourth time (same
+  commit `dc8228c`, unchanged) to read Section 9 ("Fallback Loop &
+  Exhaustion Diagnostics") and Section 12/12.1 ("Strategy Presets" /
+  "Decision Routing") of the real doc in full before writing anything.
+  Built `failure_classifier.py` — the real 10-row dispatch table (skip
+  scope, cooldown, model penalty, rate-limit-learning flag per error
+  kind), model-level failure benching (3 qualifying failures across
+  keys within 15 minutes benches a model on all its keys for 10
+  minutes), and the empty-completion streak exemption. Checked two
+  real, easily-conflated distinctions precisely rather than merging
+  them: the `*` footnote (penalty suppressed when another usable key
+  remains) covers four error rows, while "provider-moment attribution"
+  exempts a different, **narrower** set that explicitly excludes 403
+  model forbidden — both locked in with dedicated discrimination tests.
+  **Found and fixed a real bug on the first test run**: the non-Gemini
+  "Retry-After, else next UTC midnight" cooldown applied the
+  Gemini-only "never shorter than midnight" floor unconditionally, so a
+  plain `Retry-After: 60` was silently overridden by next UTC midnight
+  — fixed by scoping the floor-vs-candidate `max()` to the Gemini branch
+  only. 42/42 tests pass after the fix. Built `decision_routing.py` — a
+  pluggable `Decider` protocol around real, tested 400/1600-character
+  excerpting, a 30-minute judged-text cache, and all four documented
+  when-in-doubt-Balanced triggers (low confidence, a call that takes
+  longer than 1.5s, no usable decision-model key, the call failing
+  outright — none of which may ever raise out of the router), reusing
+  `bandit_router.py`'s own `RoutingWeights` for the four fixed strategy
+  presets rather than a parallel dataclass. 19/19 tests pass on the
+  first real run, no bug found. Two places where the real source
+  under-specifies a detail were stated plainly rather than silently
+  resolved: the exact escalation-ladder cooldown schedule beyond "90s /
+  escalation ladder," and whether model-bench's "3 retryable failures
+  across keys" needs 3 distinct keys or just 3 qualifying events. All
+  four modules' test suites (129 tests total) re-run together to
+  confirm zero regression. With this round, the only item left unbuilt
+  from any prior round's suggested-next-moves list is a live fetch of
+  `freellmapi.co`'s blocked catalog — a network restriction, not a
+  scope gap.
 
 ---
 

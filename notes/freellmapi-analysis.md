@@ -186,3 +186,37 @@ first real run, 8 of them direct reproductions of the real source's own
 named test scenarios (including the exact three-pick round-robin
 sequence above). No bug found in this round's build. Full writeup in
 the build's own README.
+
+## Addendum 2: the failure-classification table (round 3, two-week move)
+
+Re-cloned the repo a third time (same commit `dc8228c`, unchanged) to
+read Section 9 ("Fallback Loop & Exhaustion Diagnostics") of the real
+doc in full. Built `/builds/contextual-bandit-router/failure_classifier.py`
+implementing the real 10-row dispatch table plus model-level failure
+benching and the empty-completion streak exemption.
+
+Checked two real, easily-conflated distinctions precisely: the `*`
+footnote (penalty suppressed when another usable key remains) covers
+four rows, while "provider-moment attribution" exempts a different,
+narrower set that excludes 403 model forbidden — both verified with
+dedicated discrimination tests. **Found and fixed a real bug on the
+first test run**: the non-Gemini "Retry-After, else next UTC midnight"
+cooldown applied the Gemini-only "never shorter than midnight" floor
+unconditionally, silently overriding a plain `Retry-After: 60` with
+next UTC midnight. Fixed by scoping the floor to the Gemini branch only.
+42/42 tests pass after the fix.
+
+## Addendum 3: decision routing (round 4, three-week move)
+
+Section 12.1 ("Decision Routing") and the Section 12 strategy-preset
+weight table. Built `/builds/contextual-bandit-router/decision_routing.py`
+— a pluggable `Decider` protocol (no live decision-model API in this
+sandbox) around real, tested excerpting (400/1600-char clips), a
+30-minute judged-text cache, and all four documented when-in-doubt-
+Balanced triggers (low confidence, timeout, no usable key, call
+failure), reusing `bandit_router.py`'s `RoutingWeights` for the four
+strategy presets. 19/19 tests pass on the first real run, no bug found.
+
+With both moves done, the only item left from any round's "deliberately
+not built" list is a live fetch of `freellmapi.co`'s blocked catalog —
+a network restriction, not a scope gap.
