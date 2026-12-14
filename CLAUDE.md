@@ -8821,6 +8821,53 @@ yourself every time.
   ascending-order detector; inflating NocoBase's figure breaks the
   "is-the-minimum" detector) and a real Chromium render at 1280px/375px
   with zero console errors and zero overflow.
+- **A repeat upload, checked and extended rather than redone.** The user
+  pasted the full text of "10 Open-Source AI Agent Platforms for
+  Business: From Automation to Internal Apps" (NocoBase) — confirmed,
+  before touching anything, to be article 3 of the 4-article series
+  already analyzed in `/notes/nocobase-listicle-series-analysis.md` and
+  already a committed fixture in `/builds/listicle-integrity-checker/`
+  (same title, same Sep 5, 2026 date, same 10 star counts). The
+  self-referential-ranking finding (NocoBase first, in its own
+  "Enterprise Applications and Business Automation" group) and the
+  Windmill/Activepieces star-decrease finding against article 4 both
+  stand unchanged and were not re-derived. One structural nuance
+  recorded: unlike article 4 or the separately-gated DSH-ecosystem
+  article, this one groups its 10 entries into 3 fixed category tiers
+  rather than sorting the whole list by any number (confirmed directly
+  — the first group's star counts, 23.9K→24.0K→28.0K→17.7K, aren't
+  ascending at all) — the same self-promotion signal, via a mechanism
+  with no single sort order to game. The fuller prose (never checked in
+  the original pass, which only extracted name/star/link data) made six
+  real, checkable technical/licensing claims worth verifying directly
+  against fresh clones: Activepieces's "more than 700 applications"
+  understates its real, counted 750 piece directories by ~50 (plus a
+  separate, unrelated finding — Activepieces's own README still carries
+  a stale "200+ Pieces" roadmap line); MaxKB's five named model
+  providers (OpenAI, Claude, Gemini, DeepSeek, Qwen) are all confirmed
+  present in real code, but the real `models_provider/impl/` directory
+  holds 21 distinct providers, 3-4x the named breadth; RAGFlow's claimed
+  Confluence/S3/Notion/Google Drive sync checks out in full against real
+  Go connector source with dedicated test files, not just UI icons;
+  Kestra's AI Copilot claim matches its real Ask/Edit/Plan sidebar
+  exactly, with a real, unmentioned second AI-building path (Agent
+  Skills, for Claude Code/Cursor/Windsurf) the article never names; and
+  a real licensing-transparency gap shared by two of the ten entries and
+  disclosed nowhere in the article — Activepieces (MIT core + a separate
+  Commercial License for EE features) and Windmill (dual AGPLv3/
+  Apache-2.0 core + a separate proprietary EE license) aren't fully
+  open-source end to end the way "self-hosted" might imply, confirmed
+  directly from both real `LICENSE` files (Kestra/RAGFlow are plain
+  Apache-2.0, MaxKB is plain GPL-3.0, no carve-out found in any of the
+  three). The two headline star counts (Dify 154.0K, Langflow 153.9K)
+  checked out as accurate for the article's own publish date — a clean,
+  non-stale result stated plainly, unlike the DSH-ecosystem round's REA
+  finding. No new build: the mechanism these findings exercise (a
+  listicle's claim about a project checked against that project's real
+  repo) is `curriculum-link-auditor`'s job, but its API is shaped around
+  a claim the README states about itself in prose, not a number arrived
+  at by counting real code artifacts directly — a structurally different
+  input shape not worth forcing into that module's existing shape.
 
 ---
 

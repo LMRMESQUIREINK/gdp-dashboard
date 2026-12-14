@@ -172,3 +172,114 @@ Activepieces regressions definitively — minting push-capable API
 credentials to an unrelated third-party repo just to read one number
 is the same disproportionate step this project's `curriculum-link-auditor`
 round already declined for the same reason.
+
+## Addendum 1: the full text of article 3 arrived, read for its own content
+
+The user later pasted the complete text of article 3 (*10 Open-Source
+AI Agent Platforms for Business: From Automation to Internal Apps*) —
+same title, same Sep 5, 2026 date, same 10 projects and star counts
+already captured in this note and already committed as a fixture in
+`/builds/listicle-integrity-checker/`. Confirmed byte-for-byte
+consistent with the existing fixture before touching anything, per
+this project's "diff before redoing" rule: the self-referential-ranking
+finding (NocoBase listed first, in its own "Enterprise Applications and
+Business Automation" group) and the Windmill/Activepieces star-decrease
+finding against article 4 both stand unchanged, and neither was
+re-derived.
+
+One structural nuance worth stating precisely now that the full text is
+in hand: unlike article 4 (a flat, single list) or the separately-gated
+DSH-ecosystem article (strictly ascending by star count), **article 3
+groups its 10 entries into three fixed category tiers** — Enterprise
+Applications/Automation, Visual Agent Building, Knowledge/RAG — not a
+single sort by any number. Confirmed directly from the star counts
+themselves (23.9K → 24.0K → 28.0K → 17.7K for the first group alone,
+nowhere near ascending). NocoBase's #1 position is first-in-its-own-
+category, not first-in-a-gameable-sorted-list — the same self-promotion
+signal as before, just via a different, less metric-manipulable
+mechanism (there is no single sort order here for a self-reference to
+"jump the queue" within).
+
+But the full prose also makes several specific, checkable technical and
+licensing claims about the 10 projects that the earlier pass — built
+only from the name/star/link index needed for the integrity checker —
+never verified. Six of the ten were checked directly against their real,
+freshly-cloned repositories:
+
+- **Activepieces's connector count is understated, not inflated.** The
+  article states it "can connect more than 700 applications." The real
+  repo's `packages/pieces/community/` directory holds **750** piece
+  subdirectories today. The claim is literally true but conservative by
+  about 50 — the same understatement direction this project has found
+  repeatedly elsewhere (n8n's node count, CodexBar's provider count).
+  Separately, and unrelated to the NocoBase article: the same repo's own
+  README still carries a stale, unchecked-off roadmap line reading
+  "200+ Pieces" — a real, internal inconsistency inside Activepieces's
+  own documentation, not something NocoBase's article got wrong.
+- **MaxKB's named model-provider list is also understated.** The
+  article names five specific providers (OpenAI, Claude, Gemini,
+  DeepSeek, Qwen) plus Ollama/vLLM for local deployment. The real
+  `apps/models_provider/impl/` directory in `1Panel-dev/MaxKB` contains
+  **21** distinct provider implementations — `anthropic_model_provider`,
+  `openai_model_provider`, `gemini_model_provider`,
+  `deepseek_model_provider`, `aliyun_bai_lian_model_provider` (Alibaba's
+  Qwen family), `ollama_model_provider`, `vllm_model_provider`, plus 14
+  more (AWS Bedrock, Azure, Kimi, MiniMax, Qianfan, SiliconCloud,
+  Tencent, Volcanic Engine, Xunfei, Xinference, Zhipu, and others) — all
+  five of the article's named providers confirmed present in real code,
+  but the real breadth is roughly 3–4x what's named.
+- **RAGFlow's data-source sync claim checks out in full.** The article
+  states RAGFlow can sync knowledge "from Confluence, S3, Notion, Google
+  Drive, and other sources." Confirmed with real, substantial Go source
+  — dedicated `confluence.go`/`notion.go` connector files under
+  `internal/syncer/connector/`, each with its own test file — not just
+  icon assets in the web UI.
+- **Kestra's AI surface is real, and slightly understated.** The
+  article's "AI Copilot can generate or modify workflows from
+  natural-language instructions" matches the real README's own
+  described Ask/Edit/Plan sidebar modes exactly. The real README also
+  documents a separate capability the article never mentions: "Agent
+  Skills," which lets a coding agent (Claude Code, Cursor, Windsurf, and
+  others named directly) generate Kestra flows directly — a second,
+  distinct AI-building path beyond the in-app Copilot the article
+  describes.
+- **A real licensing-transparency gap shared across two of the ten
+  entries, not disclosed anywhere in the article.** Two of the ten
+  projects aren't fully open-source end to end the way "self-hosted"
+  might imply to a non-technical reader: Activepieces's own `LICENSE`
+  covers only its Community Edition (MIT); enterprise features live
+  under a separate Commercial License at `packages/ee/LICENSE`. Windmill
+  is dual-licensed (AGPLv3 core via `LICENSE-AGPL`, Apache 2.0 for
+  certain files via `LICENSE-APACHE`) plus, per its own top-level
+  `LICENSE` file, "a proprietary license for certain enterprise
+  features." Neither carve-out is mentioned in the article's selection
+  guidance for either project. (For contrast, the other three checked
+  this round are single-licensed with no enterprise carve-out found at
+  the LICENSE-file level: Kestra and RAGFlow are Apache-2.0, MaxKB is
+  GPL-3.0.)
+- **The two headline star counts (Dify 154.0K, Langflow 153.9K) hold up
+  as accurate for the article's own publish date — a clean result,
+  stated plainly as such.** Independent trackers' snapshots dated
+  roughly nine days after the article's Sep 5, 2026 publish date show
+  Dify at ~155.7K (Sep 14, 2026) and Langflow at ~154.8K (Sep 14, 2026)
+  — both consistent with ordinary nine-day growth from the article's
+  claimed figures, not a stale or inflated snapshot. Unlike the DSH-
+  ecosystem gate round's REA finding (a figure measurably behind its
+  extrapolated trajectory), these two check out clean.
+
+No new build this round. The mechanism these new findings would exercise
+— checking a listicle's specific claim about a project against that
+project's real repository — is exactly what `/builds/curriculum-link-auditor/`
+already does, but its `RepoClaim`/`audit_repo_claim` API is narrowly
+shaped around a claim the README *states about itself in prose*
+(a literal "N lesson(s)" sentence, an archived banner, an author byline)
+compared against text extracted from that same README. This round's
+numeric findings (750 real piece directories vs. a claimed floor of 700;
+21 real provider implementations vs. 5 named) came from directly
+counting real code artifacts, not from parsing a sentence the README
+states about itself — a structurally different input shape that would
+need an awkwardly bolted-on API to force into that module rather than a
+clean generalization of it. Forcing a fit here would cost more than
+simply reporting the findings in this note, same call as the several
+"clean survey, nothing narrow enough to extract" rounds in this project's
+own newsletter-series coverage.
