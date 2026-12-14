@@ -8758,6 +8758,69 @@ yourself every time.
   a genuinely fuzzier shape than this module's other checks, risking a
   false "fabrication" verdict on what could be a real independent demo,
   reported as a plain finding in the note instead of forced into code.
+- **Eighth `ruthless-gate` round**: a pasted nocobase.com blog article, "12
+  Open-Source Tools in the DeepSeek Harness Ecosystem," surveying NocoBase,
+  DSH Go, DSH Desktop, Next AI Draw.io, WeKnora, OpenViking, Hindsight,
+  Last30Days, Ruflo, Archify, Open Design, and REA. Full pointer in the
+  build itself; verdict page at `/builds/dsh-ecosystem-gate/`. Measured
+  first: 275 lines/3,755 words/28,043 chars, sha256 given, fingerprint
+  `a61a98896374dc68`. All 12 named repos (plus `deepseek-ai/deepseek-harness`
+  itself) confirmed real via live `git ls-remote` — zero link rot — then
+  cloned fresh and read directly. **A real self-correction, caught and
+  recorded rather than silently dropped**: a first-pass README-only grep
+  found zero DeepSeek Harness mentions for NocoBase and REA (the publisher's
+  own product, and the single most famous entry) — reading the full
+  repositories corrected this: NocoBase's real `packages/libs/acp-bridge/
+  src/catalog.ts` lists "DeepSeek Harness" as one of 21 named coding-agent
+  backends with two real shipped CHANGELOG entries; REA's real
+  `docs/getting-started/installation.md` has a dedicated `### DeepSeek
+  Harness` subsection plus a real `verify-deepseek-client.mjs` test
+  harness. **The round's central finding**: DeepSeek Harness is one peer
+  among 20-26+ roughly equally-weighted competing coding-agent CLIs that
+  nearly every one of the 12 tools ALSO supports (NocoBase's own 21-row ACP
+  catalog; Open Design's own README stating outright "The 26 coding-agent
+  CLIs OpenDesign supports") — most of these tools' large star counts were
+  earned through their own broad, harness-agnostic popularity, not demand
+  for DSH specifically, a real seam in the article's "more developers
+  incorporating it" framing. Independently cross-confirmed twice: Archify's
+  and Next AI Draw.io's own READMEs both name the exact same developer-
+  preview version string, `@deepseek-ai/dsh@0.2.2-rc.5`, matching precisely
+  what this project's own earlier, unrelated round recorded directly from
+  cloning `deepseek-ai/deepseek-harness` itself (`/builds/
+  subagent-admission-pool/`) — three independent sources now converge on
+  one exact figure. REA's claimed "482k" stars checked against this
+  project's own two prior, independently-verified rounds (462,000 on
+  Nov 16 → 478,000 on Nov 25, ~12,444/week recomputed directly from those
+  snapshots) and found to sit ~23,000-30,000 below the trajectory
+  extrapolated to this round's check date (~511,800) — understatement, the
+  same direction found in every prior round that checked REA's stars.
+  NocoBase's own self-inclusion as entry #1 extends the self-referential-
+  ranking pattern this project already documented
+  (`/notes/nocobase-listicle-series-analysis.md`, `/builds/
+  listicle-integrity-checker/`) to a new category, with its DSH connection,
+  once verified, the thinnest of the 12 (one backend among 21 in a generic
+  catalog, not a dedicated package/section/install-flow like every other
+  entry). **A hypothesis raised and then refuted with its own data, stated
+  plainly rather than silently dropped**: the article's strict ascending
+  star-count ordering is NOT evidence of queue-jumping — NocoBase's own
+  25,000 claimed stars genuinely is the smallest of the 12, so it lands at
+  position #1 on the numbers alone. 17 findings (11 credit, 6 stop), all
+  three business rules correctly `n/a` (a neutral survey, not a commercial
+  offer from this project's own operator). No companion tool built this
+  round — the verdict page itself is the deliverable, matching the
+  `wp-prompt-pack-gate`/`agentic-concepts-gate`/`rea-gate` precedent. **Two
+  real bugs found and fixed during verification, not the source**: the
+  first draft's REA growth-rate arithmetic mixed figures from two different
+  measurement windows (an earlier round's faster Nov 12→16 rate vs. this
+  round's own Nov 16→25 snapshots), caught by the suite's own recomputation
+  disagreeing with the stated figure, fixed by recomputing from the two
+  stored snapshots directly; and the star-count table's `.verdict-tag` CSS
+  carried `white-space:nowrap`, overflowing 375px on the longest verdict
+  label — fixed by allowing it to wrap. 222/222 assertions pass, including
+  both planted-counterexample proofs (swapping two star counts breaks the
+  ascending-order detector; inflating NocoBase's figure breaks the
+  "is-the-minimum" detector) and a real Chromium render at 1280px/375px
+  with zero console errors and zero overflow.
 
 ---
 
