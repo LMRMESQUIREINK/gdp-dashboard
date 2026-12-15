@@ -8868,6 +8868,72 @@ yourself every time.
   a claim the README states about itself in prose, not a number arrived
   at by counting real code artifacts directly — a structurally different
   input shape not worth forcing into that module's existing shape.
+- **Deep analysis + new build from a bare zip upload: "The GROUND
+  Ontology Method"** (`github.com/cloudbadal007/ground-ontology-method`,
+  author Pankaj Kumar, released the day before this round per its own
+  `CITATION.cff`) — a real, live repo (confirmed via `git ls-remote`
+  before touching anything), a six-step method (Gather/Represent/Onboard/
+  Uphold/Negative-tests/Defend) for building an enterprise ontology from
+  a business question to an AI agent that checks facts before acting.
+  Full write-up in `/notes/ground-ontology-method-analysis.md`. Unlike
+  most sources this project analyzes, both of the repo's own worked
+  examples ship CI-verified `expected_output.txt` files — both were
+  actually installed at the repo's own exact pinned versions
+  (`pyshacl==0.40.1`, `rdflib==7.6.0`) and run for real: the Kestrel
+  Mutual claims quickstart and the G-step's status-code profiling script
+  both matched their committed expected output byte for byte. The
+  README's own central claim ("edit `shapes.ttl`'s auto-approve limit,
+  watch the decision change") was verified directly: raising it from
+  1000 to 5000 flips claim C-1002 from ESCALATE to ALLOW; restoring it
+  flips it back. Credited: the `rules_version` mechanism correctly
+  canonicalizes the SHACL shapes graph via `rdflib.compare.
+  to_canonical_graph()` before hashing — the right technique for a
+  stable RDF-graph fingerprint, since RDF has no canonical serialization
+  order on its own. **Two real findings, each surfaced by building and
+  running a real checker against the repo's own real files, not by
+  reading prose**: (1) of six rules in the real `rule-catalogue.csv`,
+  only two have a matching SHACL shape in `shapes.ttl` (disclosed
+  honestly by the shapes file's own comment) — but of the four that
+  don't, three carry an inline reason in their `status` field ("needs
+  plan-version data," "no owner...yet," "added in G") while RULE-06's
+  status is the bare word "Agreed," the identical label used for the two
+  rules that ARE implemented, with no recorded reason at all — the one
+  rule that doesn't meet GROUND.md's own stated Done-when criterion for
+  step U ("implemented, deferred or rejected, with the reason
+  recorded"). (2) GROUND.md's own "shared core" section states "Make it
+  a test: CI fails if a slice adds a class or property that does not
+  connect to the core" — but grepping the whole repo for "island,"
+  "subClassOf," or "subPropertyOf" found zero hits outside that one
+  paragraph, and the real `.github/workflows/ci.yml` (read directly)
+  runs exactly two jobs, neither checking ontology connectivity; the
+  real worked-example ontology itself has zero connection to any shared
+  core, confirmed by running a real connectivity checker against it.
+  **Built**: `/builds/ground-method-checkers/` — checked `/builds/`
+  first (`mini-rdfs-owl-reasoner` does RDFS/OWL inference, no SHACL and
+  no connectivity check; `okf-navigator` does module dependency-impact
+  analysis over a different kind of knowledge file, not RDF classes) —
+  `negative_test_coverage.py` (per-rule must-fail/must-pass proof
+  against a real SHACL shapes graph, with explicit false-negative/
+  false-positive detection, plus the catalogue-vs-shapes cross-reference
+  that surfaced finding #1 — built with a normalized string match after
+  catching that the catalogue's own message text for RULE-03 differs
+  cosmetically from the shapes file's, "1000" vs "1,000.", which a naive
+  exact match would have misreported as unimplemented) and
+  `ontology_connectivity.py` (the undirected-graph reachability checker
+  that surfaced finding #2, proven against both the real ontology and a
+  synthetic case built from GROUND.md's own named example core concepts
+  — "party, agreement, event, document, status, money, place" — to
+  prove it discriminates rather than always flagging everything). Both
+  tested against the real, unmodified `kestrel_shapes.ttl`/
+  `kestrel_ontology.ttl`/`kestrel_rule_catalogue.csv` (copied into
+  `fixtures/`, MIT/CC-BY licensed, attributed). 26/26 tests pass on the
+  real run. No bug found in either module's own first draft, stated
+  plainly rather than manufactured. Deliberately not built: a general-
+  purpose SHACL testing framework, a heuristic classifier for whether a
+  status string "honestly discloses" a gap (left as human judgment), and
+  the CQ regression suite GROUND.md names under Evolve (a real, adjacent
+  but structurally different mechanism — SPARQL query-result comparison,
+  not SHACL messages — left as a named next move).
 
 ---
 
