@@ -198,3 +198,69 @@ CLEAN_FINANCE_SURFACE_B_MECHANISMS = (
     "jev flags anomalous spend",
     "dunning reminders fire automatically",
 )
+
+# From this project's akaunting/akaunting round
+# (/notes/akaunting-analysis.md). AKAUNTING_PITCH_TEXT is drawn
+# verbatim from the real repo's own README.md and manifest.json (the
+# two places a reader meets the product before opening any PHP file).
+# AKAUNTING_AUTHORITATIVE_TEXT quotes, in substance, the real
+# enforcement mechanism read directly from app/Traits/Plans.php and
+# app/Traits/SiteApi.php: creating an invoice, user, or company calls
+# getAnyActionLimitOfPlan(), which (when config('app.installed') is
+# true -- always true after the documented `php artisan install`
+# step) fetches 'plans/limits' from https://api.akaunting.com/, with
+# the request headers carrying a real API key plus Info::all()'s own
+# real row counts, server IP, and loaded PHP extensions, cached one
+# hour -- and FAILS CLOSED (blocks the action) if that call can't be
+# completed. There is no config flag found anywhere in the repo to
+# turn this off.
+AKAUNTING_PITCH_TEXT = """
+# Akaunting
+
+Online accounting software designed for small businesses and
+freelancers. Akaunting is built with modern technologies such as
+Laravel, VueJS, Tailwind, RESTful API etc.
+
+manifest.json: "description": "Free invoicing and accounting software
+for small businesses and freelancers."
+
+## License
+
+Akaunting is released under the [BSL license](LICENSE.txt).
+"""
+
+AKAUNTING_AUTHORITATIVE_TEXT = """
+app/Traits/Plans.php -- getPlanLimitByType($type):
+    if (! config('app.installed') || running_in_test()) { ...always
+    allow... }
+    if (! $data = $this->getPlanLimits()) {
+        $limit->action_status = false;
+        $limit->message = "Not able to create a new $type.";
+        return $limit;
+    }
+
+app/Traits/Plans.php -- getPlanLimits():
+    return Cache::remember('plans.limits', Date::now()->addHour(),
+        function () {
+            return static::getResponseData('GET', 'plans/limits', ['timeout' => 10]);
+        });
+
+app/Traits/SiteApi.php -- siteApiRequest():
+    public static $base_uri = 'https://api.akaunting.com/';
+    'headers' => [
+        'Authorization' => 'Bearer ' . Info::getApiKey(),
+        'Information'   => json_encode(Info::all()),
+    ]
+
+app/Utilities/Info.php -- all():
+    'companies' => Company::count(),
+    'users' => $users_count,
+    'invoices' => Document::allCompanies()->invoice()->count(),
+    'customers' => Contact::allCompanies()->customer()->count(),
+    'ip' => static::ip(),
+
+app/Jobs/Auth/CreateUser.php, CreateCompany.php, Document/CreateDocument.php
+-- authorize(): $limit = $this->getAnyActionLimitOfPlan(); if
+(! $limit->action_status) { throw new NotAllowed($limit->message); }
+-- called unconditionally, with no is_cloud() gate, for every install.
+"""

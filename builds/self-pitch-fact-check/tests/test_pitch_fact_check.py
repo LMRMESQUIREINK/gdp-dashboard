@@ -16,6 +16,8 @@ from pitch_fact_check import (
     check_module_description_overlap,
 )
 from fixtures import (
+    AKAUNTING_AUTHORITATIVE_TEXT,
+    AKAUNTING_PITCH_TEXT,
     AUTHORITATIVE_README_EXCERPT,
     AUTHORITATIVE_VERTICAL_STATUS,
     CLEAN_FINANCE_SURFACE_A_MECHANISMS,
@@ -232,6 +234,43 @@ class TestCompletenessClaimsGitHubCopilotPlans(unittest.TestCase):
             complete_tier_values=("Included",),
         )
         self.assertEqual(results[0].verdict, CompletenessVerdict.MATCHES_CLAIM)
+
+
+class TestArchitectureClaimAkaunting(unittest.TestCase):
+    """A fourth, different domain entirely for check_architecture_claim()
+    -- not an AI-system pitch, a self-hosted accounting application's
+    own README/manifest.json, read against the real PHP source rather
+    than trusted on the "free" framing alone (/notes/akaunting-analysis.md).
+    The README/manifest describe Akaunting as simply "free invoicing
+    and accounting software... released under the BSL license" with no
+    mention of a network dependency -- but the real enforcement
+    mechanism for the license's own production-use cap is a mandatory,
+    hourly-cached call to api.akaunting.com that FAILS CLOSED (blocks
+    the create action) when it can't complete, confirmed by reading
+    app/Traits/Plans.php and app/Traits/SiteApi.php directly.
+    check_architecture_claim() generalizes to this case with zero code
+    changes -- the same function built from an unrelated AI-system
+    pitch applies unmodified to a PHP accounting app's licensing
+    claim."""
+
+    def test_free_framing_is_contradicted_by_the_real_phone_home_requirement(self):
+        r = check_architecture_claim(
+            pitch_text=AKAUNTING_PITCH_TEXT,
+            claimed_terms=["free"],
+            authoritative_text=AKAUNTING_AUTHORITATIVE_TEXT,
+            contradicting_terms=["api.akaunting.com", "NotAllowed", "action_status = false"],
+        )
+        self.assertEqual(r.verdict, ArchitectureVerdict.CONTRADICTED)
+        self.assertIn("free", r.matched_claim_terms)
+        self.assertIn("api.akaunting.com", r.matched_contradicting_terms)
+
+    def test_the_contradicting_terms_are_not_present_in_the_pitch_itself(self):
+        # Confirms the README/manifest text really doesn't disclose any
+        # of this on its own -- the contradiction comes only from
+        # reading the separate, authoritative source, never from the
+        # pitch quietly admitting it somewhere this check missed.
+        for term in ("api.akaunting.com", "NotAllowed", "plans/limits"):
+            self.assertNotIn(term, AKAUNTING_PITCH_TEXT)
 
 
 class TestCrossSurfaceCountsRealCase(unittest.TestCase):

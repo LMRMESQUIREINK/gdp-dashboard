@@ -9019,6 +9019,71 @@ yourself every time.
   (37/37). Added a precedent note to `design-rules.md` pointing
   `hallmark` and `eyebrow-heading-detector` at the existing shared
   tell list.
+- **Deep analysis + new build + an existing-tool extension from a bare
+  repo link: `akaunting/akaunting`** — a real, mature, BUSL-1.1-licensed
+  Laravel accounting app. Full write-up in
+  `/notes/akaunting-analysis.md`. **Finding 1**: the README/
+  `manifest.json` describe it simply as "free... released under the
+  BSL license," never mentioning the real license's own production-use
+  cap (two users, one company, or one thousand invoices) or its no-
+  white-label/no-"Accounting Service" restrictions, read directly from
+  the real `LICENSE.txt`. **Finding 2**: that cap is enforced not by
+  counting local rows but by a mandatory, hourly-cached call to
+  `https://api.akaunting.com/plans/limits` (confirmed by reading
+  `app/Traits/Plans.php`/`SiteApi.php`/`app/Utilities/Info.php`
+  directly), sent with a real API key plus the install's own row
+  counts, server IP, and loaded PHP extensions, fired unconditionally
+  (no `is_cloud()` gate) before creating any invoice/user/company, and
+  **failing closed** (blocking the action) if the call can't complete
+  — no config flag to disable it was found anywhere in the repo.
+  Checked `/builds/` first: `/builds/self-pitch-fact-check/
+  check_architecture_claim()` (built from an unrelated SARA/S.C.A.L.A.
+  round) generalizes to this finding with **zero code changes** — a
+  fourth real-world test case added to that build's own suite, 27/27
+  passing (25 prior + 2 new). **Finding 3, the build**: reading
+  `app/Utilities/Numbers.php`/`DocumentNumber.php`/`TransactionNumber.php`
+  plus the document/transaction creation jobs together, cross-checked
+  against Akaunting's own real `tests/Feature/Common/NextNumberTest.php`
+  rather than assumed from production code alone, surfaces a careful
+  per-company reentrant fail-open cache lock (off by default —
+  `APP_NUMBERS_LOCK` defaults false) guarding a sequential-numbering
+  retry algorithm with a real, deliberate trade-off: a stuck/non-
+  advancing number generator (a buggy third-party module rebind) makes
+  the resolver give up and accept a **duplicate** number rather than
+  loop forever or refuse the creation, confirmed exactly against the
+  real test's own asserted number and call counts. Found a real
+  asymmetry between the two number types: `DocumentNumber` is a pure
+  settings read with all retry/guarding owned by the caller;
+  `TransactionNumber`'s default implementation bakes its own unguarded
+  existence-checking loop in, so the outer caller's identical cycle
+  guard can only ever examine a value the inner call has already
+  returned — the true cost of a buggy `exists()` check is visible to
+  the caller for documents and silently absorbed inside the generator
+  for transactions. **Built**: `/builds/sequential-numbering-guard/` —
+  an independent Python reimplementation of both mechanisms
+  (`company_lock.py`, `number_resolver.py`), proven with real
+  multi-threaded tests: the race reproduced with the lock off (genuine
+  duplicates every run) and prevented with it on (zero duplicates
+  across 10 real threads every run, via deliberate delays forcing true
+  interleaving rather than hoping for one), fail-open proven three
+  distinct ways, reentrancy proven within and across real threads via
+  barriers rather than raw timing, the real duplicate-over-hang
+  trade-off reproduced exactly including the real test's own call
+  counts, and the observability asymmetry demonstrated by feeding both
+  shapes an identical, bounded, realistic buggy-`exists()` scenario.
+  23/23 tests pass, stable across 5 repeated runs. **One real bug
+  found and fixed while building it**: the first draft of the
+  Transaction-style generator used a plain `while` loop that re-tested
+  its starting candidate before advancing, instead of the real PHP's
+  `do-while` (always increments before its first re-check) — producing
+  one extra `exists()` call per resolution than the real shape, caught
+  by the test's own hand-computed expected count disagreeing with the
+  first run, fixed to match the source exactly. Deliberately not
+  built: the real `Illuminate\Cache` Redis/Memcached/database
+  `LockProvider` drivers, Akaunting's actual HTTP/Eloquent/queue
+  layers, and any live check of `api.akaunting.com` itself (this
+  sandbox's standing egress restrictions make that moot; the finding
+  rests entirely on what the local code does on success or failure).
 
 ---
 
