@@ -9084,6 +9084,55 @@ yourself every time.
   layers, and any live check of `api.akaunting.com` itself (this
   sandbox's standing egress restrictions make that moot; the finding
   rests entirely on what the local code does on success or failure).
+- **Deep analysis + new build from a pasted Medium article: "How to Set
+  Up and Use a Free AI Coding Agent with NVIDIA Nemotron 3 Ultra 550B
+  and Cline"** (Sayanteka Chakraborty) — a hands-on setup walkthrough,
+  no linked repo. Full write-up in
+  `/notes/nvidia-nemotron-cline-analysis.md`. Checked directly rather
+  than taken on the article's word: the model/endpoint
+  (`nvidia/nemotron-3-ultra-550b-a55b` at
+  `https://integrate.api.nvidia.com/v1`, 550B total/55B active,
+  LatentMoE/Mamba-2/MoE/attention, up to 1M context) is real; its
+  "text-input focused... does not directly accept image input" claim
+  checks out against NVIDIA's own model card ("Input Type(s): Text"),
+  independently corroborated by Artificial Analysis, against a few
+  less-reliable aggregator pages claiming otherwise; the ~40 RPM free-
+  tier rate limit is widely and independently reported, with the
+  article's own hedge ("treat that as a reported figure, not a
+  guaranteed quota") more careful than several secondary sources that
+  state it flatly; Cline's real OpenAI-Compatible provider fields
+  (Base URL/API Key/Model ID) match exactly. **The real finding**:
+  the article's own Step 8 warning ("changing the Model ID alone does
+  not automatically make a text-only model multimodal") never names
+  the concrete mechanism a real Cline user has to get right — a
+  manual "Supports Images" toggle under Cline's own "Model
+  Configuration" section, confirmed via independent setup guides, one
+  documenting the exact failure message and its fix. That toggle is a
+  third, independently-settable value (the client's own belief) that
+  can drift out of sync with a model's real capability in either
+  direction — left off after switching to a genuinely multimodal
+  model (a needless silent capability loss) or left on after
+  switching back to a text-only one (the request reaches the model
+  and fails unpredictably) — neither direction named by the article's
+  own single-direction warning. **Built**: checked `/builds/` first
+  (nothing checks a request's modality against a model's declared
+  capability before routing it; `contextual-bandit-router`/
+  `jarvis_model_router.py` route by reliability/speed only) —
+  `/builds/model-modality-gate/`, a small module modeling the request/
+  client-belief/real-capability three-way relationship into four
+  verdicts, refusing an unknown `(base_url, model_id)` pair by default
+  rather than assuming compatibility, and keyed on the full endpoint
+  pair rather than `model_id` alone (proven against a real cross-
+  provider model-ID-collision case). Tested against two real model
+  fixtures confirmed via web search, not invented
+  (`nvidia/nemotron-3-ultra-550b-a55b`, text-only, and the real,
+  multimodal `meta/llama-3.2-90b-vision-instruct`, hosted at the same
+  NVIDIA endpoint). 7/7 tests pass on the first run — no bug found,
+  stated plainly rather than manufactured. Deliberately not built: a
+  live Cline/NVIDIA integration (this sandbox's standing egress
+  restrictions make that moot) and a name-based modality heuristic
+  ("contains 'vision'"), rejected in favor of requiring an explicit,
+  sourced capability profile.
 
 ---
 
