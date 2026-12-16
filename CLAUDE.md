@@ -8934,6 +8934,91 @@ yourself every time.
   the CQ regression suite GROUND.md names under Evolve (a real, adjacent
   but structurally different mechanism — SPARQL query-result comparison,
   not SHACL messages — left as a named next move).
+- **Deep analysis + new build + a fourth vendored skill, from a bare
+  repo link: `NutLope/hallmark`** — a real, current Claude Code/Codex/
+  Cursor/OpenCode design skill from Together AI (MIT), whose own pitch
+  is "refuses to look AI-generated." Full write-up in
+  `/notes/hallmark-design-skill-analysis.md`. Checked two headline
+  numbers directly against the real repo's own data files rather than
+  the README's prose: "fifty themes" (50 real entries, 50 matching
+  spec files, each under the claimed 8KB cap) and "755 openly licensed
+  photos" (`photos.json`'s own `count` field and its array length both
+  read 755, exact). Its own README names eight inspirations, four of
+  which this project has already analyzed and partly vendored in
+  earlier rounds (`impeccable`, `design-taste-frontend`/taste-skill,
+  `emil-design-eng`, `frontend-design`) — a later entry in a lineage
+  this project already has real, tested material from, not an isolated
+  source. Read its real 4,426-line static checker, `sloplint.mjs`, in
+  full for one gate — 54, "the eyebrow," one of only four gates its
+  own `gates.md` names as deliberate "house rules... stricter than the
+  field" — rather than summarized, because it ships real, carefully-
+  engineered regression fixtures (`eyebrow-fail`/`eyebrow-pass`) that
+  make the hard part of the problem precise: telling a generic
+  announce-label ("Features" before "What it does") apart from a real
+  label sitting in the same spot but carrying new information (a
+  figcaption, a dateline, a live visitor count). This sandbox's auto-
+  mode classifier denies running the cloned repo's own code directly —
+  the same restriction already hit for `morluto/rea`/`vercel-labs/
+  zerolang`/`p10node/scene` — so `sloplint.mjs` was never executed
+  here. Checked `/builds/` first: `ten-k-website-grader` flags Inter-
+  font and default-blue only, and `design-rules.md`'s own shared tell
+  list states the eyebrow rule in one line with no mechanical check
+  anywhere in this project — confirmed by grep before building
+  anything, a genuinely new gap. **Built**:
+  `/builds/eyebrow-heading-detector/` — an independent Python
+  reimplementation of gate 54, built from reading the real source, not
+  copied from or executed against it: every skip-tag/ancestor-skip/
+  blocky-inner/`href`/`for`/`aria-live`/word-count/digit-count/ordered-
+  list/class-name/announce-phrase rule ported directly, with one
+  honestly-stated simplification — a "CSS lite" resolver (flat class
+  selectors + a `:root` token map, no cascade specificity, no Tailwind
+  utility parsing) in place of the real tool's full cascade resolution.
+  Proven against the real, unmodified Hallmark fixtures (copied in,
+  MIT licensed, attributed): all 6 real FAIL cases and all 10 real
+  PASS cases reproduced exactly. 25/25 tests pass, including 10
+  planted discrimination cases. **Run against this project's own real
+  sales pages, not only synthetic fixtures, it found two genuine,
+  previously-undetected instances**: Recovery Desk's sales page had
+  four generic `<div class="tag">` section openers ("How it works,"
+  "Pricing," "Is this for you?," "FAQ"), each a textbook eyebrow,
+  undetected by `ten-k-website-grader`'s own earlier pass over this
+  same page (that tool never checked for one); The Pass Line's sales
+  page had one, `<div class="kicker">THE ONE THING WORTH
+  UNDERSTANDING</div>` above its teaching-beat heading. **Fixed both**,
+  per Hallmark's own prescribed remedy ("Cut it; the heading already
+  says this") — all five labels removed, both pages re-screenshotted
+  at 1280px and 375px via Playwright/Chromium, clean, no orphan gap, no
+  visual regression. A third instance (Recovery Desk's hero "For Oura
+  & Whoop owners" tag) also trips the detector but names a real
+  audience rather than restating the heading — deliberately left as-is
+  and reported as a genuine borderline call, not forced to either
+  verdict. **Also found a real, honestly-disclosed limitation of gate
+  54 itself while testing against real material**: The Pass Line's FAQ
+  section (`<h2>Questions</h2>` before sibling divs each holding their
+  own nested `<h3>`) trips the detector too, but this is the gate's own
+  real generality gap, not a bug in this port — its heading-bearing
+  check tests a sibling's ENTIRE markup for any nested heading
+  anywhere inside it, and no skip-tag exempts a heading element from
+  being checked as the candidate eyebrow itself, confirmed by tracing
+  the exact regex and control flow against the real source. Locked in
+  as a permanent discrimination-test case; nothing in the page needed
+  fixing. **Vendored** `.claude/skills/hallmark/` — the real
+  installable skill directory (7.2MB, a proportionate size to copy in
+  full, unlike the repo's separate 57MB marketing-site `site/`
+  directory, not copied), with its own `ATTRIBUTION.md` recording the
+  commit hash. Checked with `skill-md-validator`: 3 broken-reference
+  hits, all to `.hallmark/*.json` paths — read in context and
+  confirmed these are the skill's own documented, git-ignored runtime-
+  state directory created wherever Hallmark actually runs, never a
+  file meant to ship with the skill, the same false-positive class
+  this validator already reports, unfixed, for `design-taste-
+  frontend`'s own `.taste-skill/waivers.json` — left as the
+  validator's honest output for consistency with that precedent.
+  `skill-md-validator`'s own test suite updated (18→19 skills, three
+  not two deliberately-partial vendor copies) and re-run clean
+  (37/37). Added a precedent note to `design-rules.md` pointing
+  `hallmark` and `eyebrow-heading-detector` at the existing shared
+  tell list.
 
 ---
 

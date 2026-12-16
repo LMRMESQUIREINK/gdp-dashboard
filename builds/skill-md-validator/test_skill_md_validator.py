@@ -235,32 +235,37 @@ class TestAgainstThisRepositorysRealSkills(unittest.TestCase):
     (three real external skills vendored in -- `impeccable`,
     `emil-design-eng`, `design-taste-frontend`; see ATTRIBUTION.md in
     each), then to 16 (`reference-builder`, vendored from the Motion
-    Sites Method guide), then to 17 (`agent-brief-grader`), then to the
-    real, current 18 (`pitch-cost-disclosure-check`) -- found as a side
-    effect of touching this test each of those rounds, not chased down
-    separately."""
+    Sites Method guide), then to 17 (`agent-brief-grader`), then to 18
+    (`pitch-cost-disclosure-check`), then to the real, current 19
+    (`hallmark`, a fourth vendored external skill -- see its own
+    ATTRIBUTION.md) -- found as a side effect of touching this test
+    each of those rounds, not chased down separately."""
 
     def test_real_skills_directory_exists(self):
         skills_dir = REPO_ROOT / ".claude" / "skills"
         self.assertTrue(skills_dir.is_dir(), f"expected to find real skills at {skills_dir}")
 
-    def test_all_real_skills_pass_except_two_deliberately_partial_vendor_copies(self):
-        """Not "should all pass" any more, by design: `design-taste-frontend`
-        and `emil-design-eng` are deliberately PARTIAL vendor copies (each
-        skill's own ATTRIBUTION.md states exactly what was left out and
-        why -- a 40MB asset/script library for the former, 18 sibling
-        skills for the latter), and both cross-reference content that
-        isn't vendored here, so this validator correctly flags those
-        references as broken. Forcing a pass by editing the vendored
-        files to hide the references, or by inventing fake local copies
-        of what was deliberately excluded, would be worse than the
-        honest fail -- same discipline as every other "a real, correct
-        fail is not a bug to force-fix" case in this project."""
+    def test_all_real_skills_pass_except_three_deliberately_partial_vendor_copies(self):
+        """Not "should all pass" any more, by design: `design-taste-frontend`,
+        `emil-design-eng` and `hallmark` are each vendored copies that
+        cross-reference something genuinely not included here -- a 40MB
+        asset/script library, 18 sibling skills, and (for `hallmark`) a
+        runtime state directory (`.hallmark/*.json`) the skill creates
+        in whatever project it's actually run on, never a file meant to
+        ship with the skill itself (confirmed by reading the real
+        reference in context; see hallmark's own ATTRIBUTION.md) -- and
+        each cross-references content that isn't vendored here, so this
+        validator correctly flags those references as broken. Forcing a
+        pass by editing the vendored files to hide the references, or by
+        inventing fake local copies of what was deliberately excluded,
+        would be worse than the honest fail -- same discipline as every
+        other "a real, correct fail is not a bug to force-fix" case in
+        this project."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         reports = validate_skills_root(skills_dir, repo_root=REPO_ROOT)
-        self.assertEqual(len(reports), 18, "expected exactly the eighteen real skills this project has shipped")
+        self.assertEqual(len(reports), 19, "expected exactly the nineteen real skills this project has shipped")
         failing = {r.skill_dir.name: codes(r) for r in reports if not r.ok}
-        self.assertEqual(set(failing), {"design-taste-frontend", "emil-design-eng"})
+        self.assertEqual(set(failing), {"design-taste-frontend", "emil-design-eng", "hallmark"})
         # and only for the expected, documented reason -- nothing else
         for name, found_codes in failing.items():
             self.assertTrue(
@@ -328,12 +333,12 @@ class TestPackDescriptionBudget(unittest.TestCase):
 
     def test_real_run_against_this_repos_own_skills_is_nowhere_near_the_budget(self):
         """A real, honest 'no problem found' result, not a manufactured
-        one: this project's own 18 skills (14 written here, plus 4
+        one: this project's own 19 skills (14 written here, plus 5
         vendored) total around 8.4k characters, far under even the warn
         threshold."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         descriptions = _collect_descriptions(skills_dir)
-        self.assertEqual(len(descriptions), 18)
+        self.assertEqual(len(descriptions), 19)
         total = sum(len(d) for d in descriptions.values())
         self.assertLess(total, 19_000)
         self.assertEqual(check_pack_description_budget(descriptions), [])
@@ -377,11 +382,11 @@ class TestDescriptionOverlap(unittest.TestCase):
         self.assertEqual(len(findings), 1)
 
     def test_real_run_against_this_repos_own_skills_finds_no_overlap(self):
-        """This project's 18 skills cover genuinely distinct domains
+        """This project's 19 skills cover genuinely distinct domains
         (copy, SEO-adjacent pSEO, voice, launch, review process, agent-
-        brief grading, third-party cost disclosure, plus four vendored
-        design/animation/taste/reference skills) -- confirmed by
-        actually running the check, not assumed."""
+        brief grading, third-party cost disclosure, plus five vendored
+        design/animation/taste/reference/anti-AI-slop skills) --
+        confirmed by actually running the check, not assumed."""
         skills_dir = REPO_ROOT / ".claude" / "skills"
         descriptions = _collect_descriptions(skills_dir)
         findings = check_description_overlap(descriptions, threshold=0.4)
@@ -392,7 +397,7 @@ class TestValidatePack(unittest.TestCase):
     def test_returns_per_skill_reports_and_pack_findings_separately(self):
         skills_dir = REPO_ROOT / ".claude" / "skills"
         reports, pack_findings = validate_pack(skills_dir, repo_root=REPO_ROOT)
-        self.assertEqual(len(reports), 18)
+        self.assertEqual(len(reports), 19)
         self.assertEqual(pack_findings, [])  # real repo is well under budget, no overlap
 
     def test_cli_prints_a_pack_level_section_when_findings_exist(self):

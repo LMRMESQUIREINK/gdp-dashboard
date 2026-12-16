@@ -31,6 +31,25 @@ skills are most useful on this project as craft/motion/accessibility
 *reviewers* layered on top of an already-locked brand, not as a second
 source of what the brand should look like.
 
+A fourth, as of 2026-12-16: `hallmark` (`NutLope/hallmark`, Together
+AI — see its own `ATTRIBUTION.md`), a design skill built from four of
+the same sources already listed above (its own README names
+Impeccable, `frontend-design`, Emil Kowalski's skills and taste-skill
+as direct inspiration). Its one mechanical check this project has
+independently verified and extracted — gate 54, "the eyebrow," a
+much more general, DOM-and-CSS-aware form of this file's own shared
+"tracked-out ALL-CAPS eyebrow" rule below — is a real, standalone tool
+at `/builds/eyebrow-heading-detector/`, run against this file's own
+shared tell list rather than left as a separate, unconnected rule:
+catching any class of generic section-opener label (`eyebrow`,
+`kicker`, `overline`, `tag`, or a plain word like "Features"/"Pricing"/
+"FAQ") that purely restates the heading right after it, whether or not
+it's styled in tracked capitals. Run for real against this project's
+own already-shipped sales pages, it found and this round fixed four
+such labels on Recovery Desk's page and one on The Pass Line's — same
+convention as every other "a new checker found a real gap in already-
+shipped work" round in this project.
+
 ---
 
 ## Brand: Solo Claude Bot Business
