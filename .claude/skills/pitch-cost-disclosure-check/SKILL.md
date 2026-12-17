@@ -35,9 +35,13 @@ entirely — it has nothing to check.
    rather than fabricating a verdict.
 2. Run:
    ```bash
-   python3 /home/user/gdp-dashboard/builds/pitch-cost-disclosure-check/cli.py \
+   python3 /home/user/gdp-dashboard/builds/pitch-cost-disclosure-check/cli.py cost \
      <path-to-draft-copy> <path-to-integration-setup-doc> "<Integration Name>"
    ```
+   (A second mode, `limitation` in place of `cost`, checks whether an
+   "open source"/"self-hostable" framing discloses a real open-core or
+   proprietary gap instead of a paid-cost one — same shape, different
+   signal set.)
 3. Read the verdict:
    - `NO_PAID_PREREQUISITE_FOUND` — the integration is genuinely free.
      Nothing to fix.

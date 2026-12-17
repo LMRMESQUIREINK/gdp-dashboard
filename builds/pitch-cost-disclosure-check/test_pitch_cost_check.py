@@ -14,11 +14,17 @@ import sys
 from pathlib import Path
 
 from pitch_cost_check import (
+    LIMITATION_DISCLOSED_EXPLICIT,
+    LIMITATION_DISCLOSED_NONE,
+    LIMITATION_DISCLOSED_VAGUE,
+    LIMITATION_NO_LIMITATION_FOUND,
     VERDICT_DISCLOSED,
     VERDICT_NO_PREREQUISITE,
     VERDICT_NOT_MENTIONED,
     VERDICT_UNDISCLOSED,
     check_disclosure,
+    check_disclosure_consistency,
+    check_limitation_disclosure,
     find_free_claims,
 )
 
@@ -133,9 +139,9 @@ def main() -> None:
           synthetic_good_result.verdict == VERDICT_DISCLOSED, detail=str(synthetic_good_result))
 
     # === A real CLI round trip, against the real fixtures on disk ========
-    print("\n=== A real CLI round trip ===")
+    print("\n=== A real CLI round trip (cost mode) ===")
     proc_bad = subprocess.run(
-        [sys.executable, "cli.py", str(FIXTURES / "sabrina-ramonov-article.txt"),
+        [sys.executable, "cli.py", "cost", str(FIXTURES / "sabrina-ramonov-article.txt"),
          str(FIXTURES / "contentskills-post-scheduler-SKILL.md"), "Blotato"],
         capture_output=True, text=True, cwd=Path(__file__).parent,
     )
@@ -145,7 +151,7 @@ def main() -> None:
           "CONTRADICTION" in proc_bad.stdout, detail=proc_bad.stdout)
 
     proc_good = subprocess.run(
-        [sys.executable, "cli.py", str(FIXTURES / "contentskills-README.md"),
+        [sys.executable, "cli.py", "cost", str(FIXTURES / "contentskills-README.md"),
          str(FIXTURES / "contentskills-README.md"), "kie.ai", "--json"],
         capture_output=True, text=True, cwd=Path(__file__).parent,
     )
@@ -153,6 +159,113 @@ def main() -> None:
           detail=proc_good.stdout)
     check("the CLI's --json output is real, valid JSON naming the DISCLOSED verdict",
           '"verdict": "DISCLOSED"' in proc_good.stdout, detail=proc_good.stdout)
+
+    # === A real CLI round trip for this round's new limitation mode ======
+    print("\n=== A real CLI round trip (limitation mode) ===")
+    proc_mem0 = subprocess.run(
+        [sys.executable, "cli.py", "limitation",
+         str(FIXTURES / "vijayasekhardeepak-ai-stack-article.txt"),
+         str(FIXTURES / "mem0-README-excerpt.md"), "Mem0", "--json"],
+        capture_output=True, text=True, cwd=Path(__file__).parent,
+    )
+    check("the CLI exits 1 on a real DISCLOSURE_NONE finding (Mem0)",
+          proc_mem0.returncode == 1, detail=proc_mem0.stdout)
+    check("the CLI's --json output names DISCLOSURE_NONE for Mem0",
+          '"verdict": "DISCLOSURE_NONE"' in proc_mem0.stdout, detail=proc_mem0.stdout)
+
+    proc_braintrust = subprocess.run(
+        [sys.executable, "cli.py", "limitation",
+         str(FIXTURES / "vijayasekhardeepak-ai-stack-article.txt"),
+         str(FIXTURES / "braintrust-limitation-secondary-sourced.md"), "Braintrust"],
+        capture_output=True, text=True, cwd=Path(__file__).parent,
+    )
+    check("the CLI exits 0 on a real DISCLOSURE_EXPLICIT finding (Braintrust)",
+          proc_braintrust.returncode == 0, detail=proc_braintrust.stdout)
+    check("the CLI reports DISCLOSURE_EXPLICIT in its plain-text output",
+          "DISCLOSURE_EXPLICIT" in proc_braintrust.stdout, detail=proc_braintrust.stdout)
+
+    # === NEW this round: check_limitation_disclosure / check_disclosure_
+    # consistency, built from "Build Your Own AI Architecture From
+    # Scratch" (blog.vijayasekhardeepak.com). Real fixtures: the real
+    # article text, and real primary-source excerpts from mem0ai/mem0's
+    # README, firecrawl/firecrawl's SELF_HOST.md, and qdrant/qdrant's
+    # README (all cloned fresh this round), plus one secondary-sourced
+    # Braintrust fixture (not Braintrust's own primary docs). ============
+    article = (FIXTURES / "vijayasekhardeepak-ai-stack-article.txt").read_text(encoding="utf-8")
+    mem0_doc = (FIXTURES / "mem0-README-excerpt.md").read_text(encoding="utf-8")
+    firecrawl_doc = (FIXTURES / "firecrawl-SELF_HOST-excerpt.md").read_text(encoding="utf-8")
+    qdrant_doc = (FIXTURES / "qdrant-README-excerpt.md").read_text(encoding="utf-8")
+    braintrust_doc = (FIXTURES / "braintrust-limitation-secondary-sourced.md").read_text(encoding="utf-8")
+
+    print("\n=== (article, Mem0): the article gives NO caveat at all, even though "
+          "Mem0's own README is explicit about its open-core/proprietary split ===")
+    mem0_result = check_limitation_disclosure(article, mem0_doc, "Mem0")
+    check("a real limitation for Mem0 was found in its own real README "
+          "('proprietary optimizations not available in the open-source SDK', 'Teasers')",
+          len(mem0_result.limitation_evidence) >= 1, detail=str(mem0_result.limitation_evidence))
+    check("the article does mention Mem0 -- it's a full named section",
+          len(mem0_result.pitch_evidence) >= 1)
+    check("verdict is DISCLOSURE_NONE -- the article's Mem0 section never hedges at all",
+          mem0_result.verdict == LIMITATION_DISCLOSED_NONE, detail=mem0_result.verdict)
+
+    print("\n=== (article, Firecrawl): a VAGUE hedge that names no actual gap ===")
+    firecrawl_result = check_limitation_disclosure(article, firecrawl_doc, "Firecrawl")
+    check("a real limitation for Firecrawl was found in its own real SELF_HOST.md "
+          "('The default API is unauthenticated')",
+          len(firecrawl_result.limitation_evidence) >= 1, detail=str(firecrawl_result.limitation_evidence))
+    check("verdict is DISCLOSURE_VAGUE -- the article's own hedge ('check the licensing and "
+          "deployment requirements') never names what's actually withheld, Fire-engine or the "
+          "unauthenticated-by-default API alike",
+          firecrawl_result.verdict == LIMITATION_DISCLOSED_VAGUE, detail=firecrawl_result.verdict)
+
+    print("\n=== (article, Braintrust): an EXPLICIT caveat that names the actual gap ===")
+    braintrust_result = check_limitation_disclosure(article, braintrust_doc, "Braintrust")
+    check("a real limitation for Braintrust was found in the secondary-sourced fixture "
+          "(proprietary platform, Brainstore closed source, Enterprise-only self-host)",
+          len(braintrust_result.limitation_evidence) >= 1, detail=str(braintrust_result.limitation_evidence))
+    check("verdict is DISCLOSURE_EXPLICIT -- the article's own text names the actual gap "
+          "('not a fully self-hosted open-source replacement... evaluate its deployment')",
+          braintrust_result.verdict == LIMITATION_DISCLOSED_EXPLICIT, detail=braintrust_result.verdict)
+
+    print("\n=== (article, Qdrant): the clean control case -- no real limitation exists, "
+          "so nothing should be flagged ===")
+    qdrant_result = check_limitation_disclosure(article, qdrant_doc, "Qdrant")
+    check("Qdrant's own real README states no open-core split at all",
+          len(qdrant_result.limitation_evidence) == 0, detail=str(qdrant_result))
+    check("verdict is NO_LIMITATION_FOUND -- proving this check doesn't always fire",
+          qdrant_result.verdict == LIMITATION_NO_LIMITATION_FOUND, detail=qdrant_result.verdict)
+
+    print("\n=== check_disclosure_consistency: the real finding -- one article treats three "
+          "structurally similar open-core gaps three different ways, with no stated reason ===")
+    consistency = check_disclosure_consistency(
+        [mem0_result, firecrawl_result, braintrust_result, qdrant_result]
+    )
+    check("Qdrant (no real limitation) is correctly excluded from the comparable set",
+          len(consistency["comparable"]) == 3, detail=str(consistency))
+    check("all three disclosure levels are present among the three comparable items",
+          consistency["levels_seen"] == sorted(
+              [LIMITATION_DISCLOSED_NONE, LIMITATION_DISCLOSED_VAGUE, LIMITATION_DISCLOSED_EXPLICIT]
+          ),
+          detail=str(consistency["levels_seen"]))
+    check("flagged as inconsistent -- the real finding this round surfaced",
+          consistency["inconsistent"] is True)
+
+    print("\n=== Discrimination: a pitch that discloses EVERY real limitation explicitly and "
+          "consistently should NOT be flagged inconsistent ===")
+    consistent_pitch = (
+        "Mem0 is proprietary beyond its self-hosted core -- the managed platform includes "
+        "features the open-source server doesn't. Firecrawl's hosted service is a managed "
+        "platform too; the self-hosted build has no such proprietary backend included."
+    )
+    mem0_consistent = check_limitation_disclosure(consistent_pitch, mem0_doc, "Mem0")
+    firecrawl_consistent = check_limitation_disclosure(consistent_pitch, firecrawl_doc, "Firecrawl")
+    check("with consistent, explicit phrasing for both, Mem0 now reads EXPLICIT",
+          mem0_consistent.verdict == LIMITATION_DISCLOSED_EXPLICIT, detail=mem0_consistent.verdict)
+    check("and Firecrawl now reads EXPLICIT too",
+          firecrawl_consistent.verdict == LIMITATION_DISCLOSED_EXPLICIT, detail=firecrawl_consistent.verdict)
+    consistent_check = check_disclosure_consistency([mem0_consistent, firecrawl_consistent])
+    check("and the pair is correctly read as consistent, not flagged",
+          consistent_check["inconsistent"] is False, detail=str(consistent_check))
 
     print(f"\n{'='*60}")
     if FAILURES:

@@ -9133,6 +9133,84 @@ yourself every time.
   restrictions make that moot) and a name-based modality heuristic
   ("contains 'vision'"), rejected in favor of requiring an explicit,
   sourced capability profile.
+- **Deep analysis + extended build from a pasted article: "Build Your
+  Own AI Architecture From Scratch / Complete Open Source AI Stack"**
+  (blog.vijayasekhardeepak.com) — a conceptual stack guide naming six
+  recommended "open-source" components (Hugging Face, LangGraph,
+  Qdrant, Mem0, Firecrawl, Braintrust) plus three others. Full write-up
+  in `/notes/build-your-own-ai-stack-analysis.md`. Hermes Agent is a
+  repeat appearance already confirmed real in an earlier round (`/notes/
+  five-beginner-ai-projects-analysis.md`), not re-checked. Cloned the
+  four other named self-hostable repos fresh rather than trusting the
+  article's paraphrase or secondary blogs: LangGraph's own docs confirm
+  its checkpointer (thread-scoped)/store (cross-thread) persistence
+  split exactly as described; Qdrant's hybrid-search/metadata-filtering
+  claims check out, and its own `LICENSE` is plain Apache 2.0 with
+  nothing else attached. **The real finding**: Mem0, Firecrawl, and
+  Braintrust all have a real, documented open-core/proprietary split —
+  confirmed by cloning each project's own primary repo, not the
+  article's word — and the article discloses the three inconsistently,
+  with no stated reason. Braintrust gets an explicit caveat naming the
+  actual gap ("not a fully self-hosted open-source replacement...
+  evaluate its deployment"). Firecrawl gets a vague hedge that names
+  nothing ("check the licensing and deployment requirements") — and
+  that same vague hedge stays vague even checked against a different,
+  more safety-relevant fact the article never mentions at all:
+  Firecrawl's own `SELF_HOST.md` states the self-hosted API ships
+  `USE_DB_AUTHENTICATION=false` by default ("The default API is
+  unauthenticated"), and separately excludes the production-grade
+  Fire-engine scraping backend from self-hosting. Mem0 gets **no**
+  caveat at all ("Mem0's open-source implementation can be
+  self-hosted, giving developers control over their memory
+  infrastructure") — even though Mem0's own README is at least as
+  explicit about its split as Braintrust's self-description is (a real
+  Library/Self-Hosted-Server/Cloud-Platform table marking "Advanced
+  Features" as "Teasers" for self-hosted vs. "All included" for the
+  paid tier, and a line stating published benchmarks "reflect Mem0's
+  managed platform, which includes proprietary optimizations not
+  available in the open-source SDK"). A real, checkable security
+  contrast between two of the article's own recommended tools, found
+  the same way: Mem0's self-hosted server has auth ON by default,
+  Firecrawl's has it OFF — the article discusses neither. Qdrant served
+  as the clean control case: no split found anywhere in its own
+  README. **Checked `/builds/` first** — extended
+  `/builds/pitch-cost-disclosure-check/` (built from an earlier,
+  unrelated Blotato/`contentskills` round) rather than building a new
+  tool, since its existing "caller supplies the feature keyword, never
+  guesses" disclosure-check shape fit directly: added
+  `check_limitation_disclosure()` (five verdicts — `NO_LIMITATION_
+  FOUND`/`LIMITATION_NOT_MENTIONED_IN_PITCH`/`DISCLOSURE_EXPLICIT`/
+  `DISCLOSURE_VAGUE`/`DISCLOSURE_NONE`) and `check_disclosure_
+  consistency()` (the generalized version of the finding above, flagging
+  when comparable items show more than one disclosure level). **Two
+  real bugs found and fixed while building this, not assumed working
+  from the design**: (1) a first pass reused the existing module's
+  sentence-level `_split_units` and it silently missed Firecrawl's real
+  hedge entirely, because the article phrases it as a trailing sentence
+  referring back to the tool without repeating its name ("Firecrawl
+  also has an open-source codebase. However, check the licensing...")
+  — caught by the first real run against the real article text
+  disagreeing with what the check should have found; fixed with a new,
+  paragraph-level `_split_paragraphs` used only by this new function,
+  leaving the original `check_disclosure` and its own passing fixtures
+  untouched. (2) the Qdrant control fixture's own closing source note
+  originally *quoted* the six limitation keywords it was checking for,
+  self-matching its own detector — the same "a detector that scans its
+  own file cannot spell its own pattern" class this project's
+  `ruthless-gate` skill documents for test suites, here hitting a
+  fixture file instead; fixed by describing the keywords obliquely.
+  Also required a breaking change to the CLI's own argument shape (an
+  explicit `cost`/`limitation` subcommand, since a bare positional call
+  could no longer tell which check was wanted) — the existing CLI
+  round-trip tests and the `.claude/skills/pitch-cost-disclosure-check/
+  SKILL.md` example call were both updated to match, re-run, and
+  confirmed clean. 40/40 tests pass (up from 21), including the four
+  real per-tool verdicts (Braintrust's checked against a secondary-
+  sourced fixture, kept deliberately separate from the article's own
+  text so the check never uses the pitch as its own authority), the
+  consistency check correctly flagging all three levels present, and a
+  discrimination pair proving a pitch disclosing every real limitation
+  explicitly and consistently is correctly read as *not* inconsistent.
 
 ---
 
