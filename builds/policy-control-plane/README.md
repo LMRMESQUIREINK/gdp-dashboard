@@ -512,3 +512,46 @@ afterward (18 modules checked for this build, up from 17). All of this
 build's own pre-existing test files re-run individually (both the
 `unittest`-collectible ones and the four custom-runner scripts this
 build also uses), confirming zero regression from this round's work.
+
+## `policy/review_gate.py` — the 2-3-week follow-up to
+`/builds/test-integrity-guard/independent_verification_check.py`
+
+Wires that build's own evidence-independence mechanism (plus its
+`same_session_risk()` sibling) into this build's real governance
+pipeline, rather than leaving either as a standalone classifier nobody
+calls. Four files copied in unmodified from
+`/builds/test-integrity-guard/` (same cross-build-reuse convention as
+`prop_firm_*.py` elsewhere in this project, each with its own
+attribution docstring added): `test_integrity_guard.py`,
+`independent_verification_check.py`, plus the two new modules built
+there this same round, `combined_review_risk.py` (composes
+`same_session_risk()` + `IndependenceVerdict` into one
+`CombinedRiskVerdict`) and `evidence_collector.py` (classifies real
+shell-command transcripts into `EvidenceItem`s).
+
+`review_gate.py`'s own `guard_code_change_write()` refuses a code
+change *before it ever reaches* this build's existing `write_tiers.py`
+staging flow when `assess_code_change_review()` comes back
+`UNMITIGATED_HIGH_RISK` — raising `ReviewRiskTooHigh` with nothing ever
+staged. Anything else proceeds to the normal `guard_write()` tier flow
+exactly as before, with the computed verdict and reason attached to the
+result for audit. Deliberately **not** a replacement for
+`write_tiers.py`'s own `guard_write()`: that function still decides how
+much commit friction a cleared write needs (immediate/confirm/
+step_up); this gate only decides whether a code change is allowed to
+reach that decision at all. 7/7 tests pass in `test_review_gate.py`,
+including a direct check that the refusal happens before anything is
+staged (inspecting the stager's own internal write list, not just
+catching the exception) and that `INDEPENDENT_REVIEW_MITIGATES` still
+proceeds to staging rather than being silently treated as fully clean.
+
+All 97 of this build's own tests re-run after adding the five new
+files (`unittest discover` plus the four custom-runner scripts), zero
+regression. `okf_knowledge/` gained five new concept files
+(`policy-test-integrity-guard.md`, `policy-independent-verification-
+check.md`, `policy-evidence-collector.md`, `policy-combined-review-
+risk.md`, `policy-review-gate.md`) and `policy-write-tiers.md`'s own
+Consumers section was updated for the new real edge
+(`review_gate.py` imports `TierRule`/`WriteStager`/`guard_write`);
+`okf-navigator`'s `drift_check.py` confirmed zero drift across all 22
+modules in the bundle afterward (up from 18).

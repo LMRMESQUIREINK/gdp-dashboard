@@ -17,3 +17,6 @@ IMMEDIATE -- failing toward more friction, not less.
 
 - [demo-write-tiers.md](./demo-write-tiers.md) -- imports `RiskTier`/
   `TierRule` directly.
+- [policy-review-gate.md](./policy-review-gate.md) -- imports
+  `TierRule`/`WriteStager`/`guard_write` to run a code change through
+  the normal tier flow once it clears the review-risk gate.

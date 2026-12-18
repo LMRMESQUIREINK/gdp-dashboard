@@ -208,3 +208,57 @@ was originally built from (a same-session "review" that only re-reads
 its own diff, versus the real codelab's own fix — a separate QA
 session running a distinct test suite). No bug found. 37/37 total
 across the whole build (up from 26), zero regression.
+
+## All three suggested follow-ups done in one round, not a subset
+
+**Same-day — `combined_review_risk.py`**: composes
+`test_integrity_guard.same_session_risk()` with
+`independent_verification_check.IndependenceVerdict` into one named
+severity verdict (`NO_RISK_SIGNALS` / `INDEPENDENT_REVIEW_MITIGATES` /
+`UNMITIGATED_HIGH_RISK` / `REVIEW_GAP_NO_IMPLEMENTATION_RISK`) instead
+of leaving a caller to combine two booleans and an enum by hand. 7/7
+tests pass, including confirming a duplicate-check review counts the
+same as no execution at all, and that a test-only update with no
+implementation change stays clear even under the weakest review.
+
+**Within a week — `evidence_collector.py`**: closes the gap left open
+when `independent_verification_check.py` shipped — real pipelines
+don't hand-build `EvidenceItem` objects, they have a transcript of
+commands an agent actually ran. `collect_evidence_from_commands()`
+classifies real shell command strings (`pytest`, `mypy`, `ruff check`,
+`bandit -r`, `pylint`, `git diff`/`cat`/etc.) into `EvidenceItem`s
+automatically, with a deliberate safety bias: anything unrecognized is
+recorded as the weakest tier (`CLAIM`), never guessed as stronger.
+**A real bug found and fixed on the very first test run**: the first
+draft's target-extraction logic skipped known prefix words (`python3`,
+`-m`) but not the tool name itself, so `python3 -m pytest
+tests/test_orders.py` extracted the target as `"pytest"` instead of
+the real path — caught by a dedicated test for exactly that invocation
+form, fixed by also excluding the matched tool name from the scan.
+15/15 tests pass after the fix, including three full end-to-end tests
+going straight from raw command transcripts to an independence verdict
+with no hand-built `EvidenceItem` anywhere in between.
+
+**2-3 weeks (advanced) — wired into a real governance pipeline, not
+left standalone**: extended `/builds/policy-control-plane/` with
+`policy/review_gate.py`, composing all four mechanisms (copied in
+unmodified, same cross-build-reuse convention as `prop_firm_*.py`
+elsewhere in this project) into `guard_code_change_write()` — a real
+gate refusing a code change *before it reaches* that build's existing
+`write_tiers.py` staging flow when its combined review risk is
+`UNMITIGATED_HIGH_RISK`, otherwise proceeding to the normal immediate/
+confirm/step_up tier flow with the verdict attached for audit.
+Deliberately not a replacement for `guard_write()` — a change that
+clears this gate still goes through the same staging/confirmation/
+step_up-reverification flow as before; this gate only decides whether
+a code change is allowed to reach that flow at all. 7/7 new tests
+pass, including confirming the refusal happens before anything is ever
+staged (checked against the stager's own internal state) and that a
+merely-mitigated risk still proceeds with the verdict recorded rather
+than being silently treated as fully clean. All 97 of
+`policy-control-plane`'s own tests re-run to confirm zero regression;
+its `okf_knowledge/` bundle gained 5 new concept files and
+`write_tiers.md`'s Consumers section was updated for the new real
+edge — `okf-navigator`'s `drift_check.py` confirmed zero drift across
+all 22 modules in the bundle afterward (up from 18). `test-integrity-
+guard`'s own full suite (all four files) now stands at 59/59 passing.

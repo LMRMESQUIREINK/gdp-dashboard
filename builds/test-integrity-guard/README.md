@@ -184,3 +184,65 @@ resolves to `GENUINELY_INDEPENDENT` rather than being poisoned by the
 duplicate. No bug found in this module's own first draft. Both
 pre-existing test files in this build re-run to confirm zero
 regression — 37/37 total across all three files, up from 26.
+
+## Three follow-ups done in one round, not a subset
+
+**Same-day — `combined_review_risk.py`**: composes
+`test_integrity_guard.same_session_risk()` with
+`independent_verification_check.IndependenceVerdict` into one named
+severity verdict (`NO_RISK_SIGNALS` / `INDEPENDENT_REVIEW_MITIGATES` /
+`UNMITIGATED_HIGH_RISK` / `REVIEW_GAP_NO_IMPLEMENTATION_RISK`), rather
+than leaving a caller to combine two booleans and an enum by hand every
+time. 7/7 tests pass, including confirming a duplicate-check review is
+treated identically to a no-execution-at-all review (neither counts as
+mitigating), and that a standalone test update with no implementation
+change correctly stays clear even with the weakest-tier review, since
+`same_session_risk` itself requires both halves present.
+
+**Within a week — `evidence_collector.py`**: closes the gap left
+deliberately open when `independent_verification_check.py` shipped —
+real pipelines don't hand-build `EvidenceItem` objects, they have a
+transcript of commands an agent actually ran.
+`collect_evidence_from_commands()` classifies a list of real shell
+command strings (`pytest ...`, `mypy ...`, `ruff check ...`,
+`bandit -r ...`, `pylint ...`, `git diff`/`cat`/etc.) into
+`EvidenceItem`s automatically, with a deliberate safety bias: any
+command this module doesn't recognize as a known checker is recorded
+as the weakest evidence tier (`CLAIM`), never guessed into
+`EXECUTED_CHECK` or `ARTIFACT_READ`. **A real bug found and fixed on
+the very first test run**: the first draft's target-extraction logic
+skipped known prefix words (`python3`, `-m`) but not the tool name
+itself, so `python3 -m pytest tests/test_orders.py` extracted the
+target as `"pytest"` instead of the real path — caught immediately by
+a dedicated test for exactly that invocation form, fixed by also
+excluding the matched tool name from the scan. 15/15 tests pass after
+the fix, including three full end-to-end tests going straight from raw
+command transcripts to an independence verdict with no hand-built
+`EvidenceItem` anywhere in between.
+
+**2-3 weeks (advanced) — wired into a real governance pipeline, not
+left as a standalone classifier**: extended
+`/builds/policy-control-plane/` with `policy/review_gate.py`,
+composing all four of this build's mechanisms (copied in unmodified,
+same cross-build-reuse convention as `prop_firm_*.py` elsewhere in this
+project) into `guard_code_change_write()` — a real gate that refuses a
+code change *before it ever reaches* `write_tiers.py`'s existing
+`guard_write()` staging flow when its combined review risk is
+`UNMITIGATED_HIGH_RISK`, and otherwise proceeds to the normal
+immediate/confirm/step_up tier flow with the computed verdict attached
+for audit. Deliberately NOT a replacement for `guard_write()` — a
+change that clears this gate still goes through staging, confirmation,
+and (for `step_up`) fresh re-verification exactly as before; this gate
+only decides whether a code change is allowed to reach that flow at
+all. 7/7 new tests pass, including confirming the refusal happens
+*before* anything is ever staged (checked directly against the
+stager's own internal state, not just the raised exception) and that
+a merely-mitigated risk still proceeds with the verdict recorded,
+rather than being silently treated as fully clean. All 97 of
+`policy-control-plane`'s own tests re-run to confirm zero regression;
+its `okf_knowledge/` bundle gained 5 new concept files
+(`test_integrity_guard.py`, `independent_verification_check.py`,
+`evidence_collector.py`, `combined_review_risk.py`, `review_gate.py`)
+and `write_tiers.md`'s own Consumers section was updated for the new
+real edge — `okf-navigator`'s `drift_check.py` confirmed zero drift
+across all 22 modules in the bundle afterward.

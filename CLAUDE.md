@@ -9337,6 +9337,52 @@ yourself every time.
   own actual fix — a separate QA session running a distinct test suite).
   No bug found. 37/37 total across the whole build (up from 26), zero
   regression.
+- **All three suggested follow-ups on `independent_verification_check.py`
+  done in one round, not a subset.** Addendum in
+  `/notes/agentic-software-factories-analysis.md`. (1) **Same-day —
+  `combined_review_risk.py`**, added to `/builds/test-integrity-guard/`:
+  composes `same_session_risk()` with `IndependenceVerdict` into one
+  named severity verdict (`NO_RISK_SIGNALS`/`INDEPENDENT_REVIEW_
+  MITIGATES`/`UNMITIGATED_HIGH_RISK`/`REVIEW_GAP_NO_IMPLEMENTATION_RISK`)
+  rather than leaving a caller to combine two booleans and an enum by
+  hand every time. 7/7 tests pass. (2) **Within a week —
+  `evidence_collector.py`**: closes the gap left deliberately open when
+  the independence checker shipped — real pipelines have a transcript of
+  commands an agent actually ran, not hand-built `EvidenceItem` objects.
+  `collect_evidence_from_commands()` classifies real shell commands
+  (pytest/mypy/ruff/bandit/pylint/git-diff/cat/etc.) automatically, with
+  a deliberate safety bias: anything unrecognized defaults to the
+  weakest evidence tier, never guessed stronger. **A real bug found and
+  fixed on the very first test run**: the target-extraction logic
+  skipped known prefix words (`python3`, `-m`) but not the matched tool
+  name itself, so `python3 -m pytest tests/test_orders.py` extracted
+  `"pytest"` as the target instead of the real path — fixed by also
+  excluding the tool name from the scan. 15/15 tests pass after the fix,
+  including three end-to-end tests going straight from raw command
+  transcripts to an independence verdict with no hand-built evidence
+  object anywhere in between. (3) **2-3 weeks (advanced) — wired into a
+  real governance pipeline**: extended `/builds/policy-control-plane/`
+  with `policy/review_gate.py`, composing all four mechanisms (copied in
+  unmodified, same cross-build-reuse convention as `prop_firm_*.py`
+  elsewhere in this project) into `guard_code_change_write()` — refuses
+  a code change *before it ever reaches* that build's existing
+  `write_tiers.py` staging flow when the combined review risk is
+  `UNMITIGATED_HIGH_RISK`, otherwise proceeding to the normal tier flow
+  with the verdict attached for audit. Deliberately not a replacement
+  for `guard_write()` — a cleared change still goes through the same
+  staging/confirmation/step_up flow as before; this gate only decides
+  whether a code change is allowed to reach that flow at all. 7/7 new
+  tests pass, including confirming the refusal happens before anything
+  is ever staged (checked against the stager's own internal state, not
+  just the raised exception) and that a merely-mitigated risk still
+  proceeds with the verdict recorded rather than being silently treated
+  as fully clean. All 97 of `policy-control-plane`'s own tests re-run to
+  confirm zero regression; its `okf_knowledge/` bundle gained 5 new
+  concept files and `write_tiers.md`'s own Consumers section was updated
+  for the new real edge — `okf-navigator`'s `drift_check.py` confirmed
+  zero drift across all 22 modules in the bundle afterward (up from 18).
+  `test-integrity-guard`'s own full suite now stands at 59/59 passing
+  (up from 37).
 
 ---
 
