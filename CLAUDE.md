@@ -9437,6 +9437,71 @@ yourself every time.
   TDI landed back in the ambiguous band); fixed by changing all three
   relevant signals together, a more realistic effect of actually finding
   the right approach.
+- **Deep analysis + new build from a bare zip upload: `MarinaWyss/
+  evaluating-ai-systems`** — the real, public companion repo for "AI
+  Evals Full Course" (confirmed via web search: a real author profile,
+  active recent PRs), built around a fictional "BeefCake Fitness"
+  customer-support bot across a seven-notebook AI-evals curriculum. Full
+  write-up in `/notes/evaluating-ai-systems-analysis.md`. Checked
+  `/builds/` first for six named mechanisms (Rogan-Gladen correction,
+  TPR/TNR, bootstrap-corrected pass rate, McNemar's exact test, the swap
+  test, retrieval metrics) — genuinely new territory, only prose mentions
+  of unrelated sources turned up. Deliberately scoped to the repo's own
+  Module 5 "can you trust this LLM judge" theme rather than all six
+  surveyed mechanisms at once. **Built**: `/builds/llm-judge-trust-kit/`
+  — read `beefcake/judge.py`/`evals.py` in full, then independently
+  reimplemented (plain lists/dicts, no pandas) `tpr_tnr()`, `rogan_
+  gladen()` (the real epidemiological correction formula, requiring
+  `tpr + tnr > 1`), `corrected_pass_rate()` (a bootstrap 95% interval,
+  deliberately preserving the source's own subtlety of correcting
+  already-rounded TPR/TNR on every resample rather than "fixing" it),
+  `mcnemar_exact()` (an exact paired binomial test on flipped cases
+  only), and `swap_test()` plus a new addition, `position_bias_rate()`
+  (the source's own function returns only raw per-pair rows; this
+  project added the summary statistic). Every formula's expected value
+  was hand-verified via a standalone script before the corresponding test
+  assertion was written. 22/22 tests pass on the first run — no bug
+  found, stated plainly rather than manufactured — including a
+  position-biased judge stub correctly flagged 100% inconsistent, a
+  content-based judge stub correctly flagged 100% consistent, and an
+  unclear-verdict judge correctly excluded from the inconsistency-rate
+  denominator rather than miscounted. **A secondary finding, on-theme for
+  a repo about trusting judges**: BeefCake's `llm.py` names its default
+  models via LiteLLM's `provider/model` convention
+  (`anthropic/claude-sonnet-5`, `openai/gpt-6-luna`), a string shape
+  this project's existing `/builds/model-roster-staleness-checker/`
+  completely failed to recognize — confirmed directly, zero mentions
+  extracted by its prose-oriented regexes. Extended that build with
+  `litellm_extractor.py` (`extract_litellm_mentions()`), scoped to the
+  three vendor conventions actually evidenced in this source (Anthropic/
+  OpenAI/Gemini). Found: BeefCake's own default **judge** model for
+  Anthropic users — the model grading every other model's output in this
+  repo's whole trust-the-judge module — is `claude-sonnet-5`, a real but
+  superseded Anthropic ID, confirmed well-evidenced (not speculative) via
+  this session's own system-prompt model table, which lists it as a
+  distinct, real, now-replaced generation, not an alias for the current
+  `claude-sonnet-5-5`. A second OpenAI finding (`gpt-6-sol` reading as
+  superseded) was honestly flagged ambiguous rather than asserted with
+  the same confidence: its identifier carries no minor-version digit at
+  all, and whether that means "version 6.0 specifically" couldn't be
+  resolved from the string alone. Both real Gemini mentions correctly
+  reported NOT_ASSESSABLE rather than falsely matched against the
+  catalog's unrelated `google/gemma` entry — the existing catalog has no
+  `google/gemini` row at all. **One genuine pre-existing catalog gap
+  found and fixed while testing, not a module bug**: the catalog had
+  Anthropic entries for Opus/Fable/Sonnet but none for Haiku, so
+  BeefCake's real, current `claude-haiku-5-5` bot default initially read
+  NOT_ASSESSABLE instead of confirmed-current — fixed by adding a real,
+  evidenced `anthropic/haiku → (5, 5)` row, same source class as the
+  catalog's other Anthropic rows. 13 new tests (33/33 total across the
+  build, up from 20), zero regression on the pre-existing suite.
+  Deliberately not built this round: retrieval metrics
+  (`hit_rate`/`recall`/`precision`/`reciprocal_rank`/`ndcg`, a real,
+  careful section-ID-based implementation read in full), Cohen's kappa +
+  Wilson interval, and the source's CI gate (`gate(results,
+  suite_threshold, per_check)` — checked against this project's existing
+  `gate_floor_checker` and confirmed genuinely different, not duplicated)
+  — each a named next-move rather than rushed in alongside the rest.
 
 ---
 

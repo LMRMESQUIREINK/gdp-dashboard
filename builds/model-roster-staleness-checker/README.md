@@ -71,13 +71,73 @@ with real material instead of a synthetic fixture.
 - A vendor/family combination absent from the catalog is reported as
   `NOT_ASSESSABLE`, never silently treated as current.
 
+## Extension: a second extractor for LiteLLM's `provider/model` format
+
+Built while analyzing `MarinaWyss/evaluating-ai-systems` (the companion
+repo for "AI Evals Full Course," full write-up in
+`/notes/evaluating-ai-systems-analysis.md`). That repo's `beefcake/llm.py`
+names its default models via LiteLLM's `provider/model` convention —
+lowercase, hyphenated, no spaces (`anthropic/claude-sonnet-5`,
+`openai/gpt-6-luna`, `gemini/gemini-3.5-flash-lite`) — a different string
+shape entirely from the human-prose names (`Claude Sonnet 5`) the existing
+`extract_mentions()` was built and tested against.
+
+**Confirmed, not assumed:** running `extract_mentions()` against the real,
+unmodified `beefcake/llm.py` text returns **zero mentions**. `litellm_
+extractor.py`'s new `extract_litellm_mentions()` closes that gap for the
+three vendor conventions actually evidenced in that real source (Anthropic,
+OpenAI, Gemini) — not a general LiteLLM-identifier parser for every vendor
+`catalog.py` covers, since no real source using the others' LiteLLM
+identifiers was available to test against this round.
+
+Run against the real `beefcake/llm.py` text, this surfaces one
+well-evidenced finding and two honestly-flagged limitations:
+
+- **`anthropic/claude-sonnet-5`** — BeefCake's own default **judge** model
+  for Anthropic users (the model meant to grade every other model's
+  output in this repo's whole Module 5: TPR/TNR, Rogan-Gladen correction,
+  swap test) is `claude-sonnet-5`, a real but non-current Anthropic model
+  ID. Confirmed directly, not inferred: this session's own system-prompt
+  model table lists both `claude-sonnet-5-5` (current Sonnet) and,
+  separately, `claude-sonnet-5` (the prior Sonnet generation it replaced)
+  as two distinct real rows — `claude-sonnet-5` is not an alias for the
+  latest 5.x snapshot. A SUPERSEDED finding, well-evidenced.
+- **`openai/gpt-6-sol`** — mechanically reads as SUPERSEDED against the
+  catalog's `openai/sol → (6, 1)` entry, but flagged honestly ambiguous:
+  OpenAI's LiteLLM identifiers here carry no minor-version digit at all
+  (unlike Anthropic's `claude-<family>-<major>-<minor>` convention), and
+  whether that means "version 6.0 specifically" or just "the model line,
+  independent of the live dot-release" couldn't be resolved from the
+  identifier string alone — no OpenAI LiteLLM-identifier documentation
+  was available to check.
+- **`gemini/gemini-3.5-flash-lite`, `gemini/gemini-3.8-flash`** — both
+  correctly report NOT_ASSESSABLE: `catalog.py` has no `google/gemini`
+  entry at all (only `google/gemma`, a different Google model family),
+  and this module deliberately keeps "gemini" and "gemma" as distinct
+  families so a Gemini mention is never silently matched against Gemma's
+  catalog row.
+
+**One genuine catalog gap found and fixed while testing, not a module
+bug**: `catalog.py` (built in an earlier round) had Anthropic entries for
+Opus/Fable/Sonnet but none for Haiku, so BeefCake's real, current
+`claude-haiku-5-5` bot default initially reported NOT_ASSESSABLE rather
+than "current" — not wrong, but a missed confirmation. Fixed by adding a
+real, evidenced `anthropic/haiku → (5, 5)` catalog row, sourced to this
+session's own system-prompt model table (the same source class as the
+catalog's other Anthropic rows).
+
 ## Files
 
 - `model_roster_checker.py` — `extract_mentions()`, `check_staleness()`,
   `format_findings()`, plus a small CLI (`python3 model_roster_checker.py
   <text-file>`).
-- `catalog.py` — the real, dated catalog built this round.
-- `test_model_roster_checker.py` — 16 tests.
+- `catalog.py` — the real, dated catalog built this round (now includes
+  Anthropic's Haiku family, added this round).
+- `litellm_extractor.py` — `extract_litellm_mentions()`, the LiteLLM
+  `provider/model` extractor added this round, plus its own small CLI.
+- `test_model_roster_checker.py` — 20 tests (unchanged count carried
+  forward; see `test_litellm_extractor.py` for this round's additions).
+- `test_litellm_extractor.py` — 13 new tests for the LiteLLM extractor.
 
 ## Proof
 

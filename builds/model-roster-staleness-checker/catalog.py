@@ -32,6 +32,11 @@ CURRENT_CATALOG = [
         source_note="claude-api skill's cached model table",
     ),
     CatalogEntry(
+        vendor="anthropic", family="haiku", latest_version=(5, 5),
+        as_of=date(2026, 12, 18),
+        source_note="this session's own system-prompt model reference table",
+    ),
+    CatalogEntry(
         vendor="openai", family="sol", latest_version=(6, 1),
         as_of=date(2026, 12, 7),
         source_note="OpenAI's own 'introducing-gpt-6-1-sol' announcement page",
