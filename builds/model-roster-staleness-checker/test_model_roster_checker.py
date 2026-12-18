@@ -36,6 +36,24 @@ Qwen 3.8 is an occasional alternative in my setup.
 DeepSeek V4.1 Flash, Gemma 4, and MiniMax M3 are part of my regular-task lineup.
 """
 
+# Two real sentences, copied verbatim, from "The AI Models Handbook for
+# Developers" (Vijayasekhar Deepak, 2026) -- the chapter-title line that
+# names a distinct, separately branded coding product, and a separate
+# chapter's line naming the general-purpose open-weight flagship. Found a
+# real, reproducible bug against this exact text: before the fix below,
+# `\bKimi\s+K(\d+)\b` (no decimal group) matched only "K2" out of "K2.7"
+# (a literal "." is a valid word-boundary transition right after a
+# digit), silently truncating the minor version and conflating a
+# distinctly-branded coding product with the tracked general "kimi-k"
+# family entry.
+KIMI_DECIMAL_TEXT = (
+    "The Best AI Coding Models Explained (2026): Kimi K2.7 Code, Devstral, "
+    "LongCat & More\n"
+    "Kimi K3 is the leading open-weight flagship model, offering "
+    "near-frontier performance while remaining downloadable and "
+    "self-hostable."
+)
+
 # A real sentence from THIS PROJECT'S OWN prior round (CLAUDE.md status log,
 # the "Colibrì" model-list finding), describing models that were confirmed
 # real and current at the time -- now a genuine, authentic stale-reference
@@ -93,6 +111,42 @@ class TestExtractMentionsOnRealArticle(unittest.TestCase):
         glm_mentions = [m for m in self.mentions if m.vendor == "zhipu"]
         self.assertEqual(len(glm_mentions), 2)
         self.assertTrue(all(m.variant == "flash" for m in glm_mentions))
+
+
+class TestKimiDecimalVersionNotTruncated(unittest.TestCase):
+    """Regression test for the real bug found against the AI Models
+    Handbook: a decimal Kimi version must not be silently truncated to
+    its integer part, and a "Code"-suffixed mention must carry that as a
+    recorded (never flag-deciding) variant, distinct from the bare,
+    general-purpose flagship mention in the same text."""
+
+    def setUp(self):
+        self.mentions = extract_mentions(KIMI_DECIMAL_TEXT)
+        self.by_raw = {m.raw_name: m for m in self.mentions}
+
+    def test_decimal_version_is_captured_in_full(self):
+        m = self.by_raw["Kimi K2.7 Code"]
+        self.assertEqual(m.version, (2, 7))
+
+    def test_code_suffix_recorded_as_variant(self):
+        m = self.by_raw["Kimi K2.7 Code"]
+        self.assertEqual(m.variant, "code")
+
+    def test_bare_flagship_mention_has_no_variant(self):
+        m = self.by_raw["Kimi K3"]
+        self.assertEqual(m.version, (3, 0))
+        self.assertIsNone(m.variant)
+
+    def test_variant_is_recorded_but_never_decides_staleness(self):
+        # Kimi K2.7 Code is genuinely behind the tracked "kimi-k" family
+        # (catalog records (3, 0) as current) -- the fix corrects the
+        # *version number*, it doesn't exempt a "Code"-variant mention
+        # from the same staleness check every other mention gets.
+        findings = check_staleness(self.mentions, CURRENT_CATALOG)
+        by_raw = {f.mention.raw_name: f for f in findings}
+        self.assertEqual(by_raw["Kimi K2.7 Code"].status, "SUPERSEDED")
+        self.assertEqual(by_raw["Kimi K2.7 Code"].catalog_entry.latest_version, (3, 0))
+        self.assertNotIn("Kimi K3", by_raw)
 
 
 class TestRealArticleIsFullyCurrent(unittest.TestCase):

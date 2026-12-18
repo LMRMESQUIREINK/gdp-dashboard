@@ -9211,6 +9211,81 @@ yourself every time.
   consistency check correctly flagging all three levels present, and a
   discrimination pair proving a pitch disclosing every real limitation
   explicitly and consistently is correctly read as *not* inconsistent.
+- **Ninth `ruthless-gate` round, and the first with an explicit "then
+  build an app" instruction attached**: a bare 600-page PDF upload, "The
+  AI Models Handbook for Developers" (2026 Edition), Vijayasekhar
+  Deepak — the same author/byline this project has already analyzed via
+  many individual articles (the "Week 19"-"Week 28" newsletter-survey
+  series, "My Practical Guide to Choosing Between Closed and Open AI
+  Models," "Karpathy's Agentic Engineering Lifecycle Explained," "What
+  Is Zerolang?," "You Don't Need Long Context," "AI Engineer vs FDE," "5
+  Beginner AI Projects"), confirmed via the PDF's own Author metadata
+  field, not assumed from the title. Full pointer in
+  `/notes/ai-models-handbook-gate-analysis.md`; verdict page at
+  `/builds/ai-models-handbook-gate/`. Measured first (pdftotext,
+  sha256, chapter line-boundaries); the sha256's apparent 65-character
+  length on a casual read was directly re-verified at exactly 64 via
+  `echo -n <hash> | wc -c` before being trusted — a real self-check,
+  resolved with no actual error found. **The headline finding**: the
+  book states its own staleness-risk principle three times (its own
+  opening disclaimer, a named "Mistake #5," its closing line) — and
+  running this project's own pre-existing `/builds/
+  model-roster-staleness-checker/` against the book's real text found a
+  live instance of that exact mistake: GLM 5.3's real, confirmed August
+  14, 2026 release predates the Handbook's own stamped PDF
+  `CreationDate` of August 16, 2026 by two days, yet the book names
+  "GLM 5.2" ten times and "GLM 5.3" zero times in 600 pages. **A real
+  bug found and fixed in that pre-existing tool, not a Handbook fault**:
+  its Kimi regex (`\bKimi\s+K(\d+)\b`, no decimal group) truncated "Kimi
+  K2.7" to "K2" against the Handbook's own real sentence (a literal `.`
+  is a valid word-boundary transition right after a digit), conflating
+  the book's distinctly-branded "Kimi K2.7 Code" coding product with the
+  tracked general flagship family — fixed with 4 new regression tests
+  (that tool's suite: 16 → 20). **Direction checked before any finding
+  was named**: of the tool's 13 raw staleness results, 10 are fully
+  explained by the catalog's own "latest version" postdating the
+  Handbook's own creation date (not a fault — none of those versions
+  existed yet in August), 1 is the genuine GLM miss above (plus a
+  second, tool-independent miss found by manual cross-check — bare
+  "Qwen 3" vs. the real Qwen3.8, released 13 days before the Handbook),
+  1 is a genuine same-day coincidence (Grok 4.6 shipped the exact date
+  the book's own "Last reviewed" box states), and the last 1 (Kimi
+  K2.7 Code) turned out, on checking Moonshot's real K3 launch date
+  (a month before the Handbook), to be an apples-to-oranges
+  product-identity mismatch rather than a staleness fault at all. **A
+  clean, unworked-arithmetic gap, not a wrong answer**: the book's own
+  "cost per successful outcome" teaching device appears four times
+  across three chapters, each implying "the cheaper option might
+  actually cost more once you account for failures" — recomputed by
+  hand in all four cases, one ties exactly ($1.00/usable output for
+  both) and the other three never produce the implied reversal; in the
+  sharpest case the missing retry-cost number that would make the
+  reversal real comes out to roughly $0.28, never stated anywhere in
+  the book. 16 findings total (11 credit, 5 stop) — credit-heavy,
+  reflecting a source genuinely disciplined about avoiding benchmark-
+  score fabrication (109 "benchmark" mentions, zero cited industry
+  benchmark scores anywhere, every numeric example explicitly labeled
+  hypothetical), a Model Scorecard framework whose 7 weights sum to
+  exactly 100%, and zero self-promotional CTA or paywall language in
+  600 pages. **Built, per this round's explicit instruction**:
+  `/builds/model-decision-toolkit/` — a real, zero-dependency, local
+  HTML/CSS/JS app operationalizing both credited mechanisms: a Model
+  Scorecard tab (live-validated to sum to exactly 100) and a Cost Per
+  Success tab (computes cost-per-success for any two candidates plus the
+  exact breakeven retry-cost number the book's four examples always
+  imply but never state). 22/22 pure-logic tests (reproducing all four
+  of the book's worked examples correctly this time) and 17/17 real-
+  Chromium UI tests pass, screenshots clean at 1280px/375px on the first
+  real run. **A real self-correction made mid-build, caught by the
+  gate's own test suite**: the first draft of the 13-way staleness
+  breakdown summed to 14, not 13 — tracing it down found the Qwen3.8
+  case had been wrongly double-counted inside the tool's own 13
+  findings when it was actually found entirely outside that set, and
+  separately that Kimi K3's real launch date (not checked in the first
+  draft) predates the Handbook by over a month, reclassifying that
+  finding from an assumed genuine miss into the product-mismatch case
+  above — both corrections are now the published breakdown, not
+  silently absorbed into a rounder-sounding earlier draft.
 
 ---
 

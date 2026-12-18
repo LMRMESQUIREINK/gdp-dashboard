@@ -90,8 +90,23 @@ _PATTERNS = [
      "openai", lambda m: m.group(3).lower()),
     # xAI
     (re.compile(r"\bGrok\s+(\d+)\.(\d+)\b"), "xai", lambda m: "grok"),
-    # Moonshot AI
-    (re.compile(r"\bKimi\s+K(\d+)\b"), "moonshot", lambda m: "kimi-k"),
+    # Moonshot AI. The decimal group is optional (Moonshot ships both
+    # whole-number releases like "Kimi K3" and point releases like
+    # "Kimi K2.7") -- an earlier version of this pattern had no decimal
+    # group at all, so `\d+` + a trailing `\b` matched just "K2" out of
+    # "K2.7" (a `.` is a valid word-boundary transition), silently
+    # truncating the minor version. Found against a real 600-page PDF
+    # ("The AI Models Handbook for Developers") that names a distinct,
+    # separately-branded coding product, "Kimi K2.7 Code", which the
+    # truncated bug reported as a bare, decimal-free "Kimi K2".
+    # "Code" is captured as a variant (same treatment as DeepSeek's
+    # Flash/Pro below) because the same source names a separately
+    # branded coding product, "Kimi K2.7 Code", every single time
+    # alongside a general-purpose "Kimi K3" with no suffix at all --
+    # recorded so a human reading the findings can tell the two apart,
+    # never used by this tool to decide what's stale (see module
+    # docstring: variant/tier is not part of the staleness mechanism).
+    (re.compile(r"\bKimi\s+K(\d+)(?:\.(\d+))?(?:\s+(Code))?\b"), "moonshot", lambda m: "kimi-k"),
     # Zhipu / Z.ai
     (re.compile(r"\bGLM[\s-]?(\d+)\.(\d+)(?:\s+(Flash))?\b"), "zhipu", lambda m: "glm"),
     # Alibaba
@@ -119,7 +134,11 @@ def extract_mentions(text: str) -> List[ModelMention]:
                 major, minor, _line = groups
                 version = (int(major), int(minor) if minor else 0)
                 variant = None
-            elif vendor in ("moonshot", "google", "minimax"):
+            elif vendor == "moonshot":
+                major, minor, variant_raw = groups
+                version = (int(major), int(minor) if minor else 0)
+                variant = variant_raw.lower() if variant_raw else None
+            elif vendor in ("google", "minimax"):
                 (n,) = groups
                 version = (int(n), 0)
                 variant = None
