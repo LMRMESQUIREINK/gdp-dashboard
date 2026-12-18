@@ -115,3 +115,96 @@ this build's own first draft, stated plainly rather than manufactured.
 - A live `git diff`-based integration — the module takes two source
   strings directly, matching this project's standing "caller supplies
   what it already knows" discipline.
+
+## Addendum: a fuller version of the same article arrived, reconciled rather than redone
+
+The same article (identical title, identical author/byline) was pasted
+again, considerably fuller than the excerpt this note and
+`/builds/test-integrity-guard/` were originally built from. Per this
+project's standing "diff a repeat upload before touching anything"
+rule, checked against this note's existing coverage before doing
+anything, rather than redone from scratch.
+
+**New sections confirmed not previously covered**: a "Traditional
+Software Factory" section citing the US DoD's "Enterprise DevSecOps
+Fundamentals"; the full eight-layer architecture spelled out in detail
+(the original round had already named and mapped five of the eight —
+Context Engineering, Agent Orchestration, Tool Integration, Governance
+and Security, Verification — against this project's own portfolio; this
+fuller version adds "Work Intake and Requirement Understanding" and
+"Artifact Management and Delivery" as two more named layers, neither
+separately mapped before); an 11-stage end-to-end workflow example; a
+"Multi-Agent Engineering"/Planner-Executor-Reviewer section expanding on
+a pattern already cited via the systematic literature review in the
+original round; a genuinely new concept, "Factory Engineering"
+(engineering the system that *produces* software as a discipline
+distinct from engineering the software itself) citing "Software
+Ownership: Convergence, Flow and Accountability in Agentic Software
+Development" — the SAME citation the original round already checked and
+reported as not locatable under that exact title (closest real match:
+arXiv:2611.21623); a Software Factory Technology Stack section with a
+conceptual `AgentExecutionContract` Python interface; a new citation,
+"How to Build a Software Factory for AI Coding Agents" (2026); a
+"Measuring the Performance" section naming five dimensions and a "Cost
+per verified change" metric; a Phase 1-7 implementation roadmap with an
+explicit workflow state machine (`RECEIVED → SPECIFICATION_READY →
+PLANNED → IMPLEMENTING → VERIFYING → [FAILED → REMEDIATING → VERIFYING]
+→ REVIEW_REQUIRED → APPROVED → DELIVERED`); and an "Architectural
+Challenges and Trade-offs" section naming, among others, "Correlated
+agent failures."
+
+**New external claims checked**:
+
+| Claim | Result |
+| --- | --- |
+| US DoD's "Enterprise DevSecOps Fundamentals" defines a software factory as "a collection of people, tools, and processes that enables teams to continuously deliver value through software deployment" | **Confirmed in substance** — a real, official, multi-version DoD CIO document family exists under this exact title (v2.0 March 2021, v2.5 later); a secondary (Sonatype) summary of the primary PDF gives a near-identical paraphrase ("...enables teams to continuously deliver value by deploying software to meet the needs of..."). The primary PDF itself wasn't fetched to confirm the article's wording verbatim — reported as confirmed-in-substance, not word-for-word verified. |
+| "How to Build a Software Factory for AI Coding Agents" (2026 discussion) | **Not located under this exact title** — web search surfaced a genuine wave of similarly-themed real 2026 pieces (O'Reilly's "The Agentic Software Factory Hierarchy of Needs," Mastra's TypeScript build guide, LaunchDarkly's "build a software factory small enough to understand," Warp's "What is a software factory, and what does it take to build one?," a freeCodeCamp Claude Code handbook), none matching this literal title — the same "a real, active genre exists; this exact title doesn't" outcome as the original round's "Software Ownership..." citation, not disputed, reported as unconfirmed under the stated name. |
+
+**Mapped against this project's own portfolio, same discipline as the
+original round, before building anything**: the two newly-detailed
+layers (Work Intake, Artifact Management) don't have a dedicated
+existing build, but neither names a checkable mechanism narrow enough
+to build from on its own (Work Intake is "turn unstructured text into a
+spec," which is a generic LLM-extraction task with no deterministic
+check to build; Artifact Management's immutable/traceable build
+artifact is already structurally what `/builds/run-terminal-ledger/`
+and `/builds/manifest-drift-guard/` cover in spirit). The Phase 1-7
+roadmap's explicit state machine substantially overlaps
+`/builds/orchestration-decision-engine/`'s retry-bounded
+Observe→Evaluate→Choose→Execute→Verify loop and
+`/builds/agent-checkpoint-layer/`'s durable, human-gated state outside
+the LLM conversation — building a third, differently-named state
+machine on top of two that already cover this ground would be the
+"a third tool solving the same shape of problem" outcome this project's
+own discipline explicitly avoids. The "Measuring the Performance"
+section's "Cost per verified change" metric is the exact same shape as
+`/builds/ai-system-design-toolkit/delivery_economics.py`'s
+`cost_per_accepted_outcome()`, built from an unrelated earlier source —
+also not rebuilt.
+
+**The one genuine gap**: "Correlated agent failures" — "Multiple agents
+using the same model and context may share the same incorrect
+assumptions. Independent verification requires genuinely separate
+evidence and validation paths, not merely another agent agreeing with
+the first" — read alongside the article's own, separately-stated
+"the Reviewer should not simply receive the Executor's explanation and
+trust it," names a mechanism nothing in this project's portfolio
+covers: a check for whether a review step's own evidence is genuinely
+independent of what the thing it's reviewing already produced, as
+distinct from `defender-loop-verifier`'s re-detonation of one specific
+claim.
+
+**Built**: `independent_verification_check.py`, added to the existing
+`/builds/test-integrity-guard/` (same build, same source article, per
+this project's "extended in place" convention for a fuller version of
+an already-analyzed article) — classifies a reviewer's evidence set
+against an implementer's into `NO_INDEPENDENT_EXECUTION` (pure claims/
+re-reads), `DUPLICATE_CHECK_NOT_INDEPENDENT` (the reviewer only reran
+checks the implementer already ran, same tool and target), or
+`GENUINELY_INDEPENDENT` (at least one check using a different tool,
+target, or both). 11/11 new tests pass, including a scenario
+reproducing the same correlated-failure risk `test_integrity_guard.py`
+was originally built from (a same-session "review" that only re-reads
+its own diff, versus the real codelab's own fix — a separate QA
+session running a distinct test suite). No bug found. 37/37 total
+across the whole build (up from 26), zero regression.

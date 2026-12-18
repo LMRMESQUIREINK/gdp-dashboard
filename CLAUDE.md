@@ -9286,6 +9286,57 @@ yourself every time.
   finding from an assumed genuine miss into the product-mismatch case
   above — both corrections are now the published breakdown, not
   silently absorbed into a rounder-sounding earlier draft.
+- **A fuller version of an already-analyzed article arrived, reconciled
+  via Addendum rather than redone**: the same "Agentic AI Software
+  Factories: The Evolution of Software Engineering into Autonomous
+  Production Systems" article (DhanushKumar) was pasted again,
+  considerably fuller than the original round's excerpt — confirmed by
+  diffing against `/notes/agentic-software-factories-analysis.md`
+  before touching anything, per this project's standing rule. New
+  sections: a US DoD "Enterprise DevSecOps Fundamentals" citation
+  (confirmed real, a genuine multi-version official document family,
+  though not fetched to verify the article's paraphrase word-for-word);
+  two more named architecture layers (Work Intake, Artifact Management);
+  a new citation, "How to Build a Software Factory for AI Coding
+  Agents," not located under that exact title (a real wave of similarly
+  -themed 2026 pieces exists — O'Reilly, Mastra, LaunchDarkly, Warp —
+  none matching this literal name, same "a real genre exists, this
+  exact title doesn't" outcome as the original round's "Software
+  Ownership..." citation); a named "Factory Engineering" concept
+  (re-citing that same unlocated "Software Ownership..." source); a
+  "Cost per verified change" metric (the same shape as
+  `/builds/ai-system-design-toolkit/delivery_economics.py`'s
+  `cost_per_accepted_outcome()`, not rebuilt); and an explicit Phase 1-7
+  roadmap with a named workflow state machine (substantially overlapping
+  `/builds/orchestration-decision-engine/` and
+  `/builds/agent-checkpoint-layer/`, also not rebuilt — a third
+  differently-named state machine solving the same shape of problem
+  would be exactly the duplicate-building this project's own discipline
+  avoids). **The one genuine gap**: the article's own "Correlated agent
+  failures" risk ("multiple agents using the same model and context may
+  share the same incorrect assumptions... independent verification
+  requires genuinely separate evidence and validation paths, not merely
+  another agent agreeing with the first"), read alongside its own
+  separately-stated "the Reviewer should not simply receive the
+  Executor's explanation and trust it" — a mechanism distinct from
+  `defender-loop-verifier`'s re-detonation of one specific crash claim,
+  which nothing in this project's portfolio covered: whether a review
+  step's own evidence genuinely differs from what the thing it's
+  reviewing already produced. **Built**:
+  `independent_verification_check.py`, added to the existing
+  `/builds/test-integrity-guard/` (same build, same source article) —
+  classifies a reviewer's evidence set against an implementer's into
+  `NO_INDEPENDENT_EXECUTION` (pure claims or re-reads of the
+  implementer's own artifacts), `DUPLICATE_CHECK_NOT_INDEPENDENT` (the
+  reviewer only reran checks the implementer already ran, same tool and
+  target), or `GENUINELY_INDEPENDENT` (at least one check using a
+  different tool, target, or both). 11/11 new tests pass, including a
+  scenario directly reproducing the correlated-failure risk
+  `test_integrity_guard.py` was originally built from (a same-session
+  "review" that only re-reads its own diff vs. the real Google codelab's
+  own actual fix — a separate QA session running a distinct test suite).
+  No bug found. 37/37 total across the whole build (up from 26), zero
+  regression.
 
 ---
 

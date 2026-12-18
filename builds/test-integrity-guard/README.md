@@ -126,3 +126,61 @@ plainly rather than manufactured.
   what it already knows" discipline this project's other diff/claim
   checkers follow) — wiring it to `git show HEAD~1:path` vs the working
   tree is a thin, separate integration, not core logic.
+
+## `independent_verification_check.py` — a second module, added when a fuller version of the same article arrived
+
+A fuller version of the same source article (same title, same author)
+was pasted again in full, confirmed genuinely fuller rather than
+identical (new sections: "Factory Engineering," the Software Factory
+Technology Stack, an 11-stage end-to-end workflow, a Phase 1-7
+implementation roadmap, a "Measuring the Performance" metrics section,
+and "Architectural Challenges and Trade-offs"). Full reconciliation in
+`/notes/agentic-software-factories-analysis.md`'s Addendum.
+
+Two of the article's own sentences, read together, named a second gap
+this build didn't yet cover:
+
+> "A critical implementation detail is that the Reviewer should not
+> simply receive the Executor's explanation and trust it."
+
+> "Correlated agent failures: Multiple agents using the same model and
+> context may share the same incorrect assumptions. Independent
+> verification requires genuinely separate evidence and validation
+> paths, not merely another agent agreeing with the first."
+
+Checked `/builds/` again before writing this: `defender-loop-verifier`'s
+"independent" check re-executes one specific proof-of-concept to
+confirm a crash claim — a different mechanism (re-detonating one
+thing), not a comparison of two parties' evidence sets. Nothing in this
+project checked whether a review step's own evidence genuinely differs
+from what the thing it's reviewing already produced.
+
+`check_independent_verification(record)` classifies a
+`VerificationRecord` (an implementer's evidence list + a reviewer's
+evidence list, each item tagged `CLAIM` / `ARTIFACT_READ` /
+`EXECUTED_CHECK` with a `(tool, target)` pair for executed checks) into
+one of three verdicts: `NO_INDEPENDENT_EXECUTION` (the reviewer never
+ran anything — pure claims or re-reads of the implementer's own
+artifacts), `DUPLICATE_CHECK_NOT_INDEPENDENT` (the reviewer ran
+something, but every executed check matches a `(tool, target)` pair the
+implementer already ran and reported on — re-running an identical
+deterministic check against an unchanged target surfaces nothing new,
+the exact correlated-failure risk the article names), or
+`GENUINELY_INDEPENDENT` (at least one reviewer check used a different
+tool, a different target, or both).
+
+Deliberately narrow, stated in the module's own docstring: this is not
+a semantic correctness checker — it cannot tell whether a review's
+*conclusion* is right, only whether the review touched at least one
+piece of evidence the implementation didn't already supply.
+
+11/11 new tests pass, including `TestGoogleCodelabCorrelatedFailureScenario`
+(a same-session "reviewer" that only re-reads its own diff and asserts
+correctness — flagged `NO_INDEPENDENT_EXECUTION` — versus the codelab's
+own actual fix, a separate QA session running a distinct test suite —
+correctly `GENUINELY_INDEPENDENT`) and a discrimination test proving a
+duplicated check alongside a real independent one still correctly
+resolves to `GENUINELY_INDEPENDENT` rather than being poisoned by the
+duplicate. No bug found in this module's own first draft. Both
+pre-existing test files in this build re-run to confirm zero
+regression — 37/37 total across all three files, up from 26.
