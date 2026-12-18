@@ -9383,6 +9383,60 @@ yourself every time.
   zero drift across all 22 modules in the bundle afterward (up from 18).
   `test-integrity-guard`'s own full suite now stands at 59/59 passing
   (up from 37).
+- **Deep analysis + new build from a pasted Medium article: "7 Agentic
+  AI Design Patterns for Building Reliable, Autonomous Multi-Agent
+  Systems"** (DhanushKumar, a fourth source from this author, confirmed
+  genuinely new by grep before touching anything). Full write-up in
+  `/notes/agentic-design-patterns-7-analysis.md`. A conceptual piece
+  with real, complete code for each of 7 named patterns and no external
+  claims to verify — the round's real work was mapping all seven against
+  this project's own `/builds/` before deciding what (if anything) to
+  build. **Cross-Agent Verification is already built**: its own
+  claim/evidence/artifacts checklist is the same distinction
+  `/builds/test-integrity-guard/independent_verification_check.py`
+  already makes (built from this exact author's own closely related
+  "Agentic AI Software Factories" article, then extended twice and wired
+  into `/builds/policy-control-plane/`'s real governance pipeline just
+  one round earlier) — the third time this author's series has converged
+  on the identical mechanism this project already has tested. Fan-Out,
+  Disposable Workers, External State Store, and Event-Driven Wake each
+  checked against the nearest existing build
+  (`subagent-admission-pool`/`active-falsification-harness`,
+  `ralph-loop-runner`/`agent-checkpoint-layer`,
+  `fingerprinted-ledger-prereg`/`run-terminal-ledger`/`agent-memory-
+  layer`, `managed-session-log`) and found to be real, distinct,
+  well-specified gaps — named as future-round candidates, not built this
+  round. Episodic Memory checked most carefully against `agent-memory-
+  layer`'s existing preference-memory lifecycle and confirmed genuinely
+  distinct (lessons-learned-by-task-type vs. standing user preferences)
+  — the strongest remaining next-move, also left unbuilt this round in
+  favor of testing one mechanism well. **Built**:
+  `/builds/difficulty-aware-switching/` — the one pattern with no
+  existing overlap: a faithful reimplementation of the article's own
+  Task Difficulty Index formula and exact threshold boundaries (landing
+  precisely on 0.3 or 0.7 stays in the ambiguous `llm_assisted_decision`
+  band, not the adjacent strategy), plus two real additions the article
+  names but never builds a mechanism for — `TaskDifficultyTracker`
+  (stores every evaluation per task, detects when the *selected
+  strategy itself* changes between re-evaluations) and `CalibrationLog`
+  (reports the observed failure rate per strategy as a measurement for
+  a human to act on, deliberately not an auto-tuner, since the article
+  names the discipline of calibrating from outcomes but specifies no
+  algorithm for it). Deliberately kept distinct from `/builds/
+  contextual-bandit-router/`: that build is a genuine self-adjusting
+  Thompson-sampling bandit, while TDI is a fixed, human-calibrated
+  formula — conflating the two would misrepresent what the source
+  proposes. 28/28 tests pass, including the article's own formula
+  reproduced exactly against two hand-computed signal sets and a direct
+  reproduction of its own named "difficulty is not static" scenario (a
+  task re-evaluating from breadth-first into depth-first territory after
+  a simulated discovery). **One real bug found and fixed on the first
+  test run, in this round's own test fixture, not the module**: the
+  first draft's "discovery" scenario only changed `evidence_confidence`,
+  which wasn't enough to cross the depth-first threshold (the recomputed
+  TDI landed back in the ambiguous band); fixed by changing all three
+  relevant signals together, a more realistic effect of actually finding
+  the right approach.
 
 ---
 
