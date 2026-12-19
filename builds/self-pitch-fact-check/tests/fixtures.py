@@ -264,3 +264,54 @@ app/Jobs/Auth/CreateUser.php, CreateCompany.php, Document/CreateDocument.php
 (! $limit->action_status) { throw new NotAllowed($limit->message); }
 -- called unconditionally, with no is_cloud() gate, for every install.
 """
+
+# ---------------------------------------------------------------------------
+# Completeness-claim fixtures: the ReStructure AI "chip" roadmap round.
+#
+# The earlier /builds/restructure-ai-gate/ round read a secondary
+# article's own embedded diagram directly (cropped quadrants, 4x
+# upscaled) and found six fully-labeled department boxes with their
+# own internal sub-flow diagrams: Marketing, Sales, Customer Success,
+# Operations, Finance, Risk & Legal -- presented as six parts of one
+# already-functioning system (the article's own screenshot cutoff left
+# whether a claimed ninth/tenth department exists below the fold
+# genuinely unconfirmed, a coverage limit, not a false-count finding).
+#
+# This round, the user pasted the actual content of three
+# re-structure.ai capability/product pages directly (the domain itself
+# stayed blocked -- 403 connect_rejected -- confirmed again this
+# round), giving real PRIMARY-SOURCE text from the apparent operator's
+# own site for the first time, rather than only a secondary article
+# about it. The product is branded "Reese" there, not "ReStructure AI"
+# or "Jev" by name on these specific pages -- noted as a real, open
+# question (same brand/domain, different product name on the primary
+# pages vs. the secondary coverage), not resolved either way.
+#
+# The m1 page ("Reese M1 . Marketing") gives the real, current product
+# roadmap table, quoted in substance from "The lineup" section:
+#   Reese M1 . Marketing -- Available now (36 agents across research,
+#     content, creative, distribution, email, and analytics)
+#   Reese M1 . Sales -- Next (prospecting, follow-ups, proposals,
+#     pipeline updates, handed leads straight from Marketing)
+#   Reese M1 . Ops -- Planned (invoices, scheduling, reporting, admin)
+# Customer Success, Finance, and Risk & Legal -- three of the six
+# departments the earlier gate round's diagram showed as fully-labeled,
+# already-functioning boxes -- appear NOWHERE in this real roadmap
+# table, not even as a fourth "Planned" row.
+RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS = (
+    "Marketing",
+    "Sales",
+    "Customer Success",
+    "Operations",
+    "Finance",
+    "Risk & Legal",
+)
+
+# "Operations" is mapped to the real roadmap's own "Ops" label as the
+# obvious short form -- a reasonable, stated mapping, not an exact
+# string match assumed silently.
+RESTRUCTURE_M1_LINEUP_STATUS = {
+    "Marketing": "Available now",
+    "Sales": "Next",
+    "Operations": "Planned",
+}

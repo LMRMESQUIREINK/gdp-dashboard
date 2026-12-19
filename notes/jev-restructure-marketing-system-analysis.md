@@ -156,3 +156,89 @@ note instead of forced into code. Also not attempted: re-fetching
 `re-structure.ai` by any other route (both tried mirrors are also
 blocked, same restriction class as every other blocked-domain finding
 in this project).
+
+---
+
+## Addendum 1: real primary-source pages from re-structure.ai itself
+
+This round, the user pasted bare links to three `re-structure.ai`
+capability pages (`/capabilities/box`, `/capabilities/m1`,
+`/capabilities/marketing`) — the first time this project has had a
+pointer directly at the apparent operator's own site, rather than only
+secondary coverage of it. Measured first: a direct `curl` against all
+three URLs failed identically (`403 connect_rejected` at this
+sandbox's egress proxy), and `https://archive.org/wayback/available`,
+tried as a mirror route, was blocked the same way. Consistent with
+this project's established resolution pattern for a blocked domain,
+asked the user to paste the page content directly — they did, for all
+three pages.
+
+**The product on these pages is branded "Reese," not "ReStructure AI"
+or "Jev."** The `m1` page states plainly that Marketing is "the first
+Reese chip" — resolving what had been an open question after only the
+`box` and `marketing` pages were in hand (whether "M1" names a
+separate product from "Marketing," or the same one). Whether "Reese"
+and the "ReStructure AI"/"Jev" branding from the earlier two rounds'
+secondary sources name the same underlying company is left as a real,
+open question — not resolved either way, same treatment this project
+gives any brand-identity match that's suggestive but unprovable from
+here (Factory.ai's white paper, REA's star count before independent
+corroboration).
+
+**The round's central finding.** The earlier `restructure-ai-gate`
+round read a secondary article's own embedded diagram directly
+(cropped quadrants, 4x upscaled) and found six fully-labeled department
+boxes, each with its own internal sub-flow diagram, presented as six
+parts of one already-functioning system: Marketing, Sales, Customer
+Success, Operations, Finance, Risk & Legal. The `m1` page's own real,
+current product roadmap ("The lineup") states:
+
+- **Reese M1 · Marketing — Available now** (36 agents across research,
+  content, creative, distribution, email, and analytics)
+- **Reese M1 · Sales — Next** (prospecting, follow-ups, proposals,
+  pipeline updates — "handed leads straight from Marketing")
+- **Reese M1 · Ops — Planned** (invoices, scheduling, reporting, admin)
+
+Checking the earlier round's six claimed departments against this
+real, current table (via `/builds/self-pitch-fact-check/`'s existing
+`check_completeness_claims()`, which needed zero code changes — the
+same exact-fit extension pattern as the GitHub Copilot round):
+**only Marketing is documented as actually shipped.** Sales and
+Operations are overstated relative to "already functioning" (only
+"Next"/"Planned"). And Customer Success, Finance, and Risk & Legal —
+three of the six departments the earlier diagram showed as fully-
+labeled, already-functioning boxes with their own sub-flow diagrams —
+**don't appear anywhere on this real roadmap table at all**, not even
+as a fourth "Planned" row. "Operations" was mapped to the roadmap's own
+"Ops" label as the obvious short form, a stated mapping choice rather
+than a silent assumption.
+
+**A secondary, tentatively-resolved tension.** The `box` page describes
+a single, general-purpose on-premises hardware appliance ("AI engine…
+50+ at once," a 4TB knowledge vault, broad company-systems
+integrations — Slack, Teams, SAP ERP, Salesforce CRM, etc.) that
+"grows with you" by clustering additional boxes for more power. The
+`m1` page describes a modular, one-chip-per-department product line.
+These read as compatible rather than contradictory: the `box` page
+never mentions "M1," "chip," or any department-specific breakdown, and
+its stated capacity ("50+ at once") is consistent with — not
+contradicted by — hosting a 36-agent Marketing chip. This reconciliation
+is reasoned through, not independently verified against a fourth
+primary source, and is stated here as a tentative reading rather than
+a settled finding.
+
+**Built**: extended `/builds/self-pitch-fact-check/` with a new real
+fixture pair (`RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS`,
+`RESTRUCTURE_M1_LINEUP_STATUS`) and a new test class
+(`TestCompletenessClaimsRestructureRoadmapRealCase`) reproducing the
+finding exactly — 1 matches, 2 overstated, 3 absent, with the exact
+tally locked in by a dedicated assertion so it can't silently drift if
+the fixture data is ever edited. 31/31 tests pass across the whole
+build (up from 25) — no bug found in this round's extension, stated
+plainly rather than manufactured.
+
+Deliberately not pursued further this round: independently re-fetching
+`re-structure.ai` by any other route (still blocked, same restriction
+class as every other domain this project has found blocked), and
+resolving the "Reese" vs. "ReStructure AI"/"Jev" naming question (left
+open rather than guessed at).

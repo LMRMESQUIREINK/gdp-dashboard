@@ -29,7 +29,9 @@ from fixtures import (
     JEV_NEWSLETTER_MARKETING_MECHANISMS,
     PITCH_14_VERTICALS,
     PITCH_TEXT,
+    RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS,
     RESTRUCTURE_GATE_MARKETING_MECHANISMS,
+    RESTRUCTURE_M1_LINEUP_STATUS,
 )
 
 
@@ -444,6 +446,72 @@ class TestModuleDescriptionOverlapDiscrimination(unittest.TestCase):
                     ModuleMechanismClaim(surface="B", module_name="Y", mechanisms=("m1",)),
                 ]
             )
+
+
+class TestCompletenessClaimsRestructureRoadmapRealCase(unittest.TestCase):
+    """Reproduces this round's finding: of the six department boxes the
+    earlier restructure-ai-gate round read directly off a secondary
+    article's own diagram (Marketing, Sales, Customer Success,
+    Operations, Finance, Risk & Legal), only Marketing is documented
+    as actually shipped on the same apparent operator's own real,
+    current product roadmap page (re-structure.ai/capabilities/m1) --
+    Sales and Operations are only "Next"/"Planned", and Customer
+    Success, Finance, and Risk & Legal don't appear on that roadmap at
+    all, not even as a fourth "Planned" row."""
+
+    def test_marketing_matches_the_real_shipped_status(self):
+        results = check_completeness_claims(
+            RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS,
+            RESTRUCTURE_M1_LINEUP_STATUS,
+            complete_tier_values=("Available now",),
+        )
+        by_item = {r.item: r for r in results}
+        self.assertEqual(
+            by_item["Marketing"].verdict, CompletenessVerdict.MATCHES_CLAIM
+        )
+        self.assertEqual(by_item["Marketing"].authoritative_status, "Available now")
+
+    def test_sales_and_operations_are_overstated_not_shipped(self):
+        results = check_completeness_claims(
+            RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS,
+            RESTRUCTURE_M1_LINEUP_STATUS,
+            complete_tier_values=("Available now",),
+        )
+        by_item = {r.item: r for r in results}
+        self.assertEqual(by_item["Sales"].verdict, CompletenessVerdict.OVERSTATED)
+        self.assertEqual(by_item["Sales"].authoritative_status, "Next")
+        self.assertEqual(
+            by_item["Operations"].verdict, CompletenessVerdict.OVERSTATED
+        )
+        self.assertEqual(by_item["Operations"].authoritative_status, "Planned")
+
+    def test_three_departments_absent_from_the_real_roadmap_entirely(self):
+        results = check_completeness_claims(
+            RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS,
+            RESTRUCTURE_M1_LINEUP_STATUS,
+            complete_tier_values=("Available now",),
+        )
+        by_item = {r.item: r for r in results}
+        for missing in ("Customer Success", "Finance", "Risk & Legal"):
+            self.assertEqual(
+                by_item[missing].verdict,
+                CompletenessVerdict.NOT_IN_AUTHORITATIVE_SOURCE,
+                f"{missing} should be reported as absent, not overstated",
+            )
+            self.assertIsNone(by_item[missing].authoritative_status)
+
+    def test_overall_tally_is_one_matches_two_overstated_three_absent(self):
+        results = check_completeness_claims(
+            RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS,
+            RESTRUCTURE_M1_LINEUP_STATUS,
+            complete_tier_values=("Available now",),
+        )
+        verdicts = [r.verdict for r in results]
+        self.assertEqual(verdicts.count(CompletenessVerdict.MATCHES_CLAIM), 1)
+        self.assertEqual(verdicts.count(CompletenessVerdict.OVERSTATED), 2)
+        self.assertEqual(
+            verdicts.count(CompletenessVerdict.NOT_IN_AUTHORITATIVE_SOURCE), 3
+        )
 
 
 if __name__ == "__main__":

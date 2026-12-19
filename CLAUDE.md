@@ -9534,6 +9534,50 @@ yourself every time.
   window — caught by the first real test run disagreeing with the
   hand-written prediction, fixed in the test after confirming the
   module's actual behavior directly, not the module itself.
+- **Real primary-source pages finally reached for the ReStructure AI /
+  Jev thread, extending `/builds/self-pitch-fact-check/` a sixth time.**
+  The user pasted three bare `re-structure.ai` capability-page URLs
+  (`box`, `m1`, `marketing`) — all three confirmed blocked by direct
+  `curl` (`403 connect_rejected`), with `archive.org`'s Wayback
+  mirror also blocked the identical way, so the user pasted the page
+  content directly, giving this project real **primary-source** text
+  from the apparent operator's own site for the first time, rather
+  than only secondary coverage of it. The product on these pages is
+  branded "Reese," not "ReStructure AI" or "Jev" — a real, open naming
+  question left unresolved rather than assumed either way. The `m1`
+  page resolves an open structural question (Marketing is "the first
+  Reese chip," not a separate product from "M1") and gives the real,
+  current product roadmap table ("The lineup"): **Reese M1 · Marketing
+  — Available now** (36 agents), **Reese M1 · Sales — Next**, **Reese
+  M1 · Ops — Planned**. **The round's central finding**: the earlier
+  `restructure-ai-gate` round read a secondary article's own embedded
+  diagram directly and found six fully-labeled, already-functioning
+  department boxes (Marketing, Sales, Customer Success, Operations,
+  Finance, Risk & Legal) — checked now against this real roadmap table
+  via the existing `check_completeness_claims()` (zero code changes
+  needed, the same exact-fit extension as the earlier GitHub Copilot
+  round): only Marketing is documented as actually shipped; Sales and
+  Operations are overstated (only "Next"/"Planned"); and Customer
+  Success, Finance, and Risk & Legal — three of the six departments
+  the earlier diagram showed as fully-labeled, already-functioning
+  boxes — don't appear anywhere on this real roadmap at all, not even
+  as a fourth "Planned" row. A secondary, tentatively-resolved tension
+  was also reasoned through and stated as tentative rather than
+  settled: the separate `box` page's single general-purpose hardware
+  appliance (clustering for more capacity) reads as compatible with,
+  not contradicted by, the `m1` page's modular one-chip-per-department
+  product line — neither page names the other's concept, and the
+  box's stated "50+ at once" capacity is consistent with hosting a
+  36-agent Marketing chip. Full write-up (Addendum 1) in
+  `/notes/jev-restructure-marketing-system-analysis.md`. **Built**: a
+  new real fixture pair (`RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS`,
+  `RESTRUCTURE_M1_LINEUP_STATUS`) and a new test class
+  (`TestCompletenessClaimsRestructureRoadmapRealCase`) reproducing the
+  exact 1-matches/2-overstated/3-absent split, locked in by a dedicated
+  tally assertion so it can't silently drift if the fixture data is
+  ever edited. 31/31 tests pass across the whole build (up from 25) —
+  no bug found in this round's extension, stated plainly rather than
+  manufactured.
 
 ---
 

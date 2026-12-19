@@ -104,6 +104,35 @@ already-cloned open-source repo it shares branding and domain with
    inferring a contradiction from style or emphasis differences, only
    from an actual empty intersection.
 
+7. **Extended again this round** (same `check_completeness_claims`,
+   zero code changes needed — a fifth domain the existing mechanism
+   fit exactly, same as the GitHub Copilot round above). The earlier
+   `/builds/restructure-ai-gate/` round read a secondary article's own
+   embedded diagram directly and found six fully-labeled department
+   boxes presented as parts of one already-functioning system:
+   Marketing, Sales, Customer Success, Operations, Finance, Risk &
+   Legal. This round, the user pasted the actual content of three
+   `re-structure.ai` capability pages (`box`, `marketing`, `m1`) —
+   the domain itself stayed blocked, confirmed again this round
+   (`403 connect_rejected`, with `web.archive.org` also blocked the
+   same way), so the user pasted the page text directly, giving real
+   **primary-source** text from the apparent operator's own site for
+   the first time, rather than only a secondary article about it. The
+   product on these pages is branded "Reese," not "ReStructure AI" or
+   "Jev" — a real, open naming question left unresolved rather than
+   assumed either way. The `m1` page's own "The lineup" table gives
+   the real, current product roadmap: **Reese M1 · Marketing —
+   Available now** (36 agents), **Reese M1 · Sales — Next**, **Reese
+   M1 · Ops — Planned**. Checking the earlier round's six claimed
+   departments against this real table: only Marketing is documented
+   as actually shipped; Sales and Operations are overstated (only
+   "Next"/"Planned"); and Customer Success, Finance, and Risk & Legal
+   — three of the six departments the earlier diagram showed as
+   fully-labeled, already-functioning boxes with their own sub-flow
+   diagrams — don't appear anywhere on this real roadmap table at all,
+   not even as a fourth "Planned" row. Full write-up (Addendum) in
+   `/notes/jev-restructure-marketing-system-analysis.md`.
+
 Each check compares a pitch's claim against a **named, authoritative
 source's own documented facts** — never against web opinion, inference,
 or a guess at what "should" be true. The caller supplies the
@@ -148,13 +177,33 @@ the module never guesses" discipline this project applies elsewhere
   README's "Self-hosted vs Cloud" table states the **AI chat engine is
   identical ("Yes") across both tiers** — which, if taken at face
   value, would mean the cloud tier runs the same documented chain too.
+- The `re-structure.ai` domain itself stayed blocked this round too —
+  a direct `curl` returned `403 connect_rejected` for all three
+  capability URLs, and `web.archive.org` (tried as a mirror route) was
+  blocked the identical way — so the fixture text for finding 7
+  (`RESTRUCTURE_M1_LINEUP_STATUS`, `RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS`)
+  is reconstructed from the page content as the user pasted it into
+  this session, not from an independently re-fetched copy of the live
+  page. The specific quoted figures (the three "Available now"/"Next"/
+  "Planned" roadmap rows, the 36-agents figure) were given with enough
+  precision in the pasted text to treat as a reliable quote; this is
+  noted as a limitation on provenance, not a reason to doubt the
+  figures themselves. Whether "Reese" (this round's primary-source
+  branding) and "ReStructure AI"/"Jev" (the earlier rounds' branding,
+  from secondary coverage) name the same product is also left as a
+  real, open question — not resolved either way.
+- The "Operations" claimed-department name is mapped to the real
+  roadmap table's own "Ops" label as the obvious short form — a
+  reasonable, stated mapping choice, not an exact string match that
+  happened by coincidence.
 
 ## Tests
 
-25/25 pass (up from 19), including the real reproduction of all six
+31/31 pass (up from 25), including the real reproduction of all seven
 findings (`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
 `TestCompletenessClaimsDeepSeekR1RewardFunctions`,
 `TestCompletenessClaimsGitHubCopilotPlans`,
+`TestCompletenessClaimsRestructureRoadmapRealCase`,
 `TestCrossSurfaceCountsRealCase`, `TestModuleDescriptionOverlapRealCase`)
 plus discrimination tests proving each check stays quiet on clean
 input: a claim never made isn't flagged, a claim corroborated by the
@@ -167,9 +216,12 @@ genuinely overlapping module-description pair reports its real shared
 mechanism plus each surface's own unique one rather than always
 reading "zero overlap" by construction (`TestModuleDescriptionOverlapDiscrimination`,
 including a 3-way comparison and the two `ValueError` guards). No bug
-found in this round's addition, stated plainly rather than
-manufactured — unlike the GitHub Copilot round's own false-positive
-catch above, this one passed clean on the first real run.
+found in this round's addition or the round before it, stated plainly
+rather than manufactured — unlike the GitHub Copilot round's own
+false-positive catch above, both passed clean on the first real run.
+This round's own tally (`test_overall_tally_is_one_matches_two_overstated_three_absent`)
+locks in the exact 1-matches/2-overstated/3-absent split so it can't
+drift silently if the fixture data is ever edited.
 
 **One real bug found and fixed in this build's own test suite, not the
 module** — the same false-positive class this project has hit before
