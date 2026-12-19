@@ -9502,6 +9502,38 @@ yourself every time.
   suite_threshold, per_check)` — checked against this project's existing
   `gate_floor_checker` and confirmed genuinely different, not duplicated)
   — each a named next-move rather than rushed in alongside the rest.
+- **All three suggested next-moves on `llm-judge-trust-kit` done in one
+  follow-up round, not a subset.** Re-read the real
+  `beefcake/retrieval_metrics.py`/`evals.py`/`checks.py` in full again
+  rather than working from the first round's own summary. **Built**:
+  `retrieval_metrics.py` (`hit_rate`/`recall`/`precision`/
+  `reciprocal_rank`/`ndcg`, deduping a retrieved section to its first
+  position *before* the top-k window is taken, matching the source's
+  own chunked-section convention), `agreement_stats.py`
+  (`wilson_interval()` plus `cohens_kappa()`/`raw_agreement()` reworked
+  over plain Python lists instead of `pandas.Series`, with
+  `failure_rate()` generalizing the source's per-column table to one
+  column at a time), and `ci_gate.py` (the real `gate(results,
+  suite_threshold, per_check)` CI deploy gate — a suite-wide pass-rate
+  threshold combined with mandatory per-check thresholds, checked
+  against this project's existing `gate_floor_checker` first and
+  confirmed genuinely distinct: that build tracks one named check's own
+  trial history across repeated runs of *one* candidate, this module
+  tracks several *different* checks within *one* run). 38 new tests
+  (60/60 total, up from 22), including the real scenario the source's
+  own docstring names — a suite passing its 0.7 threshold overall while
+  one named check fails every single time still correctly reports
+  `deploy=False` — and a check listed in `per_check` but never seen in
+  any result defaulting to a 0.0 pass rate rather than silently passing
+  unevaluated. **One real bug found and fixed, in this round's own test
+  prediction, not either module**: a first-draft `hit_rate` test assumed
+  a retrieved list's duplicate entry would consume two slots of the
+  top-k window before being deduped; the real (faithfully reimplemented)
+  behavior dedups *before* slicing to k, so the duplicate collapses to
+  one slot and correctly promotes the next distinct section into the
+  window — caught by the first real test run disagreeing with the
+  hand-written prediction, fixed in the test after confirming the
+  module's actual behavior directly, not the module itself.
 
 ---
 

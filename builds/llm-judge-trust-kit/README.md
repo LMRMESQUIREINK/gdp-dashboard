@@ -53,6 +53,60 @@ via a standalone script before the test assertion was written, never
 trusted on sight. See `/notes/evaluating-ai-systems-analysis.md` for the
 full list of what each test proves.
 
+## All three suggested next-moves, done in one follow-up round
+
+Extended with the three mechanisms the first round surveyed but deferred
+— `retrieval_metrics.py`, `agreement_stats.py`, `ci_gate.py` — each an
+independent reimplementation of the real `beefcake/retrieval_metrics.py`
+and `beefcake/evals.py`/`checks.py` functions, read in full again before
+writing anything (not from memory of the first round's summary).
+
+- **`retrieval_metrics.py`** — `hit_rate`, `recall`, `precision`,
+  `reciprocal_rank`, `ndcg`, each scoring one question's ranked retrieval
+  list against a human-labeled relevant set (or, for `ndcg`, a graded
+  relevance dict). A retrieved section is deduped to its first position
+  *before* the top-k window is taken — the same convention the source
+  uses for sections split into several chunks.
+- **`agreement_stats.py`** — `wilson_interval()` (a failure rate's 95%
+  confidence interval) and `cohens_kappa()`/`raw_agreement()` (inter-
+  rater agreement, corrected and uncorrected for chance), reworked over
+  plain Python lists instead of `pandas.Series`. `failure_rate()`
+  generalizes the source's own per-column `failure_rates()` table to one
+  column at a time, since the source iterates a dataframe's named
+  failure-mode columns and this module doesn't carry that frame.
+- **`ci_gate.py`** — the real `gate(results, suite_threshold,
+  per_check)` CI deploy gate: a suite-wide pass-rate threshold combined
+  with *mandatory* per-check thresholds, so "the suite is healthy
+  overall" can never silently cover for one check that fails every
+  single time. Checked against this project's existing
+  `gate_floor_checker` first and confirmed genuinely distinct — that
+  build tracks one named check's own trial history across repeated runs
+  of *one* candidate (FAIL_IMPROVABLE vs. FAIL_STRUCTURAL); this module
+  tracks several *different* checks' pass rates within *one* run.
+
+### Proof
+
+38 new tests (60/60 total across the whole build, up from 22) — no bug
+found in any of the three modules' own logic, stated plainly rather than
+manufactured. Every formula's expected value was hand-verified via a
+standalone script before the corresponding assertion was written,
+including the real CI-gate scenario the source's own docstring names:
+a suite passing its 0.7 threshold overall (7/10) while one named check
+(`tool_schema`) fails every single time still correctly reports
+`deploy=False`, and a check listed in `per_check` but never seen in any
+result at all defaults to a 0.0 pass rate — "no evidence this check ran"
+fails its gate, never silently passes an unevaluated one.
+
+**One real bug found and fixed — in this round's own test prediction,
+not either module**: a first-draft `hit_rate` test assumed a retrieved
+list's duplicate entry would consume two slots of the top-k window
+before being deduped, predicting a miss at k=2 — but the real
+(faithfully reimplemented) behavior dedups *before* slicing to k, so the
+duplicate collapses to one slot and correctly promotes the next distinct
+section into the window. Caught by the first real test run disagreeing
+with the hand-written prediction; fixed the test's own expected value,
+not the module, after confirming the module's actual behavior directly.
+
 ## Scope, stated plainly
 
 - No live LLM calls anywhere — every test uses hand-constructed,
@@ -61,11 +115,10 @@ full list of what each test proves.
 - `groundedness()` (claim-by-claim grounding against retrieved context)
   was surveyed but not built — it needs a live LLM call to split an
   answer into claims.
-- Retrieval metrics (`hit_rate`/`recall`/`precision`/`reciprocal_rank`/
-  `ndcg`), Cohen's kappa, Wilson intervals, and the source's CI gate
-  (`gate(results, suite_threshold, per_check)`) were all surveyed and
-  found genuinely new to this project, but left as named next-moves
-  rather than rushed into this round alongside everything above.
+- `failure_rates()`'s whole-dataframe, multi-column convenience wrapper
+  wasn't reproduced — `failure_rate()` does the same computation for one
+  column, and a caller loops over failure modes themselves, matching
+  this project's dependency-free, no-pandas convention.
 
 ## Usage
 
@@ -85,13 +138,17 @@ print(position_bias_rate(rows))
 
 ## Next moves
 
-1. **Same-day** — build `beefcake/retrieval_metrics.py`'s five metrics
-   (`hit_rate`, `recall`, `precision`, `reciprocal_rank`, `ndcg`) the same
-   way: independent reimplementation, hand-verified fixtures.
-2. **Within a week** — Cohen's kappa + Wilson interval for inter-rater
-   agreement, extending this same kit.
-3. **2-3 weeks (advanced)** — the source's CI gate
-   (`gate(results, suite_threshold, per_check)`, suite-wide + mandatory
-   per-check thresholds), genuinely distinct from this project's existing
-   `gate_floor_checker` (FAIL_IMPROVABLE/FAIL_STRUCTURAL), wired into a
-   real governance pipeline such as `policy-control-plane`.
+1. **Same-day** — wire `ci_gate.gate()` into a real tool-dispatch loop
+   (e.g. `trading-jarvis`'s `jarvis_orchestrator.py`) so a batch of real
+   tool-call checks produces a live deploy/no-deploy verdict, not just a
+   standalone demo.
+2. **Within a week** — extend `policy-control-plane/policy/review_gate.py`
+   (which already composes `test-integrity-guard`'s independence/
+   softening checks) with this build's `ci_gate.gate()` as one more input
+   to `guard_code_change_write()`'s combined verdict.
+3. **2-3 weeks (advanced)** — build `groundedness()` for real against a
+   live Anthropic key (outside this sandbox): claim-split an answer,
+   check each claim against retrieved context, and feed the result
+   straight into `tpr_tnr()`/`corrected_pass_rate()` as a genuinely
+   automated judge, closing the one mechanism this kit has always left
+   out for lack of a live model call.
