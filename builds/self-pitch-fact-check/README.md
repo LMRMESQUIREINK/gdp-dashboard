@@ -130,8 +130,37 @@ already-cloned open-source repo it shares branding and domain with
    — three of the six departments the earlier diagram showed as
    fully-labeled, already-functioning boxes with their own sub-flow
    diagrams — don't appear anywhere on this real roadmap table at all,
-   not even as a fourth "Planned" row. Full write-up (Addendum) in
+   not even as a fourth "Planned" row. Full write-up (Addendum 1) in
    `/notes/jev-restructure-marketing-system-analysis.md`.
+
+8. **A new mechanism this round, `diff_roadmap_snapshots`** (Addendum
+   2) — while chasing the still-open "Reese" vs. "ReStructure AI"/"Jev"
+   naming question via web search, found a real page title,
+   "The AI company system · ReStructure AI Europe," on the `/eu/en/`
+   locale of `re-structure.ai` itself — corroborating (though not
+   independently fetched; `WebFetch` also failed with
+   `getaddrinfo ENOTFOUND re-structure.ai` against this domain this
+   round) that "ReStructure AI" is likely the real company name behind
+   the "Reese" product line, partially resolving the open question
+   rather than settling it outright. The same search also surfaced two
+   more ReStructure newsletter posts with their own, differently-
+   claimed agent counts: "Meet Reese Marketing: The AI Marketing System
+   That Runs on Four Agents" (4 agents — against the `m1` page's own
+   36) and "How 137 AI Agents Run an Entire Company" (137 agents across
+   a *seven*-department blueprint — Sales, deals, marketing, operations,
+   intelligence, customer, back office — against the original gate
+   round's 41 agents across six visible departments). Both are genuine,
+   clean `check_cross_surface_counts` applications (same named claim,
+   two self-published surfaces, no cross-reference between them) — a
+   32-count spread for "how many agents does Reese Marketing have" and
+   a 96-count spread for "how many agents run the whole company," each
+   confirmed with its own real test. `diff_roadmap_snapshots` itself
+   generalizes beyond a one-shot comparison: given two timestamped
+   snapshots of the same status table, it reports a status moving, an
+   entry appearing for the first time, or one disappearing entirely —
+   so a second real paste of the `m1` page later (if one ever arrives)
+   can show real product movement over time rather than only another
+   isolated comparison against the original claim.
 
 Each check compares a pitch's claim against a **named, authoritative
 source's own documented facts** — never against web opinion, inference,
@@ -196,30 +225,49 @@ the module never guesses" discipline this project applies elsewhere
   roadmap table's own "Ops" label as the obvious short form — a
   reasonable, stated mapping choice, not an exact string match that
   happened by coincidence.
+- Finding 8's three new figures (the "ReStructure AI Europe" page
+  title, the 4-agent Reese Marketing count, the 137-agent/seven-
+  department company-wide count) all came from a **web-search-
+  generated summary**, not an independently fetched copy of either
+  newsletter page — a dedicated `web-fetch` agent dispatch this round
+  tried all three URLs directly and failed identically
+  (`getaddrinfo ENOTFOUND re-structure.ai`), confirming the domain is
+  unreachable from this sandbox by every route tried so far (direct
+  `curl`, the Wayback Machine, and now `WebFetch`). Used here as "what
+  a source reports," the same discipline this project already applies
+  to the Product Hunt/Malt figures above — not claimed as independently
+  re-verified primary text.
+- `diff_roadmap_snapshots`'s "newer" snapshot in this round's own test
+  is synthetic (no second real `m1` paste exists yet) — built only to
+  exercise all three change kinds (status change, appearance,
+  disappearance) at once for the discrimination test, not presented as
+  a real observed update to the product.
 
 ## Tests
 
-31/31 pass (up from 25), including the real reproduction of all seven
+36/36 pass (up from 31), including the real reproduction of all eight
 findings (`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
 `TestCompletenessClaimsDeepSeekR1RewardFunctions`,
 `TestCompletenessClaimsGitHubCopilotPlans`,
 `TestCompletenessClaimsRestructureRoadmapRealCase`,
-`TestCrossSurfaceCountsRealCase`, `TestModuleDescriptionOverlapRealCase`)
+`TestCrossSurfaceCountsRealCase`,
+`TestCrossSurfaceCountsRestructureAddendum2`,
+`TestModuleDescriptionOverlapRealCase`, `TestDiffRoadmapSnapshots`)
 plus discrimination tests proving each check stays quiet on clean
 input: a claim never made isn't flagged, a claim corroborated by the
 authoritative source reads `CONSISTENT` not `CONTRADICTED`, an item
 not in the authoritative source at all gets its own distinct verdict
 rather than being folded into "overstated," a cross-surface
 disagreement that one surface explicitly explains (`cross_references`)
-is reported with a softer framing than one nobody explains, and a
+is reported with a softer framing than one nobody explains, a
 genuinely overlapping module-description pair reports its real shared
 mechanism plus each surface's own unique one rather than always
 reading "zero overlap" by construction (`TestModuleDescriptionOverlapDiscrimination`,
-including a 3-way comparison and the two `ValueError` guards). No bug
-found in this round's addition or the round before it, stated plainly
-rather than manufactured — unlike the GitHub Copilot round's own
-false-positive catch above, both passed clean on the first real run.
-This round's own tally (`test_overall_tally_is_one_matches_two_overstated_three_absent`)
+including a 3-way comparison and the two `ValueError` guards), and
+`diff_roadmap_snapshots`'s own three change kinds — status-changed,
+appeared, disappeared — are each independently asserted on the same
+fixture pair so none could be silently mistaken for another. This
+round's own tally (`test_overall_tally_is_one_matches_two_overstated_three_absent`)
 locks in the exact 1-matches/2-overstated/3-absent split so it can't
 drift silently if the fixture data is ever edited.
 
@@ -234,6 +282,19 @@ unreconciled" — a negated use of the word, not a false claim that the
 disagreement is unreconciled. Fixed by asserting the actual
 distinguishing phrase (`"may explain"` vs. `"a real, unreconciled
 disagreement"`) instead of a bare substring check.
+
+**A second real bug, found and fixed in this round's own first draft**:
+the new `fixtures.py` entries for Addendum 2 were first written as
+constructed `SurfaceClaim(...)` instances directly inside `fixtures.py`
+— but that file imports nothing from the module under test anywhere
+else (every other fixture there is plain data: strings, tuples,
+dicts), so the real `SurfaceClaim` import was missing and the whole
+test module failed to import at all (`NameError: name 'SurfaceClaim'
+is not defined`) on the very first run. Fixed by keeping `fixtures.py`
+to plain `(surface, count, evidence)` tuples, matching its existing
+convention, and constructing `SurfaceClaim` only inside the test file
+— the same place every other `SurfaceClaim` in this suite is already
+built.
 
 ```
 python3 -m unittest tests.test_pitch_fact_check -v
@@ -266,3 +327,15 @@ independent demo run, so this round reported it as a plain, honest,
 unresolved finding in `/notes/
 jev-restructure-marketing-system-analysis.md` rather than forcing a
 narrow mechanism into code.
+
+A full, independent fetch of the two ReStructure newsletter pages
+behind Addendum 2's 4-agent and 137-agent figures — tried this round
+via a dedicated `web-fetch` agent dispatch against all three URLs,
+which failed identically to the earlier direct `curl` attempts
+(`getaddrinfo ENOTFOUND re-structure.ai`), confirming the domain stays
+unreachable from this sandbox by every route tried so far. Resolving
+the "Reese" vs. "ReStructure AI" naming question fully (right now it's
+corroborated by one page title found via web search, not independently
+read) — would need either a reachable route to the domain or the user
+pasting the page content directly, the same resolution path every
+other blocked finding in this build has used.

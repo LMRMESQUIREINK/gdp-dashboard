@@ -59,6 +59,19 @@ nothing reconciles them.
    decisions") both would most need to agree on if describing the same
    system -- not proof either is fabricated, but a real, checkable gap
    worth surfacing rather than silently merged into one story.
+
+5. ROADMAP SNAPSHOT DIFF (added from the same round's Addendum 2 --
+   /notes/jev-restructure-marketing-system-analysis.md). The m1 page's
+   own "lineup" status table (Marketing/Sales/Ops -> Available now/
+   Next/Planned) is exactly the kind of claim that changes over time --
+   a department can ship, a planned one can get cut. Rather than leave
+   that to be re-checked by eye against a second screenshot someday,
+   ``diff_roadmap_snapshots`` takes two timestamped status-table
+   snapshots and reports exactly what changed: a status moving, an
+   entry appearing for the first time, or one disappearing entirely
+   (the sharper, more checkable version of "absent" than this round's
+   one-shot completeness check alone could offer against a future
+   update).
 """
 
 from __future__ import annotations
@@ -391,5 +404,116 @@ def check_module_description_overlap(
         shared_mechanisms=tuple(sorted(shared)),
         surface_only=surface_only,
         any_overlap=any_overlap,
+        explanation=explanation,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 5. Roadmap snapshot diff
+# ---------------------------------------------------------------------------
+
+
+class RoadmapChangeKind(str, Enum):
+    STATUS_CHANGED = "STATUS_CHANGED"
+    APPEARED = "APPEARED"
+    DISAPPEARED = "DISAPPEARED"
+
+
+@dataclass(frozen=True)
+class RoadmapChange:
+    name: str
+    kind: RoadmapChangeKind
+    old_status: Optional[str]
+    new_status: Optional[str]
+
+
+@dataclass(frozen=True)
+class RoadmapDiffReport:
+    changes: tuple
+    unchanged: tuple
+    any_changed: bool
+    explanation: str
+
+
+def diff_roadmap_snapshots(
+    older: dict,
+    newer: dict,
+) -> RoadmapDiffReport:
+    """Compare two timestamped snapshots of the same status table (e.g.
+    the real-structure.ai m1 page's "lineup": {"Marketing": "Available
+    now", "Sales": "Next", "Operations": "Planned"}) and report exactly
+    what changed between them.
+
+    Three kinds of change, each distinct rather than folded into one
+    generic "different":
+
+    - STATUS_CHANGED: present in both snapshots, but the status string
+      moved (e.g. "Next" -> "Available now").
+    - APPEARED: present in ``newer`` but not ``older`` -- a genuinely
+      new entry, not a status change from nothing.
+    - DISAPPEARED: present in ``older`` but not ``newer`` -- a
+      previously-roadmapped entry that's been cut, distinct from an
+      item that was simply never on the roadmap to begin with (that's
+      what ``check_completeness_claims``'s NOT_IN_AUTHORITATIVE_SOURCE
+      already covers for a single snapshot).
+
+    Both snapshots are plain ``{name: status}`` dicts, the caller's own
+    authoritative read of each page at the time it was captured -- this
+    function never fetches or infers a snapshot itself, the same
+    "caller supplies what it already knows" discipline as every other
+    check in this file.
+    """
+    names = set(older) | set(newer)
+    changes = []
+    unchanged = []
+    for name in sorted(names):
+        old_status = older.get(name)
+        new_status = newer.get(name)
+        if old_status is None and new_status is not None:
+            changes.append(
+                RoadmapChange(
+                    name=name,
+                    kind=RoadmapChangeKind.APPEARED,
+                    old_status=None,
+                    new_status=new_status,
+                )
+            )
+        elif old_status is not None and new_status is None:
+            changes.append(
+                RoadmapChange(
+                    name=name,
+                    kind=RoadmapChangeKind.DISAPPEARED,
+                    old_status=old_status,
+                    new_status=None,
+                )
+            )
+        elif old_status != new_status:
+            changes.append(
+                RoadmapChange(
+                    name=name,
+                    kind=RoadmapChangeKind.STATUS_CHANGED,
+                    old_status=old_status,
+                    new_status=new_status,
+                )
+            )
+        else:
+            unchanged.append(name)
+
+    any_changed = bool(changes)
+    if any_changed:
+        explanation = (
+            f"{len(changes)} change(s) across {len(names)} tracked "
+            f"entries: {[(c.name, c.kind.value) for c in changes]!r}."
+        )
+    else:
+        explanation = (
+            f"No change across {len(names)} tracked entries between "
+            "the two snapshots."
+        )
+
+    return RoadmapDiffReport(
+        changes=tuple(changes),
+        unchanged=tuple(sorted(unchanged)),
+        any_changed=any_changed,
         explanation=explanation,
     )

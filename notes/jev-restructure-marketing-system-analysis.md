@@ -242,3 +242,85 @@ Deliberately not pursued further this round: independently re-fetching
 class as every other domain this project has found blocked), and
 resolving the "Reese" vs. "ReStructure AI"/"Jev" naming question (left
 open rather than guessed at).
+
+---
+
+## Addendum 2: web search surfaces a likely company name and two more count disagreements
+
+Following up on Addendum 1's left-open naming question ("Reese" vs.
+"ReStructure AI"/"Jev"), a targeted web search for `"re-structure.ai"
+"Reese" "36 agents"` surfaced several more pages on the same domain,
+not previously seen in this project:
+
+- **`re-structure.ai/eu/en/newsletter/agent-company/`**, titled "The AI
+  company system · ReStructure AI Europe" — a page title directly on
+  the `re-structure.ai` domain itself naming the company "ReStructure
+  AI," which **corroborates** (does not independently confirm) that
+  "Reese" is a product line of a company actually called ReStructure
+  AI, partially resolving Addendum 1's open naming question.
+- **`re-structure.ai/newsletter/meet-reese-marketing-the-ai-marketing-
+  system-that-runs-on-four-agents/`** — per the search result's own
+  summary, describes Reese Marketing as running on **four** agents
+  (the fourth, "Reese Director," running the team) — directly
+  disagreeing with the `m1` product page's own stated **36 agents**
+  for the identical named product.
+- **`re-structure.ai/newsletter/how-137-ai-agents-run-an-entire-
+  company/`** — per the search result's own summary, describes an
+  illustrative blueprint of **137** agents across **seven** named
+  departments (Sales, deals, marketing, operations, intelligence,
+  customer, back office) — a different department list from the
+  original gate round's six (Marketing, Sales, Customer Success,
+  Operations, Finance, Risk & Legal), and a very different total from
+  the original article's claimed **41**.
+
+**All three of these are from a web-search-generated summary, not
+independently fetched primary text.** A dedicated `web-fetch` agent
+dispatch was tried against all three URLs this round specifically to
+get verbatim quotes — it failed identically on every one
+(`getaddrinfo ENOTFOUND re-structure.ai`), confirming the domain stays
+fully unreachable from this sandbox whether approached via direct
+`curl`, the Wayback Machine mirror, or now `WebFetch` too. These three
+findings are reported at the same "what a source reports" level this
+project already applies to the Product Hunt/Malt figures in the SARA/
+S.C.A.L.A. round — not claimed as independently re-verified primary
+text the way the pasted `box`/`m1`/`marketing` page content in
+Addendum 1 is.
+
+**Built**: two clean `check_cross_surface_counts()` applications in
+`/builds/self-pitch-fact-check/` — both genuinely same-claim
+comparisons (not the earlier "41 vs. 36" idea originally proposed,
+which would have compared a company-wide total against a single-
+department count with different denominators; these two instead
+compare like for like):
+
+- "How many agents does Reese Marketing have?" — 36 (m1 page) vs. 4
+  (newsletter), spread 32, no cross-reference between the two.
+- "How many agents run the whole company?" — 41 (original gate
+  article) vs. 137 (newsletter), spread 96, no cross-reference, and a
+  different department list (six vs. seven).
+
+Also built **`diff_roadmap_snapshots()`**, a new, generalizable
+mechanism: given two timestamped snapshots of the same status table
+(like m1's "lineup"), it reports exactly what changed — a status
+moving, an entry appearing for the first time, or one disappearing
+entirely — rather than leaving a future update to be re-checked by eye
+against a screenshot. Tested against this round's real `m1` snapshot
+as "older" paired with a synthetic "newer" snapshot (no second real
+paste exists yet) built to exercise all three change kinds at once.
+
+**One real bug found and fixed in this round's own first draft, not
+the module**: the new fixture data was first written as constructed
+`SurfaceClaim(...)` instances directly inside `fixtures.py`, which
+imports nothing from the module under test anywhere else (every other
+fixture there is plain data) — so the missing import broke the whole
+test module's import on the first run (`NameError: name 'SurfaceClaim'
+is not defined`). Fixed by keeping `fixtures.py` to plain
+`(surface, count, evidence)` tuples and constructing `SurfaceClaim`
+only inside the test file, matching the file's existing convention.
+36/36 tests pass across the whole build (up from 31).
+
+Deliberately not pursued further this round: a full independent fetch
+of the two newsletter pages (confirmed blocked by every route tried —
+`curl`, Wayback, and now `WebFetch`); fully resolving the "Reese" vs.
+"ReStructure AI" naming question (corroborated by one page title found
+via search, not independently read in full).

@@ -9,11 +9,13 @@ from pitch_fact_check import (
     ArchitectureVerdict,
     CompletenessVerdict,
     ModuleMechanismClaim,
+    RoadmapChangeKind,
     SurfaceClaim,
     check_architecture_claim,
     check_completeness_claims,
     check_cross_surface_counts,
     check_module_description_overlap,
+    diff_roadmap_snapshots,
 )
 from fixtures import (
     AKAUNTING_AUTHORITATIVE_TEXT,
@@ -29,9 +31,12 @@ from fixtures import (
     JEV_NEWSLETTER_MARKETING_MECHANISMS,
     PITCH_14_VERTICALS,
     PITCH_TEXT,
+    RESTRUCTURE_COMPANY_WIDE_AGENT_COUNT_CLAIMS,
     RESTRUCTURE_GATE_CLAIMED_DEPARTMENTS,
     RESTRUCTURE_GATE_MARKETING_MECHANISMS,
+    RESTRUCTURE_M1_LINEUP_LATER_SNAPSHOT_SYNTHETIC,
     RESTRUCTURE_M1_LINEUP_STATUS,
+    RESTRUCTURE_REESE_MARKETING_AGENT_COUNT_CLAIMS,
 )
 
 
@@ -512,6 +517,88 @@ class TestCompletenessClaimsRestructureRoadmapRealCase(unittest.TestCase):
         self.assertEqual(
             verdicts.count(CompletenessVerdict.NOT_IN_AUTHORITATIVE_SOURCE), 3
         )
+
+
+class TestCrossSurfaceCountsRestructureAddendum2(unittest.TestCase):
+    """Addendum 2: two genuinely clean same-claim count disagreements
+    found via web search while chasing the "Reese" vs. "ReStructure
+    AI" naming question -- both from a web-search-generated summary,
+    not an independently fetched copy of the newsletter pages (WebFetch
+    also failed with a DNS error against this domain this round)."""
+
+    def test_reese_marketing_agent_count_disagrees_36_vs_4(self):
+        claims = [
+            SurfaceClaim(surface, count, evidence)
+            for surface, count, evidence in RESTRUCTURE_REESE_MARKETING_AGENT_COUNT_CLAIMS
+        ]
+        report = check_cross_surface_counts(claims)
+        self.assertFalse(report.all_agree)
+        self.assertEqual(report.min_count, 4)
+        self.assertEqual(report.max_count, 36)
+        self.assertEqual(report.spread, 32)
+        self.assertFalse(report.any_cross_referenced)
+        self.assertIn("unreconciled", report.explanation)
+
+    def test_company_wide_total_disagrees_41_vs_137(self):
+        claims = [
+            SurfaceClaim(surface, count, evidence)
+            for surface, count, evidence in RESTRUCTURE_COMPANY_WIDE_AGENT_COUNT_CLAIMS
+        ]
+        report = check_cross_surface_counts(claims)
+        self.assertFalse(report.all_agree)
+        self.assertEqual(report.min_count, 41)
+        self.assertEqual(report.max_count, 137)
+        self.assertEqual(report.spread, 96)
+        self.assertFalse(report.any_cross_referenced)
+        self.assertIn("unreconciled", report.explanation)
+
+
+class TestDiffRoadmapSnapshots(unittest.TestCase):
+    """Proves diff_roadmap_snapshots distinguishes all three change
+    kinds, using this round's real m1 snapshot as "older" against a
+    synthetic "newer" snapshot (no second real paste exists yet)."""
+
+    def test_identical_snapshots_report_no_change(self):
+        report = diff_roadmap_snapshots(
+            RESTRUCTURE_M1_LINEUP_STATUS, dict(RESTRUCTURE_M1_LINEUP_STATUS)
+        )
+        self.assertFalse(report.any_changed)
+        self.assertEqual(report.changes, ())
+        self.assertEqual(
+            set(report.unchanged), set(RESTRUCTURE_M1_LINEUP_STATUS)
+        )
+
+    def test_status_change_appearance_and_disappearance_all_detected(self):
+        report = diff_roadmap_snapshots(
+            RESTRUCTURE_M1_LINEUP_STATUS,
+            RESTRUCTURE_M1_LINEUP_LATER_SNAPSHOT_SYNTHETIC,
+        )
+        by_name = {c.name: c for c in report.changes}
+
+        self.assertEqual(
+            by_name["Sales"].kind, RoadmapChangeKind.STATUS_CHANGED
+        )
+        self.assertEqual(by_name["Sales"].old_status, "Next")
+        self.assertEqual(by_name["Sales"].new_status, "Available now")
+
+        self.assertEqual(
+            by_name["Operations"].kind, RoadmapChangeKind.DISAPPEARED
+        )
+        self.assertEqual(by_name["Operations"].old_status, "Planned")
+        self.assertIsNone(by_name["Operations"].new_status)
+
+        self.assertEqual(by_name["Finance"].kind, RoadmapChangeKind.APPEARED)
+        self.assertIsNone(by_name["Finance"].old_status)
+        self.assertEqual(by_name["Finance"].new_status, "Planned")
+
+        self.assertEqual(report.unchanged, ("Marketing",))
+        self.assertTrue(report.any_changed)
+
+    def test_both_empty_snapshots_report_no_change(self):
+        report = diff_roadmap_snapshots({}, {})
+        self.assertFalse(report.any_changed)
+        self.assertEqual(report.changes, ())
+        self.assertEqual(report.unchanged, ())
 
 
 if __name__ == "__main__":

@@ -9578,6 +9578,51 @@ yourself every time.
   ever edited. 31/31 tests pass across the whole build (up from 25) —
   no bug found in this round's extension, stated plainly rather than
   manufactured.
+- **All three suggested next-moves on the ReStructure AI roadmap
+  finding done in one round, not a subset.** Addendum 2 in
+  `/notes/jev-restructure-marketing-system-analysis.md`. A targeted web
+  search chasing the still-open "Reese" vs. "ReStructure AI"/"Jev"
+  naming question surfaced a page titled "The AI company system ·
+  ReStructure AI Europe" directly on the `re-structure.ai` domain
+  itself — corroborating, not independently confirming, that
+  "ReStructure AI" is likely the real company name behind the "Reese"
+  product line. The same search surfaced two more newsletter posts
+  with their own, differently-claimed agent counts: "Meet Reese
+  Marketing: The AI Marketing System That Runs on Four Agents" (4
+  agents, against the `m1` page's own 36) and "How 137 AI Agents Run an
+  Entire Company" (137 agents across a *seven*-department blueprint —
+  Sales, deals, marketing, operations, intelligence, customer, back
+  office — against the original gate round's 41 across six visible
+  departments). A dedicated `web-fetch` agent dispatch was tried
+  against all three new URLs specifically to get verbatim primary text
+  rather than rely on the search summary — it failed identically
+  (`getaddrinfo ENOTFOUND re-structure.ai`), confirming the domain
+  stays fully unreachable from this sandbox by every route tried so
+  far (`curl`, Wayback, now `WebFetch` too); these three findings stay
+  at "what a source reports" level, the same discipline already
+  applied to the Product Hunt/Malt figures in the SARA/S.C.A.L.A.
+  round. **Built**: two clean `check_cross_surface_counts()`
+  applications in `/builds/self-pitch-fact-check/` — both genuinely
+  same-claim comparisons (36 vs. 4 for "how many agents does Reese
+  Marketing have," spread 32; 41 vs. 137 for "how many agents run the
+  whole company," spread 96, with a different department list on each
+  side) — sharper than the originally-proposed "41 vs. 36," which would
+  have compared two different denominators (a company-wide total
+  against a single department). Also built `diff_roadmap_snapshots()`,
+  a new mechanism generalizing beyond a one-shot comparison: given two
+  timestamped snapshots of the same status table, it reports a status
+  moving, an entry appearing for the first time, or one disappearing
+  entirely, tested against this round's real `m1` snapshot paired with
+  a synthetic "newer" one built to exercise all three change kinds at
+  once (no second real paste exists yet). **One real bug found and
+  fixed in this round's own first draft, not the module**: the new
+  fixture data was first written as constructed `SurfaceClaim(...)`
+  instances directly inside `fixtures.py`, which imports nothing from
+  the module under test anywhere else — the missing import broke the
+  whole test module's import on the first run, fixed by keeping
+  `fixtures.py` to plain tuples and constructing `SurfaceClaim` only in
+  the test file, matching its existing convention. 36/36 tests pass
+  across the whole build (up from 31).
 
 ---
 

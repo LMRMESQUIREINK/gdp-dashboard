@@ -315,3 +315,79 @@ RESTRUCTURE_M1_LINEUP_STATUS = {
     "Sales": "Next",
     "Operations": "Planned",
 }
+
+# ---------------------------------------------------------------------------
+# Cross-surface count fixtures: Addendum 2, found via web search this round
+# while chasing the "Reese" vs. "ReStructure AI" naming question. All four
+# counts below come from a web-search-generated summary, not an
+# independently fetched copy of the newsletter pages themselves (WebFetch
+# also failed with `getaddrinfo ENOTFOUND re-structure.ai` this round,
+# confirming the domain is unreachable from any angle this sandbox has
+# tried) -- used here as "what a source reports," the same discipline this
+# project already applies to the Product Hunt/Malt figures in the
+# SARA/S.C.A.L.A. round, not claimed as independently re-verified primary
+# text.
+#
+# Two genuinely clean same-claim comparisons surfaced, each with no
+# cross-reference between the disagreeing surfaces:
+#
+# (a) "How many agents does Reese Marketing have?" -- the m1 product page
+#     says 36; a ReStructure newsletter post, "Meet Reese Marketing: The AI
+#     Marketing System That Runs on Four Agents," says 4.
+# (b) "How many agents run the whole company?" -- the original gate
+#     round's secondary article says 41 (across six visible, "nine"
+#     claimed departments); a different ReStructure newsletter post, "How
+#     137 AI Agents Run an Entire Company," says 137 (across a seven-
+#     department blueprint: Sales, deals, marketing, operations,
+#     intelligence, customer, back office -- a different department list
+#     from the original six).
+# Plain (surface, count, evidence) tuples -- the test file wraps these
+# in SurfaceClaim itself, keeping this fixtures module free of any
+# import from the module under test (matching this file's existing
+# convention: every other fixture here is plain data, never a
+# constructed dataclass instance).
+RESTRUCTURE_REESE_MARKETING_AGENT_COUNT_CLAIMS = (
+    (
+        "re-structure.ai/capabilities/m1 product page",
+        36,
+        "'Reese M1 . Marketing -- Available now -- 36 agents across "
+        "research, content, creative, distribution, email, and analytics'",
+    ),
+    (
+        "re-structure.ai newsletter, 'Meet Reese Marketing: The AI "
+        "Marketing System That Runs on Four Agents'",
+        4,
+        "web-search summary: an AI marketing system with four agents "
+        "inside, the fourth ('Reese Director') running the team",
+    ),
+)
+
+RESTRUCTURE_COMPANY_WIDE_AGENT_COUNT_CLAIMS = (
+    (
+        "restructure-ai-gate source article (the original secondary "
+        "article's own diagram)",
+        41,
+        "article.txt's own headline: '41 agents, nine departments' "
+        "(six department boxes read directly off the diagram; nine "
+        "claimed, unconfirmed due to a screenshot cutoff)",
+    ),
+    (
+        "re-structure.ai newsletter, 'How 137 AI Agents Run an Entire "
+        "Company'",
+        137,
+        "web-search summary: an illustrative blueprint of 137 AI agents "
+        "across seven departments (Sales, deals, marketing, operations, "
+        "intelligence, customer, back office) -- a different department "
+        "list from the original six",
+    ),
+)
+
+# Roadmap-diff fixtures: this round's real m1 snapshot as "older", with a
+# synthetic "newer" snapshot (no second real paste exists yet) built to
+# exercise all three change kinds at once for the discrimination test.
+RESTRUCTURE_M1_LINEUP_LATER_SNAPSHOT_SYNTHETIC = {
+    "Marketing": "Available now",  # unchanged
+    "Sales": "Available now",  # status changed (Next -> Available now)
+    # "Operations" dropped entirely -- disappeared
+    "Finance": "Planned",  # appeared for the first time
+}
