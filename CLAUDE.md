@@ -9660,6 +9660,34 @@ yourself every time.
   property rather than a repeatable mechanism worth generalizing — the
   same call made for every other clean survey of already-famous,
   mature projects (Weeks 19/20, 21, 22, 24, 25, 28).
+- **A real self-correction, caught by reading the primary source
+  directly instead of trusting a web-search summary.** Asked to dig
+  further into the BotPress v12 "sunset" finding above, cloned
+  `botpress/v12` directly (unshallowed to its full 13,407-commit
+  history) and found two of the prior round's claims wrong, in
+  different ways. The real README never uses "sunset," "deprecated,"
+  or "no longer available" anywhere — it only redirects v12's docs to
+  `v12.botpress.com` and still presents v12 as a live option with
+  working download/Docker/one-click-deploy links; the stronger
+  "officially sunset" framing came from a secondary web-search
+  summary, not the primary file, and was softened once the primary
+  file was actually read. More sharply, the claimed "practical end of
+  v12 updates... around June 2023" is directly contradicted by the
+  real, unshallowed commit history: the real HEAD commit is dated
+  **2025-04-07** (tag `v12.31.10`), confirmed live via `git ls-remote`,
+  with real development continuing well past June 2023 — including a
+  genuine security fix ("core: shortlink exploit") shipped in **May
+  2024**. The real gap (no commits since April 2025, ~20 months as of
+  this analysis) is real, just dated almost two years later than
+  originally reported, and reached by a quiet slowdown with no
+  announcement found anywhere, rather than any stated sunset. A third,
+  smaller correction: the license isn't plain AGPL-3.0 — it's
+  dual-licensed, AGPLv3 by default with an opt-in proprietary license
+  (switchable from a bot's own web UI) carrying a real noncompete
+  clause. Recorded as Addendum 1 in
+  `/notes/chatbot-llm-frameworks-list-analysis.md`, correcting the
+  original paragraph in place per this project's "correct yourself in
+  public" rule, not silently edited away.
 
 ---
 

@@ -76,14 +76,10 @@ Checked rather than assumed from the README alone: Botpress's own
 real, separate legacy repo (`botpress/v12`) is the actual self-hosted,
 open-source bot-building line this project's style of description
 would evoke — confirmed via web search to carry a different license
-(AGPL-3.0) and to be officially sunset by Botpress's own current docs
-("no longer available for purchase, download, or new deployments";
-existing v12 subscribers remain supported). A Botpress Discord reply
-dates the practical end of v12 updates to around June 2023. One
-third-party page (a Railway deploy template) was found to contradict
-the official docs by still presenting v12 self-hosting as fully
-viable — flagged as unreliable on that point, consistent with
-Botpress's own current, authoritative statement.
+and to be inactive, with a Discord reply dating the practical end of
+v12 updates to around June 2023. One third-party page (a Railway
+deploy template) was found to contradict that, still presenting v12
+self-hosting as fully viable.
 
 This isn't an error the pasted list makes outright, since its own
 description for BotPress never actually arrived (truncated before this
@@ -91,8 +87,60 @@ round could see it) — but it's a real, checkable gap between what a
 reader would reasonably expect from this entry's position in the list
 and what the real current repo actually is: a cloud SDK, not an
 open-source conversational-AI framework, with the real open-source
-self-hosted line living under a different name, a different license,
-and officially discontinued.
+self-hosted line living under a different name and a different license.
+
+## Addendum 1: a real self-correction, from reading the primary
+repo directly instead of trusting a web-search summary
+
+The user asked to dig into the v12 sunset timeline further. Cloning
+`botpress/v12` directly (50-commit shallow clone, then unshallowed to
+the full 13,407-commit history) found the prior paragraph's two
+specific claims both wrong, in different ways:
+
+- **"Officially sunset by Botpress's own current docs... no longer
+  available for purchase, download, or new deployments"** — the real
+  README, read in full, never uses the words "sunset," "deprecated,"
+  or "no longer available" anywhere. It says only: "With the launch of
+  Botpress Cloud, the documentation for Botpress v12 can now be found
+  [here]" — a docs-relocation notice, not a discontinuation notice —
+  and it still presents v12 as a live option ("Alternatively, continue
+  reading for more information about Botpress v12"), with working
+  links to binary downloads, a Docker image, and one-click cloud
+  deploy buttons (DigitalOcean, Play with Docker). That stronger
+  "sunset" framing came from a secondary web-search summary cited in
+  the paragraph above, not from the primary file — now that the
+  primary file has actually been read, it doesn't support that
+  specific wording, and the paragraph above was softened accordingly.
+- **"A Botpress Discord reply dates the practical end of v12 updates
+  to around June 2023"** — directly contradicted by the real,
+  unshallowed commit history: the real HEAD commit (`179cb69`,
+  confirmed live via `git ls-remote` against a fresh clone, not just
+  what was cloned earlier) is dated **2025-04-07** (tag `v12.31.10`,
+  released 2025-03-13), nearly **22 months** after the claimed June
+  2023 cutoff. Real development continued well past that date,
+  including a real security fix — "core: shortlink exploit" — shipped
+  in **May 2024** (`CHANGELOG.md`, tag `v12.31.8`). The real gap is
+  genuine (no commits since April 2025, ~20 months as of this
+  analysis), just dated almost two years later than what was
+  originally reported, and reached by actual slowdown rather than any
+  explicit sunset announcement found anywhere in the repo.
+
+A third, smaller correction found in the same pass: the license isn't
+plain AGPL-3.0 as stated above — the real repo is **dual-licensed**,
+AGPLv3 by default with an opt-in "Botpress Proprietary License"
+switchable from inside a bot's own web interface (`LICENSE_BOTPRESS`,
+read in full). That proprietary option carries a real noncompete
+clause: it bars using the licensed materials "to create a commercial
+offering or product directly or indirectly competing with an offering
+or product from the Licensor."
+
+Net effect: BotPress's real v12 line is less abandoned and less
+formally discontinued than reported, and the project's own
+self-description leaves the "is this still viable" question more open
+than either the original paragraph above or the Railway page's
+contradiction suggested — not a clean "official docs say sunset, one
+rogue third party disagrees" story, but a repo that quietly slowed to
+a stop with no announcement either way.
 
 ## Build decision: none this round
 
