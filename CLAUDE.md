@@ -9623,6 +9623,43 @@ yourself every time.
   `fixtures.py` to plain tuples and constructing `SurfaceClaim` only in
   the test file, matching its existing convention. 36/36 tests pass
   across the whole build (up from 31).
+- **Analysis-only round: a bare, untitled 5-item "AI chatbot/LLM
+  framework" list** (Hugging Face Transformers, LangChain, Rasa,
+  LlamaIndex, BotPress) — the list itself cut off right after
+  BotPress's bare link, with no description given for that last entry.
+  Full write-up in `/notes/chatbot-llm-frameworks-list-analysis.md`.
+  All five repos confirmed real via anonymous `git ls-remote`; four
+  cloned and read directly (Hugging Face Transformers was left at the
+  `ls-remote` check, already credited in this project's earlier Week
+  19/20 round as needing no deeper re-check). LangChain and Rasa both
+  checked out exactly as described. **Finding 1**: the listicle's
+  LlamaIndex link uses the project's original owner,
+  `jerryjliu/llama_index` — confirmed, by cloning both directly (a
+  direct page fetch of either returns `403`, the same page-vs-clone
+  split already documented for `morluto/rea`/`vercel-labs/zerolang`),
+  to be a genuine GitHub owner-rename redirect landing on the exact
+  same HEAD commit as the real current `run-llama/llama_index` — stale
+  but fully functional, not a broken link or an abandoned fork.
+  **Finding 2**: the real, current `botpress/botpress` repo names
+  itself "Botpress Cloud" — a cloud-hosted OpenAI-powered
+  integrations/plugins SDK platform, MIT-licensed — a materially
+  different product from the self-hostable, open-source conversational-
+  AI framework the list's placement (alongside Rasa) implies. Web-
+  verified the real open-source self-hosted line lives under a
+  separate repo and license (`botpress/v12`, AGPL-3.0), officially
+  sunset per Botpress's own current docs (no new deployments, updates
+  effectively stopped around June 2023 per a Discord reply), with one
+  third-party page (a Railway deploy template) found to incorrectly
+  still present v12 self-hosting as fully viable, flagged as
+  unreliable against the official docs. **No build this round** —
+  checked `/builds/` first: `curriculum-link-auditor`/
+  `readme-link-auditor` both check a curated list's stated *claim*
+  against a repo's real docs, but the one genuinely interesting entry
+  (BotPress) never carried a claim to check, since its description was
+  truncated before arriving; the LlamaIndex finding is a real, one-off
+  property rather than a repeatable mechanism worth generalizing — the
+  same call made for every other clean survey of already-famous,
+  mature projects (Weeks 19/20, 21, 22, 24, 25, 28).
 
 ---
 
