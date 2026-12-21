@@ -9688,6 +9688,81 @@ yourself every time.
   `/notes/chatbot-llm-frameworks-list-analysis.md`, correcting the
   original paragraph in place per this project's "correct yourself in
   public" rule, not silently edited away.
+- **Deep analysis + new build from a bare zip upload:
+  `robzilla1738/grokbot-notch`** — a real, live, MIT-licensed macOS
+  Notch companion app branded entirely around "Desktop Grok Bot"/xAI.
+  Full write-up in `/notes/grokbot-notch-analysis.md`. Confirmed
+  byte-identical between the uploaded zip and a fresh clone of the real
+  repo's current HEAD. Several README claims verified exactly against
+  the code (Carbon global hotkeys, a real 24kHz `AVAudioEngine`
+  pipeline, the local-bridge security design — loopback-only binding,
+  Host/Origin allow-listing, a per-launch 32-byte token with
+  constant-time comparison — independently strengthened by two real
+  merged contributor PRs credited in the README). **The central
+  finding**: despite its exclusively Grok/xAI branding, `server.mjs`
+  reads Cursor's (Anysphere's) real local SQLite state database, real
+  stored OAuth keys, decrypts a Keychain secret using the exact,
+  well-known Chromium/Electron `os_crypt` v10 scheme (`saltysalt`/1003
+  PBKDF2-SHA1 iterations/AES-128-CBC/a 16-byte space-character IV), and
+  proxies every feature to `https://api2.cursor.sh` using real Cursor
+  API headers (`x-cursor-checksum`, `x-cursor-client-type: "sand"`,
+  etc.) — and `public/motion-lab.js`'s own surviving provenance comment
+  states outright it was "Extracted from Grok Bot (com.anysphere.sand)
+  Motion Lab 3D Character Engine," naming Anysphere's real bundle ID.
+  **Resolved via dispatched research rather than assumed either
+  way**: this first read like a disguised/broken rebrand of an
+  unrelated Cursor tool, but the real picture is more specific — Cursor
+  was acquired by SpaceX and renamed "Grok Build" (Nov 30, 2026), and
+  "Grok Bot" is a real, separate xAI product built jointly with, and
+  running on, Cursor's acquired infrastructure. Independently
+  corroborated by a second, completely unrelated real open-source
+  project, `akitaonrails/ai-usagebar` (a 311-star usage tracker, built
+  by a different author for a different purpose), whose own
+  `src/grokbot/` module hits the identical real backend with the
+  identical real headers — and whose own captured sample API response
+  contains the literal field `"grokPlanLabel":"Grok Bot Plan"` sitting
+  next to `"cursorPlanName":"Pro"` in the same JSON payload, proving
+  Cursor's own backend itself names a "Grok Bot" plan, not something
+  grokbot-notch invented. One genuinely open question, left unresolved
+  rather than forced either way: `DashboardService` is confirmed real
+  by both sources, but `GrokBotService` (hosting every chat/voice
+  method grokbot-notch calls) is corroborated by neither — `api2.cursor.sh`
+  is blocked from this sandbox (confirmed via a direct `curl`,
+  `connect_rejected`, the same restriction class as dozens of other
+  blocked domains here), so whether grokbot-notch's chat/voice features
+  actually work against the real backend couldn't be settled. A real,
+  checkable documentation gap found and stated plainly: nowhere does
+  grokbot-notch's own README/AGENTS.md/CONTRIBUTING.md explain *why* a
+  "Grok Bot" app needs Cursor's local state at all, leaving a reader
+  unfamiliar with the recent acquisition no way to tell this apart from
+  a bug. **Built**: `/builds/vendor-fingerprint-check/` — checked
+  `/builds/` first (`content-provenance-check` detects reused text/code
+  between two corpora, not vendor-identity resolution;
+  `fingerprinted-ledger-prereg` is an unrelated sealed-ledger
+  mechanism) — a standalone Python tool extracting structural
+  infrastructure fingerprints (domains, reverse-DNS bundle IDs, HTTP
+  header-name literals, local app-support paths) from source text and
+  resolving them against a small, caller-extensible vendor registry,
+  flagging a concentration of cross-vendor matches as something a
+  human should check the docs for, never as an accusation of fraud —
+  severity scales with how many independent fingerprint *kinds* agree,
+  the same thing that made this round's own finding credible rather
+  than coincidental. 24/24 tests pass, including this round's own
+  finding reproduced from the real `grokbot-notch`/`ai-usagebar` source
+  text as permanent regression fixtures (both independently resolving
+  to "Anysphere (Cursor)" against a claimed vendor of "xAI"), a clean
+  honestly-branded negative control, and a discrimination case proving
+  a bare prose mention of a competitor's name never itself becomes a
+  fingerprint. **A real bug found and fixed on the first test run, not
+  manufactured**: the bundle-id regex first required quotes around the
+  identifier, missing the real motion-lab.js provenance comment's bare,
+  parenthesis-delimited form — caught because the test fixture was the
+  actual file's actual text, fixed by widening the regex to a plain
+  word-boundary match. Deliberately not built: any attempt to verify
+  `createCursorChecksum()`'s algorithm against the real backend (needs
+  network access this sandbox doesn't have), and no Swift/Carbon/
+  AVAudioEngine reimplementation (not in question, and no macOS here to
+  run it on).
 
 ---
 
