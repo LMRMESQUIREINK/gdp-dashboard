@@ -9763,6 +9763,64 @@ yourself every time.
   network access this sandbox doesn't have), and no Swift/Carbon/
   AVAudioEngine reimplementation (not in question, and no macOS here to
   run it on).
+- **Deep analysis + new build from a bare repo link:
+  `vincanger/linkly-api-mcp-cli`** — the real source behind this round's
+  own previously-failed empty-zip upload. A real, substantial Wasp app
+  ("Linkly," a link shortener) that's the worked example for a Wasp.sh
+  blog post on making an app usable by AI agents: one service layer
+  exposed as thin adapters through a dashboard, a REST API, an MCP
+  server, and a CLI. Full write-up in
+  `/notes/linkly-api-mcp-cli-analysis.md`. Verified rather than taken on
+  faith: the real, official `@modelcontextprotocol/server` npm package at
+  the exact pinned version (`~2.1.0`, downloaded and read directly) backs
+  the repo's URL-mode elicitation confirmation flow, with the real MCP
+  protocol revision `2026-07-28` confirmed literally present in the SDK's
+  own bundled source; Client ID Metadata Documents (CIMD) — the OAuth
+  flow where `client_id` is itself an HTTPS URL serving a JSON metadata
+  document, no pre-registration needed — confirmed real via web search as
+  `draft-ietf-oauth-client-id-metadata-document`, an active IETF OAuth
+  working-group Internet-Draft (rev. -03, Nov 2026), with one honest
+  caveat noted (still a draft, not a finalized RFC). Credited: careful
+  SSRF guards checking the DNS-resolved address at connect time (not
+  pre-resolution, specifically defeating DNS-rebinding) and correctly
+  blocking the cloud-metadata endpoint. **The real finding**: the repo's
+  own test suite (`src/mcp/parity.test.ts`, `tests/cliParity.test.ts`,
+  `tests/destructiveFlags.test.ts`) hand-writes the identical
+  cross-surface-drift-check pattern three times over — a real source list
+  of identifiers grepped from actual source files, a hand-maintained map
+  to a target id or an explained exclusion string, and bidirectional
+  exhaustiveness assertions — plus a fourth check agreeing a
+  safety-relevant boolean (OpenAPI `x-destructive` / MCP
+  `destructiveHint` / CLI `--yes`) across all three surfaces. A real,
+  found-by-reading-closely asymmetry: `cliParity.test.ts` never requires
+  full reverse accounting of CLI commands, since the CLI legitimately has
+  `auth login`/`auth logout` commands with no backing tool at all.
+  **Built**: checked `/builds/` first (`agent-plugin-conformance`,
+  `skill-md-validator`, and `okf-navigator`'s `drift_check.py` are all
+  single-artifact-vs-reality checks, none do N-independently-maintained-
+  surfaces-vs-each-other) — `/builds/surface-coverage-guard/`, a
+  standalone, dependency-free Python reimplementation of the generalized
+  pattern (`check_source_coverage`/`check_mapped_targets_exist`/
+  `check_target_accounting`/`check_property_agreement`). Proven against
+  two real, independent sources: Linkly's own real coverage maps
+  reproduced verbatim (reaching the same clean verdict the real, passing
+  TypeScript suite reaches) and this project's own real, already-
+  deliberate three-way asymmetry across `trading-jarvis/
+  jarvis_orchestrator.py` (3 Claude tools), `prop-firm-mcp-server/
+  server.py` (5 MCP tools, one app-only), and `trading-jarvis/
+  run_strategy.py` (4 CLI flags) — confirmed by direct grep of the real
+  files, not CLAUDE.md's own prose, and correctly read as clean rather
+  than flagged as drift once the real exclusion reasons are supplied.
+  Both real-data test classes carry a planted-drift test (a renamed tool,
+  a missing coverage entry, a Claude tool never wired into the real MCP
+  server, a flipped `destructiveHint`) proving the detector actually
+  fires. 29/29 tests pass; no bug found in this build's own first draft,
+  stated plainly rather than manufactured. Deliberately not built: CIMD/
+  SSRF reimplementation (tightly coupled to Linkly's own OAuth server,
+  nothing generalizable beyond reading the real draft), a reimplementation
+  of URL-mode elicitation (a real SDK feature anyone can install
+  directly), and wiring the new checker into trading-jarvis's own CI as a
+  standing regression test rather than this round's one-off proof run.
 
 ---
 
