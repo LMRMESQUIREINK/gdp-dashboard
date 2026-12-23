@@ -177,3 +177,19 @@ these real, already-shipped shades, and a new permanent regression
 test (`test_brand_registry.py`) now proves all four of this project's
 own real brands' real sales pages read fully compliant against their
 own locked design. 31/31 tests pass across the whole build.
+
+## Addendum 2: extended to `launch-pad`, narrowly
+
+Per direct request. Checked `launch-pad`'s own real history first —
+every real output that stage has ever produced (`builds/*/launch/
+ad-copy.md`, `builds/launch-kit-writer/recovery-desk-launch-kit.md`)
+is plain Markdown ad copy, never a rendered HTML/CSS page, and
+`design-system-guard`'s five checks all need CSS/HTML or an
+established text rule (no-emoji) that neither `design-rules.md` nor
+either skill states. Wired in anyway, narrowly, at the one place
+`launch-pad`'s own SKILL.md already names this applies — "If real
+visual ad creative (not just copy) is wanted," built locally as a
+rendered page rather than handed to Canva — with the no-op case for
+plain ad copy stated plainly in the skill file itself, not silently
+wired in everywhere. No new code or test needed; this reuses the exact
+`audit()`/`get_brand()` call `sales-page-engine` already uses.

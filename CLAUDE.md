@@ -9955,6 +9955,23 @@ yourself every time.
   regression test: all four of this project's own real brands' real
   sales pages read fully compliant against their own documented
   design. 31/31 tests pass across the whole build (up from 22).
+- **`design-system-guard` extended to `launch-pad`, narrowly.** Per
+  direct request. Checked `launch-pad`'s own real history first —
+  every real ad-copy output that stage has ever produced
+  (`builds/*/launch/ad-copy.md`,
+  `builds/launch-kit-writer/recovery-desk-launch-kit.md`) is plain
+  Markdown text, never a rendered HTML/CSS page, and the guard's five
+  checks all need CSS/HTML or an established text rule (no-emoji) that
+  neither `design-rules.md` nor either skill actually states — wiring
+  it into plain ad copy would be a no-op, not a real check. Wired in
+  anyway at the one place `launch-pad`'s own SKILL.md already names
+  this applies: "If real visual ad creative (not just copy) is
+  wanted," built locally as a rendered page rather than handed to
+  Canva — the same situation `sales-page-engine` already covers — with
+  the no-op case for plain ad copy stated plainly in the skill file
+  itself rather than silently wired in everywhere. No new code or test
+  needed; this reuses the exact same `audit()`/`get_brand()` call
+  `sales-page-engine` already uses, not a second implementation.
 
 ---
 

@@ -143,6 +143,27 @@ state: all four real brands' real sales pages read fully compliant
 against their own documented brand, run as a permanent regression test
 rather than a one-off check. 31/31 tests pass across the whole build.
 
+## Extended to `launch-pad`, narrowly
+
+Per direct request, the same day. Checked `launch-pad`'s own real
+history first (`builds/*/launch/ad-copy.md`,
+`builds/launch-kit-writer/recovery-desk-launch-kit.md`) — every real
+output that stage has ever produced is plain Markdown ad copy, never a
+rendered HTML/CSS page. `design_system_guard`'s five checks all need
+CSS/HTML (palette, fonts, text-size count, a logo `<img>`) or don't
+apply without an established text rule (no-emoji, which neither
+`design-rules.md` nor either skill states as a rule) — so wiring it
+into plain ad-copy text would be a no-op, not a real check.
+
+`launch-pad`'s own SKILL.md already names the one case this genuinely
+fits: "If real visual ad creative (not just copy) is wanted," built
+locally as a rendered page rather than handed to Canva — the same
+situation `sales-page-engine` already covers. The wiring was added
+there, narrowly, with the no-op case stated plainly in the skill file
+itself rather than silently wired in everywhere. No new code or test
+was needed — this is the same `audit()`/`get_brand()` call
+`sales-page-engine` already uses, not a second implementation.
+
 ## Deliberately not built
 
 - A live Claude Design integration — no claude.ai account/session
