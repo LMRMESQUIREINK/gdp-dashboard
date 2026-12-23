@@ -1,0 +1,110 @@
+# design-system-guard
+
+A real, dependency-free Python checker that a rendered design artifact
+(HTML/CSS) actually obeys a **declared** brand spec — not a generic
+AI-tell rubric. Built from a pasted Artificial Corner guide, "I Made
+Claude Design On-Brand, Every Single Time," plus two of the real
+Anthropic Claude Help Center articles it describes, fetched and read
+directly rather than taken on the guide's word. Full write-up:
+`/notes/claude-design-on-brand-analysis.md`.
+
+## What was verified, and what wasn't
+
+Fetched both real help-center pages this round names:
+
+- **Confirmed**: the standalone `claude.ai/design` site really did
+  close — on December 14, 2026, per the real article's own text ("we
+  closed claude.ai/design on December 14, 2026"). Today is Dec 23,
+  2026, so that date has already passed by the time this round ran —
+  the guide's own "closes on" framing reads as upcoming but is already
+  past tense. Claude Design is now a menu on Claude's own Artifacts
+  page with a "View design systems" option, confirmed real and current.
+  A design system is real and "captures colors, typography,
+  components, and layout patterns," built from uploaded logos/fonts/
+  decks/Figma files/connected apps, with a documented tip to "include
+  real examples, not just specs" — closely matching the guide's own
+  "3 or 4 designs you like" point.
+- **Not confirmed** against either real help article (checked
+  directly, not assumed either way): the "never recolour or redraw"
+  logo instruction, the "a few nearby shades" colour-substitution idea,
+  client/partner logo handling, selfie background removal, the guide's
+  specific example rules ("never use emoji", "at most two text sizes",
+  "keep text away from the edges"), the literal quoted template prompt,
+  and "brand book" as a term. None of these appear in either real
+  article read for this round. They may be real, first-hand workflow
+  detail the (fairly thin) official docs just don't spell out — or they
+  may not be — reported as unconfirmed, not disputed.
+- The paywalled "turn the winner into a skill, run on a schedule" half
+  of the guide was never seen (same treatment this project gave the
+  earlier NotebookLM-second-brain round's own paywalled Starter Kit) —
+  nothing here is derived from it.
+
+## What this build does
+
+Checked `/builds/` first: `ten-k-website-grader`'s colour pillar only
+flags known default-framework blues (Tailwind/Bootstrap) against no
+particular brand at all — it has no concept of a user's own declared
+palette. Nothing in this project checks a rendered artifact against a
+*custom*, declared design system. This build does exactly that, using
+the guide's own three worked example rules as the concrete rule set to
+implement (since those are the guide's own content, not reimported from
+the unverified official docs):
+
+```python
+from design_system_guard import DesignSystem, audit, overall_pass
+
+system = DesignSystem(
+    palette=("#0B2545", "#1C3F6E", "#FFFFFF"),
+    shade_tolerance=40.0,           # the guide's own "a few nearby shades" idea
+    fonts=("Playfair Display", "Source Sans Pro"),
+    no_emoji=True,
+    max_text_sizes=4,
+    logo_src_hint="logo.svg",
+)
+findings = audit(html_text, css_text, system)
+overall_pass(findings)  # True/False
+```
+
+Five checks, each independently skippable if the corresponding rule
+isn't declared:
+
+| Check | What it does |
+|---|---|
+| `palette_compliance` | Every colour literal (hex or `rgb()`) used must be exact or within `shade_tolerance` RGB distance of a declared palette colour — honours the guide's own "near shade" idea rather than requiring an exact match. |
+| `font_compliance` | Every `font-family` value used must match a declared font or stand-in (generic fallback keywords like `sans-serif` are always allowed). |
+| `emoji_rule` | If `no_emoji` is set, scans visible text (tags stripped) for real emoji Unicode ranges. |
+| `max_text_sizes` | Counts distinct literal `font-size` values against a declared maximum. |
+| `logo_untouched` | A proxy for "never recolour the logo": flags a `filter`/`mix-blend-mode` CSS rule applied to the `<img>` the logo hint matches. Stated plainly as a proxy — it can't see whether the logo file itself was redrawn, only whether the rendered page applies a colour-altering CSS effect to it. |
+
+## Tested
+
+22/22 tests pass on the real run, including a genuine discrimination
+pair: a compliant fixture (declared navy palette, declared font pair,
+no emoji, 4 distinct text sizes, an untouched logo) passes every check,
+and a deliberately off-brand fixture built from the same brand spec
+(an undeclared blue/magenta, `Inter` instead of the declared fonts, two
+planted emoji, 6 distinct text sizes, a `grayscale`+`hue-rotate` filter
+on the logo) fails every single one of the five real checks — not a
+one-sided demonstration. A near-shade test (a colour a few RGB units
+off the declared navy) confirms the tolerance mechanism actually works,
+not just exact-match. No bug found in this build's own first draft,
+stated plainly rather than manufactured.
+
+## Deliberately not built
+
+- A live Claude Design integration — no claude.ai account/session
+  access from this sandbox, the same standing restriction as every
+  other build here needing a live product.
+- A real "cut the logo recolouring proxy to catch raster-level edits" —
+  would need actual image-diffing (pixel comparison against a reference
+  logo file), not CSS-rule inspection; this proxy only catches the
+  rendered-page-level recolouring technique, stated as its limit.
+- `min_edge_margin_px` is declared on `DesignSystem` but has no check
+  implemented yet — a real "text stays away from the edges" rule needs
+  either a live-rendered layout (actual computed positions, which this
+  dependency-free module can't get without a browser) or a much
+  stronger heuristic than a container padding guess; left unbuilt
+  rather than shipped as a weak approximation.
+- Client/partner-logo handling and selfie background-removal checks —
+  neither is confirmed against the real official docs, and neither has
+  a static-HTML-checkable mechanism to build against even if it were.

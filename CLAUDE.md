@@ -9842,6 +9842,76 @@ yourself every time.
   the build's pinned `requirements.txt` (a new container has no
   `anthropic`/`pandas`/`numpy` installed by default). No bug found in
   this round's wiring, stated plainly rather than manufactured.
+- **A repeat upload correctly declined.** The user pasted "How to Make
+  NotebookLM Your Second Brain" (Hamza Khalid for Frank Andrade's
+  Artificial Corner) again, under a slightly different headline but the
+  same URL slug, same author, same free/paywall split as the round
+  already fully analyzed in `/notes/second-brain-notebooklm-analysis.md`
+  and built as `/builds/second-brain-toolkit/`. Diffed the pasted text
+  against that existing write-up before touching anything: the free-
+  portion content (the six-step setup, the real Configure Chat custom-
+  instructions block, the Step 5 first-question prompt) matches exactly,
+  and the paywalled "Second Brain Starter Kit" is still only teased as
+  the same three bullet points — no new content revealed. Nothing
+  re-run or rebuilt.
+- **Deep analysis + new build from a pasted Substack article: "I Made
+  Claude Design On-Brand, Every Single Time"** (Artificial Corner,
+  no guest byline this round — the first-person voice reads as the
+  publication's own author). Full write-up in
+  `/notes/claude-design-on-brand-analysis.md`. Fetched both real
+  Anthropic Claude Help Center articles the guide describes, rather
+  than trusting its paraphrase: "Move from standalone Claude Design to
+  Claude" confirms the real migration (the standalone `claude.ai/design`
+  site really closed December 14, 2026 — already in the past as of this
+  round's December 23, 2026 run date, so the guide's "closes on" framing
+  reads as upcoming but is already done) and the real "Claude Design"
+  menu/"View design systems" option on Claude's Artifacts page; "Set up
+  your design system in Claude Design" confirms the core mechanism (a
+  design system "captures colors, typography, components, and layout
+  patterns," built from uploaded logos/fonts/decks/Figma files, with a
+  real documented tip to "include real examples, not just specs" —
+  closely matching the guide's own "3 or 4 designs you like" point) and
+  that `/design`/`/design-sync` are real Claude Code commands. **A real,
+  stated gap**: several of the guide's more specific claims — the
+  "never recolour the logo" rule, "a few nearby shades" colour
+  substitution, client/partner-logo handling, selfie background
+  removal, the three worked example rules ("never use emoji," "at most
+  two text sizes," "keep text away from the edges"), the literal quoted
+  template prompt, and "brand book" as a term — appear in neither real
+  help article read this round, reported as unconfirmed rather than
+  disputed (could be real first-hand workflow detail the thin official
+  docs don't cover, or not). Credited: the guide's three example rules
+  independently converge with both this project's own `design-rules.md`
+  and the `claude-artifacts` MCP server's own built-in design guidance
+  (read directly via its `guide` tool), which separately warns against
+  "emoji as section markers" — two unrelated sources landing on the same
+  concrete anti-generic-design rules. **Built**: checked `/builds/`
+  first — `ten-k-website-grader`'s colour pillar only flags known
+  default-framework blues against no particular brand, with no concept
+  of a user's own declared custom palette — a genuinely new gap —
+  `/builds/design-system-guard/`: a real, dependency-free Python module
+  checking a rendered HTML/CSS artifact against a declared `DesignSystem`
+  spec (palette compliance with a declared RGB-distance tolerance for
+  "nearby shades," font compliance against declared names/stand-ins, a
+  real Unicode-emoji-block scan for the no-emoji rule, a max-distinct-
+  text-sizes count, and a logo-untouched proxy that flags a `filter`/
+  `mix-blend-mode` CSS rule on the logo `<img>` — stated plainly as a
+  proxy, not a full image-diff). 22/22 tests pass, including a genuine
+  discrimination pair: a compliant fixture passes every check, and a
+  deliberately off-brand fixture built from the identical brand spec
+  (an undeclared blue/magenta, `Inter` instead of the declared fonts,
+  two planted emoji, six text sizes instead of four, a `grayscale`+
+  `hue-rotate` filter on the logo) fails every one of the five real
+  checks, plus a near-shade test confirming the tolerance mechanism
+  actually works rather than requiring an exact match. No bug found in
+  this build's own first draft, stated plainly rather than manufactured.
+  Deliberately not built: a live Claude Design integration (no claude.ai
+  session access from this sandbox), a real image-diff-based logo check
+  (the shipped check is a CSS-rule proxy only), and a `min_edge_margin_px`
+  check (declared on the spec dataclass for completeness but left
+  unimplemented — a real "text stays away from the edges" rule needs
+  actual rendered layout positions this dependency-free module can't get
+  without a browser, left unbuilt rather than shipped as a weak guess).
 
 ---
 
