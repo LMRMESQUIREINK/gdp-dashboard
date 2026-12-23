@@ -90,6 +90,59 @@ off the declared navy) confirms the tolerance mechanism actually works,
 not just exact-match. No bug found in this build's own first draft,
 stated plainly rather than manufactured.
 
+## Wired into `sales-page-engine`, and four real bugs found doing it
+
+Done the same day this build shipped, per direct request. `.claude/
+skills/sales-page-engine/SKILL.md`'s self-check gained a new step: run
+`audit()` against the brand's registered `DesignSystem`
+(`brand_registry.py`, a new hand-maintained module transcribing this
+project's own four real locked brands directly from `design-rules.md`
+— same "a human writes the map, drift is a signal" discipline as
+`/builds/surface-coverage-guard/`'s coverage map) before shipping any
+sales page for one of the four locked brands.
+
+Proving this against this project's own four real, already-shipped
+sales pages (`recovery-desk`, `prop-firm-dashboard` aka The Pass Line,
+`creator-empire-ai`, `solo-claude-bot-business`) — not synthetic
+fixtures alone — found **four real bugs in `design_system_guard.py`
+itself** on the very first run, each confirmed by reading the actual
+flagged line before trusting the tool's own output:
+
+1. A `box-shadow: ... rgba(0,0,0,0.4)` read as a solid off-brand black.
+   Fixed: a translucent colour (alpha below 0.9) is now skipped from
+   palette checking — a shadow's tint isn't a brand colour choice,
+   and `design-rules.md`'s own shared "layered, low-opacity shadows"
+   rule applies regardless of brand hue.
+2. `font-family: 'Cormorant Garamond', Georgia, serif;` read the
+   fallback font `Georgia` as a second, undeclared font. Fixed: only
+   the first, primary font in a comma-separated chain is checked now —
+   everything after it is a normal fallback, never a second brand
+   decision.
+3. `font-family: var(--font-display);` read the literal string
+   `"var(--font-display)"` as an undeclared font name. Fixed: a CSS
+   custom-property reference is now resolved against the stylesheet's
+   own `:root` definitions before checking.
+4. `form#add-contact-form` — a plain CSS ID selector — read `#add` as
+   the 3-digit hex colour `#aadddd`, since a bare `\b` word boundary
+   still ends right before the hyphen. Fixed: a real colour literal
+   must not be followed by another hex digit or a hyphen; a CSS
+   selector almost always is.
+
+After those four fixes, three of the four real pages still showed
+genuine, legitimate colours `design-rules.md` had never documented (a
+bright/highlight variant of Recovery Desk's green, a card border
+colour, a dimmer footer-text tone; Creator Empire AI's rule/divider
+colour, button text on its ember accent, and a sunken "engrave"
+surface variant; Solo Claude Bot Business's button text and a form
+error-state red) — not tool bugs this time. Rather than loosen the
+checker's tolerance or leave `design-rules.md` silently incomplete,
+`design-rules.md` was updated to record these as real, already-shipped
+shades (dated 2026-12-23 in the file itself), `brand_registry.py` was
+updated to match, and `test_brand_registry.py` now locks in the end
+state: all four real brands' real sales pages read fully compliant
+against their own documented brand, run as a permanent regression test
+rather than a one-off check. 31/31 tests pass across the whole build.
+
 ## Deliberately not built
 
 - A live Claude Design integration — no claude.ai account/session

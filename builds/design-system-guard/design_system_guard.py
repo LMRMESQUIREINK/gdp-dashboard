@@ -91,8 +91,19 @@ _EMOJI_PATTERN = re.compile(
     "]"
 )
 
-_HEX_PATTERN = re.compile(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b")
-_RGB_PATTERN = re.compile(r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})")
+# The trailing negative lookahead, not a plain \b, matters: a CSS ID
+# selector like `form#add-contact-form` is hex-digit-shaped for its
+# first few characters ("add") and a bare \b still ends right before
+# the hyphen -- so a word-boundary-only pattern misreads a real
+# selector as the colour #aadddd. Requiring the next character be
+# neither a hex digit nor a hyphen rejects that continuation while
+# still matching a real colour literal, which is always terminated by
+# whitespace or CSS punctuation (; , ) }), never a hyphen.
+_HEX_PATTERN = re.compile(
+    r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![0-9a-fA-F-])"
+)
+_RGB_PATTERN = re.compile(r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([0-9.]+))?\s*\)")
+_CUSTOM_PROP_DEF_PATTERN = re.compile(r"(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);")
 _FONT_FAMILY_PATTERN = re.compile(r"font-family\s*:\s*([^;{}]+)", re.IGNORECASE)
 _FONT_SIZE_PATTERN = re.compile(r"font-size\s*:\s*([0-9.]+(?:px|rem|em|pt|%))", re.IGNORECASE)
 _FILTER_PATTERN = re.compile(r"filter\s*:\s*([^;{}]+)", re.IGNORECASE)
@@ -100,14 +111,27 @@ _MIX_BLEND_PATTERN = re.compile(r"mix-blend-mode\s*:\s*([a-z-]+)", re.IGNORECASE
 _TAG_PATTERN = re.compile(r"<[^>]+>")
 
 
-def _hex_to_rgb(hex_str: str) -> tuple[int, int, int]:
+_LOW_ALPHA_THRESHOLD = 0.9  # a colour this translucent or more is almost always a
+                             # shadow/overlay effect, not a deliberate brand choice --
+                             # design-rules.md's own shared "Shadows & depth" rule
+                             # calls for "layered, low-opacity shadows" on every brand
+
+
+def _hex_to_rgb(hex_str: str) -> tuple[int, int, int] | None:
+    """Returns None for a near-transparent 4/8-digit hex -- see _LOW_ALPHA_THRESHOLD."""
     h = hex_str.lstrip("#")
-    if len(h) == 3:
-        h = "".join(c * 2 for c in h)
-    elif len(h) == 4:
-        h = "".join(c * 2 for c in h[:3])  # drop short-form alpha
+    if len(h) == 4:
+        alpha = int(h[3] * 2, 16) / 255.0
+        if alpha < _LOW_ALPHA_THRESHOLD:
+            return None
+        h = "".join(c * 2 for c in h[:3])
     elif len(h) == 8:
-        h = h[:6]  # drop alpha channel
+        alpha = int(h[6:8], 16) / 255.0
+        if alpha < _LOW_ALPHA_THRESHOLD:
+            return None
+        h = h[:6]
+    elif len(h) == 3:
+        h = "".join(c * 2 for c in h)
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
@@ -116,11 +140,26 @@ def _color_distance(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
 
 
 def extract_colors(css_text: str) -> list[tuple[int, int, int]]:
-    """Every distinct literal colour found in the CSS, as RGB tuples."""
+    """Every distinct *solid* (non-translucent) literal colour found in the CSS.
+
+    A near-transparent rgba()/8-digit-hex colour is skipped on purpose --
+    those are almost always a shadow or overlay effect (design-rules.md's
+    own shared "layered, low-opacity shadows" rule applies to every
+    brand regardless of its own palette), not a deliberate brand colour
+    choice, and checking one against the palette produced a real false
+    positive the first time this module was run against a shipped page
+    (a `box-shadow: ... rgba(0,0,0,0.4)` read as a solid-black
+    off-brand colour).
+    """
     colors: list[tuple[int, int, int]] = []
     for m in _HEX_PATTERN.finditer(css_text):
-        colors.append(_hex_to_rgb(m.group(0)))
+        rgb = _hex_to_rgb(m.group(0))
+        if rgb is not None:
+            colors.append(rgb)
     for m in _RGB_PATTERN.finditer(css_text):
+        alpha_str = m.group(4)
+        if alpha_str is not None and float(alpha_str) < _LOW_ALPHA_THRESHOLD:
+            continue
         r, g, b = (int(m.group(i)) for i in (1, 2, 3))
         colors.append((r, g, b))
     # de-dupe while preserving order
@@ -133,14 +172,57 @@ def extract_colors(css_text: str) -> list[tuple[int, int, int]]:
     return unique
 
 
+def _custom_properties(css_text: str) -> dict[str, str]:
+    """Every `--name: value;` declaration, last one wins (later rules override)."""
+    props: dict[str, str] = {}
+    for m in _CUSTOM_PROP_DEF_PATTERN.finditer(css_text):
+        props[m.group(1).strip()] = m.group(2).strip()
+    return props
+
+
+def _resolve_primary_font(value: str, custom_props: dict[str, str], depth: int = 0) -> str | None:
+    """The one font name a font-family declaration actually asks for first.
+
+    Only the first comma-separated entry is checked -- everything after
+    it is a fallback chain (system fonts, generic keywords), which is
+    normal CSS and never itself a second brand decision. A `var(--x)`
+    reference is resolved against this same stylesheet's own `:root`-
+    style custom-property definitions before taking its first token;
+    an unresolvable reference returns None (skipped, never flagged --
+    safer to miss a check than to flag the literal string "var(--x)"
+    as an undeclared font name, which is not a font name at all).
+    """
+    if depth > 5:  # guard against a circular var() reference
+        return None
+    first = value.split(",")[0].strip()
+    var_match = re.match(r"var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*(.+))?\)", first, re.IGNORECASE)
+    if var_match:
+        prop_name, inline_fallback = var_match.group(1), var_match.group(2)
+        resolved = custom_props.get(prop_name)
+        if resolved is not None:
+            return _resolve_primary_font(resolved, custom_props, depth + 1)
+        if inline_fallback is not None:
+            return _resolve_primary_font(inline_fallback, custom_props, depth + 1)
+        return None
+    name = first.strip("'\"").lower()
+    if not name or name in _GENERIC_FONT_KEYWORDS:
+        return None
+    return name
+
+
 def extract_font_families(css_text: str) -> list[str]:
-    """Every distinct declared font-family name, generic fallback keywords dropped."""
+    """The primary declared font name from every `font-family` rule.
+
+    Resolves `var(--x)` custom-property references and only checks the
+    first entry in each comma-separated fallback chain -- see
+    `_resolve_primary_font`'s own docstring for why.
+    """
+    custom_props = _custom_properties(css_text)
     names: list[str] = []
     for m in _FONT_FAMILY_PATTERN.finditer(css_text):
-        for raw in m.group(1).split(","):
-            name = raw.strip().strip("'\"").lower()
-            if name and name not in _GENERIC_FONT_KEYWORDS:
-                names.append(name)
+        resolved = _resolve_primary_font(m.group(1), custom_props)
+        if resolved:
+            names.append(resolved)
     seen: set[str] = set()
     unique: list[str] = []
     for n in names:

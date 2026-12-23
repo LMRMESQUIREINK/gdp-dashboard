@@ -120,4 +120,27 @@ done rule applies in full, no exception:
    it before shipping any "free"/"included" claim — don't let a real
    paid prerequisite go undisclosed the way
    `/notes/contentskills-pitch-analysis.md` found in the wild.
-7. Only then hand it off, and say plainly what was checked.
+7. If the page is for one of `design-rules.md`'s locked brands, run
+   `/builds/design-system-guard/` against the rendered HTML/CSS before
+   calling it done — a mechanical check that the page's actual colours
+   and fonts match that brand's locked values, not just a by-eye
+   comparison:
+   ```python
+   import sys; sys.path.insert(0, "/builds/design-system-guard")
+   from design_system_guard import audit, overall_pass
+   from brand_registry import get_brand
+   findings = audit(html_text, css_text, get_brand("<brand-slug>"))
+   overall_pass(findings)  # must be True before shipping
+   ```
+   `<brand-slug>` is one of `brand_registry.py`'s own registered names
+   (`recovery-desk`, `the-pass-line`, `creator-empire-ai`,
+   `solo-claude-bot-business`). A real failure here means either the
+   page drifted from the locked brand (fix the page) or the page uses
+   a genuinely new, legitimate shade `design-rules.md` hasn't recorded
+   yet (update `design-rules.md` and `brand_registry.py` together,
+   same move this project made the first time this check ran for real
+   — see `design-rules.md`'s own 2026-12-23 additions). Never silently
+   widen the check's tolerance to make a real drift disappear. For a
+   brand new enough that it isn't in `brand_registry.py` yet, skip this
+   step rather than guessing a `DesignSystem` from memory.
+8. Only then hand it off, and say plainly what was checked.

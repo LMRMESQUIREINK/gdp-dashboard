@@ -68,11 +68,57 @@ class TestExtractors(unittest.TestCase):
         self.assertIn((0x0B, 0x25, 0x45), colors)
         self.assertIn((255, 0, 170), colors)
 
-    def test_extract_colors_shorthand_and_alpha(self):
-        css = ".a { color: #fff; } .b { color: #0B254580; }"
+    def test_extract_colors_shorthand_and_opaque_alpha(self):
+        css = ".a { color: #fff; } .b { color: #0B2545FF; }"
         colors = extract_colors(css)
         self.assertIn((255, 255, 255), colors)
         self.assertIn((0x0B, 0x25, 0x45), colors)
+
+    def test_translucent_hex_alpha_skipped_as_an_effect_not_a_brand_colour(self):
+        # #0B254580 has alpha 0x80/255 ~= 0.50 -- a shadow/overlay tint,
+        # not a solid colour choice. Caught against a real shipped page
+        # this project already has: prop-firm-dashboard's sales page
+        # uses rgba(0,0,0,0.4) for box-shadow depth, and treating that
+        # as a solid off-brand black was a real false positive the
+        # first draft of this module produced.
+        css = ".a { color: #0B254580; } .b { box-shadow: 0 2px 4px rgba(0,0,0,0.4); }"
+        colors = extract_colors(css)
+        self.assertNotIn((0x0B, 0x25, 0x45), colors)
+        self.assertNotIn((0, 0, 0), colors)
+
+    def test_opaque_rgba_still_checked(self):
+        css = ".a { color: rgba(255, 0, 170, 1); }"
+        colors = extract_colors(css)
+        self.assertIn((255, 0, 170), colors)
+
+    def test_hyphenated_id_selector_not_misread_as_a_hex_colour(self):
+        # A real bug found while testing against this project's own
+        # shipped pages: form#add-contact-form's "#add" is three valid
+        # hex digits, and a bare \b still ends right before the
+        # hyphen -- so the unfixed pattern misread this selector as the
+        # colour #aadddd. A real colour is always terminated by
+        # whitespace or CSS punctuation, never a hyphen.
+        css = "form#add-contact-form { display: flex; } .x { color: #1C7C74; }"
+        colors = extract_colors(css)
+        self.assertNotIn((0xAA, 0xDD, 0xDD), colors)
+        self.assertIn((0x1C, 0x7C, 0x74), colors)
+
+    def test_font_family_fallback_chain_not_flagged(self):
+        # Only the first, primary font is a brand decision -- a system-
+        # font fallback chain after it is normal CSS, not a second one.
+        css = ".a { font-family: 'Source Sans 3', 'Segoe UI', sans-serif; }"
+        names = extract_font_families(css)
+        self.assertEqual(names, ["source sans 3"])
+
+    def test_font_family_resolves_css_custom_property(self):
+        css = ":root { --font-display: 'Sora', 'Segoe UI', sans-serif; } .h { font-family: var(--font-display); }"
+        names = extract_font_families(css)
+        self.assertEqual(names, ["sora"])
+
+    def test_font_family_unresolvable_var_is_skipped_not_flagged(self):
+        css = ".h { font-family: var(--never-defined); }"
+        names = extract_font_families(css)
+        self.assertEqual(names, [])
 
     def test_extract_font_families_drops_generics(self):
         css = '.a { font-family: "Playfair Display", serif; } .b { font-family: sans-serif; }'

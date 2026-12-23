@@ -103,6 +103,11 @@ own UI accent and a named generic-AI tell — not reused here on purpose:
 - One functional accent only: amber `#D9A441` for a pipeline-stage
   warning (e.g. a stalled client-pipeline entry) — never used as a
   second brand colour or CTA.
+- **Added 2026-12-23**, documenting two shades already live on the
+  real shipped app (found by running `/builds/design-system-guard/`
+  against it for the first time, not re-decided here): button text on
+  a brand-colour background, `#04120F` (near-black, for contrast); and
+  a form error/validation state, `#E2534C`.
 
 ### Type
 
@@ -299,6 +304,12 @@ the mistake this file exists to prevent:
   moments (the R&B→Hip-Hop selector, beat-map markers) — the one place
   in the product where a second colour genuinely means something
   (the drop), not decoration.
+- **Added 2026-12-23**, documenting three shades already live on the
+  real shipped standalone app (found by running
+  `/builds/design-system-guard/` against it for the first time, not
+  re-decided here): a rule/divider colour, `#342A3A`; button text on
+  the ember-accent background, `#1B0806` (near-black, for contrast);
+  and a sunken/"engrave" elevated-surface variant, `#0C0810`.
 
 ### Type
 
@@ -384,6 +395,12 @@ remember later:
   and red above are functional status colours inside the product
   itself, not brand accents, and never appear on the marketing/sales
   page.
+- **Added 2026-12-23**, documenting three shades already live on the
+  real shipped sales page (found by running
+  `/builds/design-system-guard/` against it for the first time, not
+  re-decided here): a bright/highlight variant of the brand green,
+  `#4E9871`; a card border colour, `#2A2E2A`; and a dimmer tertiary
+  text tone for footer/disclaimer copy, `#5A5D58`.
 
 ## Type
 

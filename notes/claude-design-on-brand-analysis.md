@@ -149,3 +149,31 @@ own first draft, stated plainly rather than manufactured.
 - Client/partner-logo handling and selfie background-removal checks —
   neither is confirmed against the real official docs, and neither has
   an obvious static-HTML-checkable mechanism even if it were.
+
+## Addendum 1: wired into `sales-page-engine`, found four real bugs
+
+Per direct request the same day. `.claude/skills/sales-page-engine/
+SKILL.md`'s self-check now runs `design-system-guard` against the
+brand's registered `DesignSystem` (a new `brand_registry.py`, hand-
+transcribed from `design-rules.md`'s four real locked brands) before
+shipping a page.
+
+Proving this against this project's own four real, already-shipped
+sales pages — not synthetic fixtures alone — found four real bugs in
+`design_system_guard.py` itself, each confirmed by reading the actual
+flagged line first: a shadow's `rgba(0,0,0,0.4)` read as a solid
+off-brand black; a font-family fallback (`Georgia`) read as a second,
+undeclared font; a CSS custom-property reference
+(`var(--font-display)`) read as a literal, undeclared font name; and a
+CSS ID selector (`form#add-contact-form`) read `#add` as the hex
+colour `#aadddd`. All four fixed — see `/builds/design-system-guard/
+README.md` for the full account.
+
+After those fixes, three brands' real pages still showed genuine,
+legitimate colours `design-rules.md` had never documented. Rather than
+loosen the checker or leave the documentation silently incomplete,
+`design-rules.md` was updated in place (dated 2026-12-23) to record
+these real, already-shipped shades, and a new permanent regression
+test (`test_brand_registry.py`) now proves all four of this project's
+own real brands' real sales pages read fully compliant against their
+own locked design. 31/31 tests pass across the whole build.

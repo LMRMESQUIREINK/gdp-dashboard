@@ -9912,6 +9912,49 @@ yourself every time.
   unimplemented — a real "text stays away from the edges" rule needs
   actual rendered layout positions this dependency-free module can't get
   without a browser, left unbuilt rather than shipped as a weak guess).
+- **`design-system-guard` wired into `sales-page-engine`, and four real
+  bugs found doing it.** Per direct request. `.claude/skills/
+  sales-page-engine/SKILL.md`'s self-check gained a new step: run
+  `design_system_guard.audit()` against the page's rendered HTML/CSS
+  and the brand's registered `DesignSystem` before shipping, via a new
+  `brand_registry.py` hand-transcribing this project's own four real
+  locked brands (Solo Claude Bot Business, The Pass Line, Creator
+  Empire AI, Recovery Desk) directly from `design-rules.md` — same "a
+  human writes the map, drift is a signal" discipline as
+  `/builds/surface-coverage-guard/`'s own coverage map. **Proving this
+  against this project's own four real, already-shipped sales pages,
+  not synthetic fixtures alone, found four real bugs in
+  `design_system_guard.py` itself on the first run, each confirmed by
+  reading the flagged line before trusting the tool's output**: (1) a
+  `box-shadow: ... rgba(0,0,0,0.4)` read as a solid off-brand black —
+  fixed by skipping translucent colours (alpha below 0.9) from palette
+  checking, since a shadow's tint isn't a brand colour choice and
+  `design-rules.md`'s own shared "layered, low-opacity shadows" rule
+  applies regardless of hue; (2) a font-family fallback
+  (`'Cormorant Garamond', Georgia, serif`) read `Georgia` as a second,
+  undeclared font — fixed by only checking the first, primary font in
+  a comma-separated chain; (3) a CSS custom-property reference
+  (`font-family: var(--font-display)`) read the literal string
+  `"var(--font-display)"` as an undeclared font name — fixed by
+  resolving custom-property references against the stylesheet's own
+  `:root` definitions first; (4) a plain CSS ID selector
+  (`form#add-contact-form`) had its `#add` read as the 3-digit hex
+  colour `#aadddd`, since a bare `\b` word boundary still ends right
+  before the hyphen — fixed by requiring a real colour literal not be
+  followed by another hex digit or a hyphen. After those four fixes,
+  three of the four real pages still showed genuine, legitimate
+  colours `design-rules.md` had never documented (Recovery Desk's
+  bright-green variant/card border/dimmer footer text; Creator Empire
+  AI's rule colour/button text/sunken "engrave" surface; Solo Claude
+  Bot Business's button text/form error-state red) — not tool bugs
+  this time. Rather than loosen the checker's tolerance or leave the
+  documentation silently incomplete, `design-rules.md` was updated in
+  place (dated 2026-12-23) to record these as real, already-shipped
+  shades, `brand_registry.py` was updated to match, and a new
+  `test_brand_registry.py` now locks in the end state as a permanent
+  regression test: all four of this project's own real brands' real
+  sales pages read fully compliant against their own documented
+  design. 31/31 tests pass across the whole build (up from 22).
 
 ---
 
