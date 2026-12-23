@@ -100,3 +100,25 @@ at `-O1` with ASan and *no* barrier, ran clean (exit 0 — the optimizer
 proved the buffer dead and removed the overflowing write); the identical
 code with the barrier added crashed exactly as expected. Both runs are
 summarized in `/notes/agentic-systems-deep-dive-analysis.md`.
+
+## Majority-of-3 rule now shared, not inlined
+
+`verify_crash()`'s "require a majority of reruns to crash" rule used to
+be a single inline formula (`crashed >= (runs // 2 + 1)`). Anthropic's
+"Building Effective Agents" names this exact shape — a majority *vote*
+over repeated outcomes — as the "voting" half of its Parallelization
+workflow pattern (see `/notes/building-effective-agents-analysis.md`),
+and this was this project's only real instance of it anywhere, never
+generalized. It's now generalized at
+`/builds/parallel-aggregation-primitives/aggregation.py`, with that
+exact file copied in here unmodified (same cross-build convention as
+`prop_firm_*.py` elsewhere in this project) and `verify_crash()` wired
+to call `majority_vote()` instead of carrying its own copy of the rule.
+This has no behavioral effect at `runs=3` — confirmed by the pre-existing
+`test_verify_crash_requires_majority_of_reruns` test passing unchanged —
+and a new test,
+`test_verify_crash_now_routes_through_the_shared_majority_vote_primitive`,
+exercises run counts the canary-based test never tries (an exact 2/4 tie,
+which correctly still fails) to prove the wiring itself, not just the
+one case already covered. 19/19 tests pass (up from 18), zero
+regression.

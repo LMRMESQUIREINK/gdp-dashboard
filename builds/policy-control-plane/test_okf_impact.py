@@ -112,13 +112,22 @@ affected_starts = {s for s in bundle if ({x.path for x in navigate(bundle, s, 2)
 # bundle), not a bug. Verified by hand before updating this snapshot, per
 # this project's own "correct yourself in public" rule, rather than silently
 # loosening the check.
+#
+# "aggregation.md" joined this set in a later round too: orchestrator.py
+# imports aggregation.py (aggregation.md's real hop-1 consumer is
+# orchestrator.md), and policy/audit_orchestrator.py imports orchestrator.py
+# (orchestrator.md's own real hop-1 consumer is policy-audit-orchestrator.md)
+# -- so starting from aggregation.md, hop 2 reaches policy-audit-
+# orchestrator.md, which hop 1 does not. Confirmed clean by okf-navigator's
+# drift_check.py against this same bundle before updating this snapshot.
 check(affected_starts == {
-    "policy-approval-store.md", "policy-conditions.md", "policy-execution-ledger.md",
-    "policy-identity-bridge.md", "policy-model.md", "prop-firm-position-sizing.md",
-    "prop-firm-sizing.md",
+    "aggregation.md", "policy-approval-store.md", "policy-conditions.md",
+    "policy-execution-ledger.md", "policy-identity-bridge.md", "policy-model.md",
+    "prop-firm-position-sizing.md", "prop-firm-sizing.md",
 }, "the exact set of start nodes with real hop-2-only consumers matches what was hand-verified "
-   "against the real grep (updated to include policy-execution-ledger.md once write_tiers.py "
-   "was wired to it in a later round) -- no new, UNVERIFIED edge has appeared",
+   "against the real grep (updated to include policy-execution-ledger.md and aggregation.md "
+   "once write_tiers.py and the orchestrator/evaluator-optimizer wiring landed in later rounds) "
+   "-- no new, UNVERIFIED edge has appeared",
    sorted(affected_starts))
 
 print(f"\n{len(FAILURES)} failed" if FAILURES else "\nALL CHECKS PASSED")

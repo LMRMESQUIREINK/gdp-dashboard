@@ -23,3 +23,7 @@ internal dependency of its own in this repo.
 - [policy-init.md](./policy-init.md) -- re-exports `Effect`/`Policy`.
 - [policy-mandate-store.md](./policy-mandate-store.md) -- imports
   `Effect` to check `resume_unit_of_work()`'s revalidation outcome.
+- [policy-audit-orchestrator.md](./policy-audit-orchestrator.md) --
+  imports `Effect`/`Policy` directly.
+- [policy-payload-optimizer.md](./policy-payload-optimizer.md) --
+  imports `Effect` directly.

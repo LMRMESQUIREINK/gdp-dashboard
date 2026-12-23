@@ -14,6 +14,8 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 
+from aggregation import majority_vote
+
 
 @dataclass
 class DetonationResult:
@@ -79,9 +81,19 @@ class GraderVerdict:
 def verify_crash(binary: str, input_path: str, runs: int = 3) -> GraderVerdict:
     """Re-detonate the same input `runs` times in fresh calls; require a
     majority to crash before calling a finding reproducible. One flaky
-    crash is not a finding."""
-    crashed = sum(1 for _ in range(runs) if detonate(binary, input_path).crashed)
-    passed = crashed >= (runs // 2 + 1)
+    crash is not a finding.
+
+    The majority rule itself is no longer inlined here -- it's
+    `aggregation.majority_vote()` (copied in unmodified from
+    /builds/parallel-aggregation-primitives/, the generalized extraction
+    of this exact rule, same convention every other cross-build interface
+    in this project follows). Routing through the shared primitive means
+    this and the generalized version can no longer silently drift apart
+    the way two independent inline copies of the same rule eventually do."""
+    outcomes = [detonate(binary, input_path).crashed for _ in range(runs)]
+    crashed = sum(1 for c in outcomes if c)
+    vote = majority_vote(outcomes)
+    passed = vote.consensus and vote.winner is True
     return GraderVerdict(
         passed=passed, reproductions=crashed,
         evidence=f"{crashed}/{runs} detonations crashed",

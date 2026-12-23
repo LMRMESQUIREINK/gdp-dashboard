@@ -15,6 +15,7 @@ from agent_stub import ScriptedDiscoveryAgent, propose_bad_fix_alpha, propose_fi
 from dispatcher import AllowListDispatcher, ToolSpec
 from run_defender_loop import CANARY_BIN, CANARY_SRC, build_canary, write_poc
 from verifier import detonate, grade_patch, verify_crash
+import verifier as verifier_module
 
 
 class TestCanaryBuilds(unittest.TestCase):
@@ -60,6 +61,34 @@ class TestDetonation(unittest.TestCase):
         verdict = verify_crash(CANARY_BIN, poc, runs=3)
         self.assertTrue(verdict.passed)
         self.assertEqual(verdict.reproductions, 3)
+
+    def test_verify_crash_now_routes_through_the_shared_majority_vote_primitive(self) -> None:
+        """verify_crash() no longer carries its own inline majority rule --
+        it calls aggregation.majority_vote() (copied in unmodified from
+        /builds/parallel-aggregation-primitives/). Stub detonate() so this
+        exercises the wiring itself, at run counts the real canary-based
+        test above never tries, without needing more compiled fixtures."""
+        poc = write_poc(self.tmp.name, "stub.bin", b"irrelevant -- detonate is stubbed")
+        sequences = [
+            ([True, True, False], True, 2),     # 2/3 crashed: majority
+            ([True, False, False], False, 1),   # 1/3 crashed: no majority
+            ([True, True, False, False], False, 2),  # 2/4: exact tie, no majority
+            ([True, True, True, False], True, 3),    # 3/4: majority
+        ]
+        for outcomes, expect_passed, expect_reproductions in sequences:
+            calls = iter(outcomes)
+
+            def fake_detonate(binary, input_path):
+                return type("R", (), {"crashed": next(calls)})()
+
+            original = verifier_module.detonate
+            verifier_module.detonate = fake_detonate
+            try:
+                verdict = verify_crash(CANARY_BIN, poc, runs=len(outcomes))
+            finally:
+                verifier_module.detonate = original
+            self.assertEqual(verdict.passed, expect_passed, outcomes)
+            self.assertEqual(verdict.reproductions, expect_reproductions, outcomes)
 
 
 class TestHostNeverTrustsTheAgentsClaim(unittest.TestCase):

@@ -555,3 +555,81 @@ Consumers section was updated for the new real edge
 (`review_gate.py` imports `TierRule`/`WriteStager`/`guard_write`);
 `okf-navigator`'s `drift_check.py` confirmed zero drift across all 22
 modules in the bundle afterward (up from 18).
+
+## Extended again: Orchestrator-workers and Evaluator-optimizer, from
+## "Building Effective Agents" (Anthropic)
+
+Two of the three suggested next-moves from
+`/notes/building-effective-agents-analysis.md`
+(`/builds/orchestrator-evaluator-primitives/`), wired into THIS build's
+own real policy set rather than left as standalone demos — matching the
+exact proof-against-a-real-pipeline discipline the first next-move
+(`majority_vote()` wired into `defender-loop-verifier`) already used.
+
+`orchestrator.py` and `evaluator_optimizer.py` are copied in unmodified
+(same cross-build convention as `prop_firm_*.py`, `memory_layer.py`/
+`persistence.py` elsewhere in this project), along with `aggregation.py`
+(the Parallelization primitives `orchestrator.py` itself reuses for
+dispatch/combine rather than reimplementing).
+
+**`policy/audit_orchestrator.py`** — Orchestrator-workers against this
+build's own real policy set: `audit_policy_domain()` dynamically breaks
+"audit this policy domain" into one subtask per DISTINCT
+(agent, tool, operation) selector actually present in `demo_policies.
+POLICIES` right now — the subtask count grows or shrinks as policies are
+added or removed, never hardcoded, which is exactly the property the
+source article names as what separates this pattern from
+Parallelization's fixed sectioning. Each worker subtask calls the real
+`PolicyEvaluator` (no stand-in needed — policy evaluation is already
+deterministic, model-free code) under an empty context, and also scans
+the real policy list directly for whether the operation carries any
+REQUIRES_APPROVAL or DENY rule at all; the synthesis step rolls every
+subtask's audit into one `ComplianceReport` naming exactly which
+operations have no approval gate anywhere. 3/3 tests pass in
+`test_audit_orchestrator.py`, including a real proof the breakdown is
+genuinely dynamic (adding one new policy to the real set changes the
+very next audit's subtask count from 1 to 2, with zero code change) and
+a negative control (an operation that's only ever ALLOW, with no gate at
+all, is correctly flagged rather than the detector staying silent).
+
+**`policy/payload_optimizer.py`** — Evaluator-optimizer against the same
+real policy set: `optimize_payload_for_allow()` repeatedly proposes a
+tool-call payload and asks the real `PolicyEvaluator` whether it clears
+to ALLOW outright, with zero human approval needed. Only the generator
+half is a scripted stand-in (`propose_fn` — there's no live model in
+this sandbox to actually invent new payload values); the evaluator half
+needs no stand-in at all, since it's the same unmocked `PolicyEvaluator`
+every other interface in this build already calls. 4/4 tests pass in
+`test_payload_optimizer.py`, including the real end-to-end trace against
+`demo_policies.POLICIES`'s actual `contracts > 5` rule (starting at
+`contracts=8`, three rejected attempts stepping down to `contracts=5`
+before the fourth attempt clears to ALLOW — recomputed by hand against
+the real condition before trusting the test), a feedback string proven
+to name the real policy ids that actually fired (`require-approval-
+large-size` then `allow-trading-jarvis-routine-size`, not fabricated
+text), and an honest exhaustion case (too few attempts to climb down
+from `contracts=100` reports `accepted=False` with the real attempt
+history, never a silent success on a payload that's still gated).
+
+All 104 of this build's own `unittest`-discovered tests pass (up from
+97), plus `test_policy.py`'s separate custom-runner checks, zero
+regression. `okf_knowledge/` gained five new concept files
+(`aggregation.md`, `orchestrator.md`, `evaluator_optimizer.md`,
+`policy-audit-orchestrator.md`, `policy-payload-optimizer.md`), and
+`policy-evaluator.md`/`policy-model.md`'s own Consumers sections were
+updated for the two new real edges; `okf-navigator`'s `drift_check.py`
+confirmed zero drift across all 27 modules in the bundle afterward (up
+from 22).
+
+**One real, honest finding caught while re-running the existing suite,
+not manufactured**: `test_okf_impact.py`'s own hardcoded hand-verified
+snapshot (the exact set of start nodes with a real hop-2-only consumer)
+failed the moment this round's new files existed — `aggregation.md`'s
+real hop-1 consumer is `orchestrator.md`, and `orchestrator.md`'s own
+real hop-1 consumer is `policy-audit-orchestrator.md`, so starting from
+`aggregation.md`, hop 2 now reaches a node hop 1 doesn't. A real, correct
+new edge, confirmed clean by `okf-navigator`'s `drift_check.py` against
+this same bundle before the snapshot was updated — the exact same
+"correct yourself in public, don't silently loosen the check" pattern
+the file's own comment already documents for `policy-execution-
+ledger.md` from an earlier round.

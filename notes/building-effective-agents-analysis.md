@@ -126,3 +126,52 @@ pass on the real run; no bug found in this build's own first draft,
 stated plainly rather than manufactured. Full writeup and the two
 deliberately-unbuilt next moves (Orchestrator-workers, Evaluator-
 optimizer) are in the build's own README.
+
+## Addendum: all three suggested next-moves done in one round, not a subset
+
+**(1) Same-day — `majority_vote()` wired into `defender-loop-verifier`**,
+replacing `verify_crash()`'s inline `crashed >= (runs // 2 + 1)` formula
+with a call to the shared primitive (`aggregation.py` copied in
+unmodified, same cross-build convention as every other shared interface
+in this project). No behavioral change at `runs=3` — confirmed by the
+pre-existing `test_verify_crash_requires_majority_of_reruns` passing
+unchanged — plus a new test exercising run counts the canary-based test
+never tries (an exact 2-of-4 tie, correctly still failing). 19/19 tests
+pass (up from 18).
+
+**(2) Within a week — `/builds/orchestrator-evaluator-primitives/`**,
+the two remaining named workflow patterns, Orchestrator-workers and
+Evaluator-optimizer: `orchestrator.py` (dynamic task breakdown, reusing
+`run_sections()`/`combine_sections()` from the Parallelization build
+rather than reimplementing dispatch/combine) and `evaluator_optimizer.py`
+(a live generate→evaluate→regenerate loop, with a test proving the
+evaluator's feedback is genuinely threaded into the next generation
+attempt — a generator built to be LITERALLY UNABLE to succeed without
+reading it). 9/9 tests pass.
+
+**(3) 2-3 weeks — both wired into one real pipeline**,
+`/builds/policy-control-plane/`, per this project's established
+proof-against-a-real-pipeline discipline: `policy/audit_orchestrator.py`
+dynamically breaks a compliance audit into one subtask per distinct
+(agent, tool, operation) selector actually registered in the real
+`demo_policies.POLICIES` (subtask count proven to grow from 1 to 2 the
+moment a new operation is added, with zero code change), and
+`policy/payload_optimizer.py` repeatedly proposes a tool-call payload
+against the real, unmocked `PolicyEvaluator` until it clears to ALLOW —
+only the proposer is a scripted stand-in; the evaluator needs none,
+since policy evaluation is already deterministic, model-free code. 7 new
+tests pass, reproduced by hand against the real `contracts > 5`
+condition before being trusted. All 104 of `policy-control-plane`'s own
+tests re-run to confirm zero regression (up from 97); its
+`okf_knowledge/` bundle gained five new concept files, and
+`okf-navigator`'s `drift_check.py` confirmed zero drift across all 27
+modules afterward (up from 22). **One real, honest finding caught while
+re-running the existing suite**: `test_okf_impact.py`'s own hardcoded
+hand-verified snapshot of start nodes with a hop-2-only consumer failed
+once `aggregation.md` genuinely joined that set (`aggregation.md` →
+`orchestrator.md` → `policy-audit-orchestrator.md` is a real two-hop
+chain hop-1 doesn't reach) — confirmed clean by `drift_check.py` first,
+then the snapshot updated in place, the same "correct yourself in
+public" pattern that file's own comment already documents for an
+earlier round's `policy-execution-ledger.md` addition. Full details in
+each build's own README.

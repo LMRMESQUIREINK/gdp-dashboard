@@ -22,3 +22,7 @@ ALLOW/DENY/REQUIRES_APPROVAL with priority+effect precedence.
 - [policy-mandate-store.md](./policy-mandate-store.md) --
   `resume_unit_of_work()` calls `PolicyEvaluator.evaluate()` to
   revalidate a Mandate at resume time.
+- [policy-audit-orchestrator.md](./policy-audit-orchestrator.md) --
+  each worker subtask calls `PolicyEvaluator.evaluate()` directly.
+- [policy-payload-optimizer.md](./policy-payload-optimizer.md) --
+  `evaluate_fn` calls `PolicyEvaluator.evaluate()` on every attempt.

@@ -10029,6 +10029,68 @@ yourself every time.
   wrong, not just imprecise. 21/21 tests pass on the real run; no bug
   found in this build's own first draft, stated plainly rather than
   manufactured.
+- **All three suggested next-moves on `parallel-aggregation-primitives`
+  done in one round, not a subset.** Addendum in
+  `/notes/building-effective-agents-analysis.md`. (1) **Same-day —
+  `majority_vote()` wired into `/builds/defender-loop-verifier/`**,
+  replacing `verify_crash()`'s inline `crashed >= (runs // 2 + 1)`
+  formula with a call to the shared primitive (`aggregation.py` copied
+  in unmodified). No behavioral change at `runs=3` — the pre-existing
+  `test_verify_crash_requires_majority_of_reruns` passes unchanged —
+  plus a new test exercising run counts the canary-based test never
+  tries (an exact 2-of-4 tie, correctly still failing). 19/19 tests pass
+  (up from 18). (2) **Within a week —
+  `/builds/orchestrator-evaluator-primitives/`**, the two remaining
+  named workflow patterns from "Building Effective Agents":
+  `orchestrator.py` (Orchestrator-workers — dynamic task breakdown,
+  reusing `run_sections()`/`combine_sections()` from the Parallelization
+  build rather than reimplementing dispatch/combine, since once the
+  orchestrator has decided what the subtasks are, dispatching and
+  combining them is literally sectioning) and `evaluator_optimizer.py`
+  (Evaluator-optimizer — a live generate→evaluate→regenerate loop, with
+  a test proving the evaluator's feedback is genuinely threaded into the
+  next generation attempt via a generator built to be literally unable
+  to succeed without reading it, not merely plausible). 9/9 tests pass.
+  Deliberately kept a different shape from this project's existing
+  `gate_floor_checker`/`test_integrity_guard` (both judge an external,
+  already-recorded trial history after the fact; this actively drives a
+  live loop). (3) **2-3 weeks — both wired into one real pipeline,
+  `/builds/policy-control-plane/`**, matching the same proof-against-a-
+  real-pipeline discipline move (1) already used:
+  `policy/audit_orchestrator.py` dynamically breaks a compliance audit
+  into one subtask per distinct (agent, tool, operation) selector
+  actually registered in the real `demo_policies.POLICIES` — proven
+  genuinely dynamic (adding one new policy grows the very next audit's
+  subtask count from 1 to 2, with zero code change) and includes a
+  negative control (an operation with no approval/deny gate at all is
+  correctly flagged, not silently passed) — and
+  `policy/payload_optimizer.py` repeatedly proposes a tool-call payload
+  against the real, unmocked `PolicyEvaluator` until it clears to ALLOW
+  with no human approval needed, or honestly reports exhaustion rather
+  than a silent success on a still-gated payload; only the proposer
+  side is a scripted stand-in, since policy evaluation is already
+  deterministic, model-free production code needing no stand-in at all.
+  7 new tests pass, including the real end-to-end trace against
+  `demo_policies.POLICIES`'s actual `contracts > 5` rule (recomputed by
+  hand before being trusted: `contracts=8` → three rejections stepping
+  down to `contracts=5` → the fourth attempt clears) and a feedback
+  string proven to name the real policy ids that actually fired, not
+  fabricated text. All 104 of `policy-control-plane`'s own tests re-run
+  to confirm zero regression (up from 97); its `okf_knowledge/` bundle
+  gained five new concept files (two existing concept files' own
+  Consumers sections updated for the new real edges), and
+  `okf-navigator`'s `drift_check.py` confirmed zero drift across all 27
+  modules in the bundle afterward (up from 22). **One real, honest
+  finding caught while re-running the existing suite, not
+  manufactured**: `test_okf_impact.py`'s own hardcoded hand-verified
+  snapshot (the exact set of start nodes with a real hop-2-only
+  consumer) failed the moment this round's new files existed —
+  `aggregation.md` → `orchestrator.md` → `policy-audit-orchestrator.md`
+  is a real two-hop chain hop 1 doesn't reach — confirmed clean by
+  `drift_check.py` first, then the snapshot updated in place, the exact
+  "correct yourself in public, don't silently loosen the check" pattern
+  that same file's own comment already documents for an earlier round's
+  `policy-execution-ledger.md` addition.
 
 ---
 
