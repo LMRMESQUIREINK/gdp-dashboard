@@ -96,3 +96,46 @@ again: Orchestrator-workers and Evaluator-optimizer."
   `trading-jarvis`) — one real wiring per mechanism is enough to prove
   the extraction is faithful; a second wiring would mostly repeat the
   same proof in a different domain.
+
+## Extended: failure-triggered context compression (`compressing_evaluator_optimizer.py`)
+
+From a pasted article, "The $800k AI Skill Stanford Just Open-Sourced
+And Why Your Agents Still Crash" (levelup.gitconnected.com) — see
+`/notes/stanford-cs329a-reflection-circuit-analysis.md`. The article
+brands this project's exact Evaluator-optimizer mechanism a "reflection
+circuit" (confirmed independently from a completely different source —
+Stanford's real CS329A, not this project's own earlier "Building
+Effective Agents" round), then names one genuine gap in the plain
+version: `run_evaluator_optimizer()` only ever threads the single most
+recent feedback string forward, so it was never actually at risk of the
+article's own described failure mode — "you have dumped forty thousand
+tokens of failures into the prompt... the model gets confused by its
+own bad code." The article's own fix, named explicitly: compress the
+accumulated failure history into one dense summary after enough
+consecutive failures, wipe the raw history, and start the generator
+fresh from the summary.
+
+`run_compressing_evaluator_optimizer()` builds exactly that, with one
+real addition the article's own prose doesn't specify a mechanism for:
+the compression step's output is VERIFIED, not just trusted, against
+`/builds/managed-session-log/`'s own real
+`check_compaction_preserves_failure_reasons()` (copied in unmodified as
+`compaction_loss_check.py`) — a compression that silently drops the
+reason an approach failed for is worse than no compression at all, since
+it invites the generator to repeat a mistake the loop already ruled out.
+A lossy `compress_fn` raises `CompressionDroppedAReason` rather than
+proceeding.
+
+8 new tests pass (17/17 across the whole build, up from 9), including a
+real proof the raw context genuinely grows before the threshold fires
+(reproducing the article's own described problem on purpose, so the
+compression step has something real to fix), compression firing exactly
+on the configured consecutive-failure count, the consecutive-failure
+counter correctly resetting after a compression (so it takes a full new
+run of failures before the next one fires, never re-triggering
+immediately), a lossy compression rejected and a faithful one accepted,
+and — the central proof this module exists to make — a generator that
+can ONLY succeed by reading a fact back out of the compressed summary
+text, proving the summary is genuinely usable as input, not just a
+bookkeeping artifact that happens not to crash. No bug found in this
+round's extension, stated plainly rather than manufactured.

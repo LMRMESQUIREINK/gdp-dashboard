@@ -10091,6 +10091,65 @@ yourself every time.
   "correct yourself in public, don't silently loosen the check" pattern
   that same file's own comment already documents for an earlier round's
   `policy-execution-ledger.md` addition.
+- **Deep analysis + extended build from a pasted article: "The $800k AI
+  Skill Stanford Just Open-Sourced And Why Your Agents Still Crash"**
+  (levelup.gitconnected.com — the same publication as an earlier Ralph-
+  loop round, different author). Full write-up in
+  `/notes/stanford-cs329a-reflection-circuit-analysis.md`. This
+  sandbox's egress proxy blocked every domain tried for primary
+  verification (`cs329a.stanford.edu`, `sparsenotes.com`,
+  `kenhuangus.github.io`, `www.youtube.com` — extending this project's
+  blocked-domain list to Stanford's own course site and YouTube
+  itself), so checked via web search instead: Stanford's real CS329A
+  course (Autumn 2025, Azalia Mirhoseini and Aakanksha Chowdhery)
+  confirmed real, with a real 9-part syllabus (test-time compute scaling
+  and learning-from-feedback/AI-critique are both genuine course units,
+  grounding the article's core framing). Two real findings: the
+  article's "instructors' Anthropic credentials" (plural) overstates
+  what's confirmed — only Mirhoseini has a real, but past, Anthropic tie
+  (she's now Stanford faculty and a Ricursive Intelligence co-founder);
+  Chowdhery's confirmed background is Google Brain/DeepMind and
+  Reflection AI, with no Anthropic connection found anywhere in this
+  check. And the headline's "$800k" figure never reconciles with the
+  body's own "$850,000" two paragraphs later — two different numbers
+  for the same unsourced claim ("recruiters started spamming
+  timelines," no named company or posting), never tied to anything
+  checkable. Credited directly: the article's own text says "We call
+  this a reflection circuit" — an honest disclosure that the term is
+  the author's own branding, not a claim that Stanford coined it,
+  read fairly rather than flagged as a false attribution. **The real
+  cross-project finding**: the article's "reflection circuit"
+  (Generator → Evaluator → Router, loop until approved) is structurally
+  the same mechanism as the Evaluator-optimizer pattern this project
+  built literally one round earlier from a completely different primary
+  source, Anthropic's own "Building Effective Agents" — two independent
+  sources converging on the identical pattern. Checked `evaluator_
+  optimizer.py` directly: it only ever threads the single most recent
+  feedback string forward, so it was never actually exposed to the
+  article's own named failure mode ("you have dumped forty thousand
+  tokens of failures into the prompt... the model gets confused by its
+  own bad code") — a real, specific, buildable gap. Checked `/builds/`
+  first: `managed-session-log/compaction_loss_check.py` (built from an
+  unrelated earlier round) already has the right verification primitive
+  (does a compaction preserve every failed attempt's own reason) but
+  nothing combined it with a live trigger-and-compress loop. **Built**:
+  `orchestrator-evaluator-primitives/compressing_evaluator_optimizer.py`
+  — extending the existing build (same pattern family, not a new
+  directory): accumulates the real growing failure transcript between
+  compressions (reproducing the article's own described problem on
+  purpose), triggers compression at a configurable consecutive-failure
+  threshold, and verifies the compression's output against `managed-
+  session-log`'s own check (copied in unmodified) before trusting it —
+  raising `CompressionDroppedAReason` on a lossy summary rather than
+  silently wiping the history anyway. 8 new tests pass (17/17 across
+  the whole build, up from 9), including proof the raw context
+  genuinely grows before the threshold fires, the consecutive-failure
+  counter correctly resetting after a compression, a lossy `compress_fn`
+  rejected and a faithful one accepted, and a generator that can only
+  succeed by reading a fact back out of the compressed summary — proving
+  the summary is genuinely usable as input, not a bookkeeping artifact
+  that merely doesn't crash. No bug found in this round's extension,
+  stated plainly rather than manufactured.
 
 ---
 
