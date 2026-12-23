@@ -9972,6 +9972,63 @@ yourself every time.
   itself rather than silently wired in everywhere. No new code or test
   needed; this reuses the exact same `audit()`/`get_brand()` call
   `sales-page-engine` already uses, not a second implementation.
+- **Deep analysis + new build from a pasted article: "Building Effective
+  Agents"** (Anthropic's own research post,
+  `anthropic.com/research/building-effective-agents`, published Dec 19
+  2024) — the foundational source behind much of this project's own
+  agentic-orchestration portfolio, read directly for the first time
+  rather than only through the many downstream articles that cite or
+  echo it. Full write-up in
+  `/notes/building-effective-agents-analysis.md`. Fetched the live page
+  and confirmed every specific claim in the pasted text matches exactly:
+  the real, current editorial note ("Much of the tooling landscape
+  described in this post has changed since December 2024"), the four
+  named frameworks (Claude Agent SDK, Strands Agents SDK, Rivet,
+  Vellum — with neither LangGraph nor a Bedrock framework mentioned,
+  despite both being common fixtures of this genre elsewhere), the
+  SWE-bench Verified and Model Context Protocol references, and the
+  five named workflow patterns (Prompt chaining, Routing,
+  Parallelization, Orchestrator-workers, Evaluator-optimizer) with
+  "Autonomous agents" confirmed as its own separate category, not a
+  sixth workflow. **A real cross-project finding**: the article's own
+  editorial note links forward to "how we built Claude Managed Agents"
+  — the exact real Anthropic post this project already analyzed
+  independently, from a secondary newsletter write-up, several rounds
+  ago (`/notes/scaling-managed-agents-analysis.md`,
+  `/builds/managed-session-log/`) — connecting both ends of a real
+  Anthropic lineage (2024 foundational taxonomy → 2026 production
+  engineering writeup) that this project had unknowingly already built
+  from the far end of. Mapped all five workflow patterns plus the
+  separate Agents section against the existing `/builds/` portfolio
+  before building anything: Routing has four existing builds (`jev-
+  pattern-router`, `contextual-bandit-router`, `difficulty-aware-
+  switching`, `model-modality-gate`); Orchestrator-workers and
+  Evaluator-optimizer are each real, named next moves adjacent to
+  existing builds (`dsh-thread-mandate`/`ralph-loop-runner` and `gate-
+  floor-checker`/`test-integrity-guard` respectively) but left unbuilt
+  this round; Prompt chaining needs no reusable mechanism (it's
+  conversation-shaped); Agents is already covered by this project's
+  whole trading-jarvis/policy-control-plane/agent-checkpoint-layer/
+  okf-navigator cluster. **Parallelization was the one pattern with no
+  standalone, reusable mechanism anywhere in `/builds/`** — its only
+  existing instance is a single hardcoded majority-of-3 rule inlined in
+  `/builds/defender-loop-verifier/verifier.py`'s `verify_crash()`
+  (`crashed >= (runs // 2 + 1)`), real and tested but never
+  generalized. **Built**: `/builds/parallel-aggregation-primitives/` —
+  `majority_vote`/`plurality_vote`/`weighted_vote` (each failing toward
+  an explicit "no consensus" on any tie rather than an arbitrary pick,
+  the same fail-closed discipline as `policy-control-plane`'s
+  default-deny) and `run_sections`/`combine_sections` (independent
+  dispatch where one section's failure never blocks another's result,
+  plus a combine step that refuses to synthesize an answer from a
+  silently-partial result set unless the caller explicitly opts in).
+  Proven, not just plausible: a dedicated test class reproduces
+  `defender-loop-verifier`'s exact inline rule through the new
+  generalized `majority_vote()` for every possible crash count at
+  `runs=3` and `runs=5` — if they disagreed, the extraction would be
+  wrong, not just imprecise. 21/21 tests pass on the real run; no bug
+  found in this build's own first draft, stated plainly rather than
+  manufactured.
 
 ---
 
