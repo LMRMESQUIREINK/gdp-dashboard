@@ -147,6 +147,19 @@ python3 -m unittest discover -s tests -v
 29/29 pass. No bug found in this build's own first draft — every test
 passed on the first real run, stated plainly rather than manufactured.
 
+## Wired into `/builds/trading-jarvis/` as a standing regression test
+
+Done the same day this build shipped. `coverage_map.py` was copied in
+unmodified, and `/builds/trading-jarvis/test_surface_coverage.py` turns
+this README's one-off proof into a standing check: every real source
+list is now read from the live artifact on every run (a real
+`import jarvis_orchestrator`, a real `prop-firm-mcp-server/
+test_client.py` grep, a real `run_strategy.py --help` subprocess call)
+rather than the hand-copied fixtures this README's own proof used. A
+planted-drift test (a renamed tool with a stale map entry) confirms the
+detector still fires in that real context. 7/7 checks pass; see that
+build's own README for the full write-up.
+
 ## Deliberately not built
 
 - A live `wasp compile`/Postgres-backed run of Linkly itself (needs Docker +
@@ -157,9 +170,3 @@ passed on the first real run, stated plainly rather than manufactured.
   that the map is **hand-maintained and reviewed**, so a drift between the
   map and reality is a real signal a human needs to see, not something to
   paper over with inference.
-- Wiring this module into this project's own trading-jarvis / prop-firm-mcp-
-  server / run_strategy.py as a committed, CI-style check (the real
-  three-way mapping is documented here as a proof of correctness, not yet
-  turned into a standing regression test in that build) — a natural
-  same-day next move if this project wants it enforced going forward rather
-  than just confirmed once.

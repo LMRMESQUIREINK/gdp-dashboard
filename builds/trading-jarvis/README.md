@@ -356,6 +356,38 @@ specifically) or asserting on *which* candidate was tried, not
 assuming a name (for the full `ask_jarvis()` wiring test), confirmed
 stable across 5 repeated real runs afterward.
 
+## Standing cross-surface coverage test
+
+`test_surface_coverage.py` + `coverage_map.py` (the latter copied in
+unmodified from `/builds/surface-coverage-guard/`, same convention as
+`memory_layer.py`/`persistence.py`/`okf_navigator.py` elsewhere in this
+build). That build extracted a generalized drift checker from
+`vincanger/linkly-api-mcp-cli`'s own test suite — a real source list of
+identifiers, a hand-maintained map to a target id or an explained
+exclusion, and bidirectional exhaustiveness assertions — and proved it
+once, by hand, against this project's own real, already-deliberate
+three-way asymmetry across `jarvis_orchestrator.py`'s 3 Claude
+prop_firm tools, `prop-firm-mcp-server`'s 5 MCP tools, and
+`run_strategy.py`'s 4 CLI action flags (`prop_firm_compare_sizes` is
+CLI-only by design; `prop_firm_refresh_compare_sizes` is app-only and
+has neither a Claude tool nor a CLI flag).
+
+This file turns that one-off proof into a standing regression test.
+Every real source list is read from the live artifact, not retyped:
+the Claude tools come from a real `import jarvis_orchestrator` and its
+actual `TOOLS` list; the MCP tools are grepped from `prop-firm-
+mcp-server/test_client.py`'s own real `names == {...}` assertion
+(the same "read the real source, never retype it" discipline that
+assertion's own author used on Linkly's `waspOperationNames()`); the
+CLI flags come from a real `run_strategy.py --help` subprocess call,
+since that script builds its `argparse` parser inline under
+`if __name__ == "__main__"` rather than in an importable function.
+A planted-drift check (a renamed tool with a stale map entry) proves
+the detector actually fires, not just that it stays quiet on data
+already correct. 7/7 checks pass on the real run — if a future round
+adds a Claude tool, an MCP tool, or a CLI flag without updating the
+hand-maintained map in this file, it will fail here before it ships.
+
 ## What's deliberately out of scope, and why
 
 **Voice input.** A misheard ticker, size, or direction is a real failure

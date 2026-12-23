@@ -9821,6 +9821,27 @@ yourself every time.
   of URL-mode elicitation (a real SDK feature anyone can install
   directly), and wiring the new checker into trading-jarvis's own CI as a
   standing regression test rather than this round's one-off proof run.
+- **`surface-coverage-guard` wired into `trading-jarvis` the same
+  round, per direct request.** `coverage_map.py` copied in unmodified;
+  `test_surface_coverage.py` turns the earlier one-off proof into a
+  standing test, with every real source list read from the live
+  artifact on each run rather than a hand-copied fixture: a real
+  `import jarvis_orchestrator` for the 3 real Claude prop_firm tools, a
+  real grep of `prop-firm-mcp-server/test_client.py`'s own `names ==
+  {...}` assertion for the 5 real MCP tools, and a real
+  `run_strategy.py --help` subprocess call (that script builds its
+  `argparse` parser inline under `if __name__ == "__main__"`, not in an
+  importable function) for the 4 real `--prop-*` CLI action flags. A
+  planted-drift check (a renamed tool, stale map entry) confirms the
+  detector still fires against this real context, not just the
+  original build's own fixtures. 7/7 checks pass on the real run; the
+  three pre-existing custom test scripts in `trading-jarvis/`
+  (`test_jarvis_memory.py`, `test_jarvis_okf.py`,
+  `test_jarvis_model_router.py`, 78 checks total) re-run to confirm
+  zero regression, after installing this session's own fresh copy of
+  the build's pinned `requirements.txt` (a new container has no
+  `anthropic`/`pandas`/`numpy` installed by default). No bug found in
+  this round's wiring, stated plainly rather than manufactured.
 
 ---
 
