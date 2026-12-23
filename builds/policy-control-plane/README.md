@@ -633,3 +633,67 @@ this same bundle before the snapshot was updated — the exact same
 "correct yourself in public, don't silently loosen the check" pattern
 the file's own comment already documents for `policy-execution-
 ledger.md` from an earlier round.
+
+## Extended: an opt-in compressing mode for `payload_optimizer.py`
+
+From a pasted article, "The $800k AI Skill Stanford Just Open-Sourced
+And Why Your Agents Still Crash" (`/notes/
+stanford-cs329a-reflection-circuit-analysis.md`) — the same round that
+built `/builds/orchestrator-evaluator-primitives/compressing_evaluator_
+optimizer.py`, wired in here as this build's own same-day "doesn't grow
+unbounded either" next-move. `compressing_evaluator_optimizer.py` and
+`compaction_loss_check.py` are copied in unmodified alongside the two
+modules already here.
+
+**`optimize_payload_for_allow_with_compression()`** is the opt-in
+mode, sitting alongside the existing `optimize_payload_for_allow()`
+rather than replacing it — same real, unmocked `PolicyEvaluator`, same
+honest accept/exhaust semantics, but for a longer negotiation whose
+raw rejection history would otherwise accumulate unbounded the same
+way the article's own reflection-circuit failure mode describes.
+`_default_payload_compress_fn()` groups rejections by their CORE
+evaluator reason (`policy {id!r} (priority=N) matched`, identical
+across every payload the same policy rejects, since the reason text
+never mentions the payload value) rather than the full feedback text —
+real compression (several rejections against the same policy collapse
+into one line), not a no-op that only passes the loss check because
+nothing was ever deduplicated. `parse_last_payload_from_context()`
+lets a `propose_fn` read "what was tried most recently" out of either
+the raw growing transcript or a compressed summary.
+
+5/5 new tests pass in `test_payload_optimizer.py`, including a real
+`contracts=10 → 5` negotiation that fires exactly one compression
+(right after the third straight rejection, before the fourth payload is
+even proposed) and still reaches ALLOW afterward; the compressed
+summary proven to actually replace the raw transcript as the next
+attempt's context (not just recorded as a side event); a lossy custom
+`compress_fn` correctly raising `CompressionDroppedAReason` rather than
+being silently trusted; and a direct, isolated proof the default
+summarizer really deduplicates (three distinct payloads rejected by the
+identical policy collapse into one line naming all three, not three
+separate lines).
+
+**One real bug found and fixed while building this, not the source**:
+the first draft of `policy-payload-optimizer.md`'s own concept-file
+body described what the module imports using markdown links —
+`additionally imports [compressing-evaluator-optimizer.md](...)` —
+which `okf-navigator`'s `navigate()` reads as a real graph edge
+regardless of where in the file it appears, not just under `##
+Consumers`. Since `payload_optimizer.py` is the CONSUMER of those two
+modules, not their source, that sentence manufactured a backward
+phantom edge — the exact same bug class `policy-init.md`'s own
+negated-reference text already guards against, just triggered by a
+correctly-directed import statement written with the wrong markup
+instead of a negated one. Caught by `test_okf_impact.py`'s own
+hop-2-only snapshot check disagreeing with the hand-verified set on the
+very next run; confirmed via `drift_check.py` that the two new modules'
+own `## Consumers` sections already declared the real edges correctly,
+then fixed by rewriting the sentence as plain backtick text, with no
+test-snapshot change needed once the phantom edge was gone.
+
+109 unittest-discovered tests pass (up from 104), plus `test_policy.py`
+and `test_okf_impact.py`'s own custom-runner checks, zero regression.
+`okf_knowledge/` gained two new concept files (`compaction-loss-
+check.md`, `compressing-evaluator-optimizer.md`); `okf-navigator`'s
+`drift_check.py` confirmed zero drift across all 29 modules in the
+bundle afterward (up from 27).

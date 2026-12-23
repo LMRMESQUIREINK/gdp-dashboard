@@ -139,3 +139,44 @@ can ONLY succeed by reading a fact back out of the compressed summary
 text, proving the summary is genuinely usable as input, not just a
 bookkeeping artifact that happens not to crash. No bug found in this
 round's extension, stated plainly rather than manufactured.
+
+## Extended again: the "robust verification" unit as its own mechanism (`robust_verification_gate.py`)
+
+Also from the Stanford CS329A article: its own worked Evaluator, "Node
+2," checks two things in a fixed order — does the candidate's code
+actually RUN, in a real sandbox, and only then does an LLM judge it for
+semantic correctness: "The Evaluator checks the stack trace, not just
+the vibe." Nothing in `evaluator_optimizer.py`/
+`compressing_evaluator_optimizer.py` enforced that ordering — an
+`evaluate_fn` is whatever a caller supplies, so nothing stopped a
+caller from wiring up an LLM-only evaluator that never actually ran the
+candidate at all. Distinct from `/builds/defender-loop-verifier/`
+(real subprocess detonation too, but only for compiled ASan binaries
+being checked for a known crash signature, not for gating a live
+generate-evaluate loop's semantic judgment behind a prior deterministic
+execution check).
+
+`run_sandboxed()` is a real subprocess execution (a fresh Python
+process, not an in-process `exec()` sharing this process's own
+state/imports with the candidate) reporting a real exit code,
+stdout/stderr, and whether it timed out. `gate_before_llm_judgment()`
+composes it with a caller-supplied semantic evaluator so the semantic
+evaluator is STRUCTURALLY unreachable on a deterministic failure — the
+function returns on the failure branch before the line that would call
+it, not merely skipped by a flag the semantic evaluator could ignore.
+
+27 tests pass (17 prior + 10 new), including: a real crashing candidate
+producing a real Python traceback (the actual exception type and
+message, never a fabricated "it crashed" string) versus a real timeout
+producing no fabricated trace at all; a call-counter proof the semantic
+evaluator is called exactly zero times on a crash/timeout and exactly
+once on a clean run, receiving the real captured stdout; a semantic
+evaluator still allowed to reject code that ran cleanly but printed the
+wrong value (running isn't sufficient, only necessary); and — wiring the
+gate in as a real `evaluate_fn` for `run_evaluator_optimizer()` — a
+generator that first proposes code that raises a `KeyError`, reads the
+real stack trace threaded back as feedback, and fixes itself on the
+second attempt, proving the deterministic gate's feedback genuinely
+composes with the pre-existing feedback-threading property rather than
+only working in isolation. No bug found in this round's extension,
+stated plainly rather than manufactured.

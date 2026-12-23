@@ -3,6 +3,7 @@ import unittest
 from compaction_loss_check import (
     CompactionLossReport,
     FailedAttempt,
+    _significant_words,
     check_compaction_preserves_failure_reasons,
 )
 
@@ -129,6 +130,88 @@ class TestEmptyOrBareReasonIsSkippedNotFlagged(unittest.TestCase):
         attempts = [FailedAttempt(action="Tried something.", reason="It did not.")]
         report = check_compaction_preserves_failure_reasons(attempts, "Totally unrelated text.")
         self.assertEqual(len(report.findings), 0)
+
+
+class TestHardParaphraseIsADemonstratedRealLimit(unittest.TestCase):
+    """A live discrimination test for the module's own honestly-stated
+    limitation ("A reason genuinely preserved but reworded past
+    recognition can still false-flag here"): this check is LEXICAL
+    overlap, not semantic equivalence, so it is only ever as good as how
+    close the compaction's own wording stays to the original reason's
+    wording.
+
+    Two compactions of the SAME reason, at two different paraphrase
+    severities, must land on OPPOSITE verdicts -- not because the
+    checker is inconsistent, but because that is exactly the boundary
+    this lexical approach draws. The mild paraphrase (same core
+    vocabulary, reordered/extended) is the module's existing true
+    negative. The hard paraphrase below is new: genuinely different
+    words conveying the identical real-world fact, with zero shared
+    significant vocabulary -- and it demonstrates the limitation
+    directly rather than leaving it as an unverified claim in a
+    docstring."""
+
+    ATTEMPT = FailedAttempt(
+        action="Changed the column type.",
+        reason="Failed because existing records contain incompatible values.",
+    )
+
+    def test_mild_paraphrase_same_core_vocabulary_is_correctly_not_flagged(self):
+        """The module's existing true-negative case, restated here for
+        the side-by-side comparison: reordering/extending the same
+        words is correctly recognized as preserved."""
+        mild_paraphrase = (
+            "The column type change was reverted: existing records contain "
+            "values incompatible with the new type."
+        )
+        report = check_compaction_preserves_failure_reasons([self.ATTEMPT], mild_paraphrase)
+        self.assertFalse(report.is_lossy)
+
+    def test_hard_paraphrase_same_real_world_fact_different_words_is_false_flagged(self):
+        """A human reading both sentences would agree they describe the
+        identical failure -- the column change didn't work because the
+        data already in the table doesn't fit the new shape. But this
+        hard paraphrase shares NO significant words with the original
+        reason (confirmed below, not assumed), so the lexical-overlap
+        check -- which is all this module claims to be -- reports it as
+        lossy. This is the real, demonstrated boundary, not a
+        hypothetical one."""
+        hard_paraphrase = (
+            "The historical rows already on disk don't fit the new "
+            "column's expected shape."
+        )
+        # Confirm the premise directly: genuinely zero shared significant
+        # words between the original reason and this rewording, so the
+        # finding below is the honest lexical-overlap result, not an
+        # artifact of a partial overlap landing just under the default
+        # 0.5 threshold.
+        original_words = _significant_words(self.ATTEMPT.reason)
+        paraphrase_words = _significant_words(hard_paraphrase)
+        self.assertEqual(original_words & paraphrase_words, set())
+
+        report = check_compaction_preserves_failure_reasons([self.ATTEMPT], hard_paraphrase)
+        self.assertTrue(report.is_lossy)
+        self.assertEqual(len(report.findings), 1)
+        self.assertEqual(report.findings[0].missing_words, frozenset(original_words))
+
+    def test_the_two_paraphrases_of_the_same_fact_land_on_opposite_verdicts(self):
+        """The discrimination itself, side by side in one test: same
+        underlying reason, same real-world fact being described, two
+        different wordings, two different verdicts -- purely a function
+        of lexical distance from the original, which is the one thing
+        this checker was ever built to measure."""
+        mild_paraphrase = (
+            "The column type change was reverted: existing records contain "
+            "values incompatible with the new type."
+        )
+        hard_paraphrase = (
+            "The historical rows already on disk don't fit the new "
+            "column's expected shape."
+        )
+        mild_report = check_compaction_preserves_failure_reasons([self.ATTEMPT], mild_paraphrase)
+        hard_report = check_compaction_preserves_failure_reasons([self.ATTEMPT], hard_paraphrase)
+        self.assertFalse(mild_report.is_lossy)
+        self.assertTrue(hard_report.is_lossy)
 
 
 if __name__ == "__main__":

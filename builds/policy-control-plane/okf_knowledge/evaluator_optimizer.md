@@ -21,3 +21,5 @@ required even on acceptance.
 - [policy-payload-optimizer.md](./policy-payload-optimizer.md) -- the
   one real wiring of this mechanism in this build: repeatedly proposes a
   tool-call payload until the real `PolicyEvaluator` clears it to ALLOW.
+- [compressing-evaluator-optimizer.md](./compressing-evaluator-optimizer.md)
+  -- reuses `Evaluation` directly for its own compressing variant.

@@ -185,6 +185,22 @@ significant words of its own is skipped rather than always-flagged.
 stated plainly rather than manufactured. 29/29 across the whole build
 (21 prior + 8 new), zero regression.
 
+### Extended: a live discrimination test for the module's own stated limit
+
+From a later round's own closing next-move: the module's docstring
+already claims "a reason genuinely preserved but reworded past
+recognition can still false-flag here," but nothing had actually
+demonstrated it. `TestHardParaphraseIsADemonstratedRealLimit` does, side
+by side with the existing mild-paraphrase true-negative: a hard
+paraphrase conveying the identical real-world fact in genuinely
+different vocabulary (confirmed via a direct set-intersection check to
+share zero significant words with the original reason, not assumed) is
+false-flagged as lossy, while the mild paraphrase (same core words,
+reordered/extended) correctly isn't -- the same underlying fact, two
+wordings, two different verdicts, purely a function of lexical distance
+from the original. 3 new tests pass (11/11 in this file, 32/32 across
+the whole build, up from 29), all on the first real run.
+
 Deliberately not built: wiring this into `build_context_window()`
 itself as an automatic gate -- that would need the harness to actually
 classify which past events are "failed attempts with a reason" in the
