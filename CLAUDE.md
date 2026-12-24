@@ -10359,6 +10359,86 @@ yourself every time.
   (`background_tool_wrapper.py`'s own real import of `toolkit/registry.py`
   wasn't yet listed there) — fixed, then re-confirmed clean across all
   four of this project's real `okf_knowledge/` bundles.
+- **Deep analysis + new build from a bare zip upload: `ZCode-main.zip`**
+  — a real, large (226MB, 21,393 files), actively-dated (v4.2.0,
+  updated every few days per its own README changelog) Apache-2.0
+  AI coding workbench — desktop app, browser interface, and a
+  terminal Agent CLI/runtime, a genre this project has already analyzed
+  several instances of (OpenCode, DeepSeek Harness, Zerolang). Full
+  write-up in `/notes/zcode-command-inbox-analysis.md`. Measured first:
+  `package.json` has `name`/`version`/`license` but `repository`/
+  `homepage`/`author` are all `null` — a real internal/commercial
+  product captured as a source snapshot, not an open-source project
+  with its own public repo to cross-check against. Per this project's
+  established large-codebase discipline (`morluto/rea`, `bytedance/
+  deer-flow`, `deepseek-ai/deepseek-harness`, `vercel-labs/zerolang`),
+  read one concrete, fully-specified, already-tested mechanism in full
+  rather than survey all 21,393 files:
+  `apps/zcode-cli/packages/bootstrap/src/zcode-protocol-v4/
+  command-inbox.ts` (623 lines) plus its own real 973-line, 34-test-case
+  test file, read by name in full before deciding what to reproduce. A
+  real, substantial idempotent command-admission mechanism: three
+  strictly separated fact tiers (`inFlight`/`liveInputs` pinned and
+  never evicted; only `settled` subject to a bounded 512-entry
+  per-session LRU) — the real source's own comment names the bug this
+  prevents directly ("the old single-table LRU would, under >512
+  entries of churn, evict a command still executing... a later query
+  returns unknown, the retry executes it again"); a content-addressed
+  request-identity hash with an explicit field-exclusion set, fixing a
+  second real, documented bug (a Host-injected field like
+  `additionalDirectories` legitimately changing between retries,
+  observed in a real E2E test, must not make the identical underlying
+  request look like a conflicting new one); and a two-level FIFO async
+  gate (`AsyncGateRegistry`) where a per-session gate is held across the
+  WHOLE lifecycle from admission through `settle()`, serializing real
+  execution order within one session while different sessions run fully
+  in parallel. Checked `/builds/` first: `policy-control-plane/
+  execution_ledger.py` tracks one action's status, not a three-tier fact
+  store serving many concurrent retried commands; `subagent-admission-
+  pool` caps *how many* things run concurrently, not idempotent
+  re-admission of a retry; `run-terminal-ledger`/
+  `fingerprinted-ledger-prereg` give idempotent terminal confirmation
+  for a different problem (racing writers believing they won a takeover),
+  with no pinned-vs-bounded tier separation or session-level execution
+  serialization; `blocking-background-handoff` is the nearest relative
+  (also read from a real coding-agent harness's source) but solves a
+  different problem (one long-running call backgrounding, not
+  admission/dedup of many retried commands against each other). Nothing
+  in this project's portfolio reproduces this specific combination.
+  **Built**: `/builds/command-inbox/` — a standalone, dependency-free
+  Python reimplementation (`threading.Event` chains in place of the real
+  source's Promise chains), with one deliberate, stated adaptation: a
+  per-call `exclude_fields` parameter in place of ZCode's own hardcoded,
+  `createSession`-specific field set, since a generic inbox has no fixed
+  notion of which command type that applies to. **Two real bugs found
+  in this round's own first-draft TEST SUITE, not the module, both
+  caught by isolating hung tests with per-class `timeout` runs rather
+  than reading the code for the answer**: a self-induced deadlock from
+  churning 600 filler commands through the SAME session a deliberately
+  unsettled command was holding the session gate against (correctly
+  impossible under the real, intended serialization guarantee — fixed
+  by admitting the "still running" command *after* the churn, which
+  both avoids the deadlock and is a stronger proof of the same property,
+  matching the real test's own name, "新 in-flight" / a *new* in-flight
+  command); and a false conflict from reusing one command id with
+  differing payloads across iterations (correctly a real conflict, not
+  a retry — fixed by using distinct command ids for churn traffic).
+  23/23 tests pass, stable across 5 repeated runs, including real
+  concurrent `threading.Thread` instances (not simulated sequentially)
+  for every timing-sensitive property: two real threads sharing exactly
+  one final result on the same key, `query()` blocking rather than ever
+  reporting "unknown" for a genuinely in-flight command, three real
+  threads executing in strict per-session admission order, 20 real
+  threads producing a strictly monotonic and unique `admission_seq`
+  within one session, and a different session proceeding and settling
+  its own command in well under the time the first session's command is
+  deliberately held open. Deliberately not built: ZCode's own revision/
+  log-epoch optimistic-concurrency CAS protocol and row-targeting guard
+  (specific to its own real-time collaborative-editing session protocol,
+  not generalizable) and a durable-fallback lookup chain for a command
+  evicted from the in-memory settled LRU (named as a real next move
+  instead, composing with `/builds/managed-session-log/` the same way
+  `/builds/blocking-background-handoff/` already does).
 
 ---
 
