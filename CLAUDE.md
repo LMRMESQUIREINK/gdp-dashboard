@@ -10439,6 +10439,75 @@ yourself every time.
   evicted from the in-memory settled LRU (named as a real next move
   instead, composing with `/builds/managed-session-log/` the same way
   `/builds/blocking-background-handoff/` already does).
+- **All three suggested next-moves on `command-inbox` done in one
+  round, not a subset.** Full writeup in that build's own README's "All
+  three next moves done, not a subset" section, cross-referenced from
+  `/notes/zcode-command-inbox-analysis.md`. **Same-day — wired into
+  `/builds/managed-session-log/`**: a new `on_settle` constructor-level
+  hook on `CommandInbox`, the same shape as `blocking-background-
+  handoff`'s own pre-existing `BlockingHandoff(on_notice=...)` — fires
+  once per real (non-duplicate) `settle()`, with the original
+  `session_id` and only after the session FIFO gate releases, so a slow
+  hook never holds up the next command admitted in the same session.
+  `command_inbox.py` copied in unmodified; a new
+  `command_inbox_session_bridge.py` wires `on_settle` to
+  `SessionStore.emit_event(kind="command_settled", ...)`, so a
+  command's real final fact becomes a durable, retrievable session
+  event instead of living only in this module's in-memory `settled`
+  dict. 6 new tests, zero regression on `managed-session-log`'s 36
+  pre-existing ones. **Within a week — the real durable-fallback lookup
+  chain**: a new `fallback_chain` constructor parameter, consulted in
+  fixed priority order (matching the real source's own transcript/
+  timeline/child/discarded chain) only on a full in-memory miss, with a
+  hit warmed back into the settled LRU so a second resolution of the
+  same id doesn't need to consult durable storage again —
+  `_check_conflict`/`_lookup` refactored onto a shared `_resolve_entry()`
+  helper so both benefit identically. A fallback that can recover the
+  original `request_identity` still correctly catches a genuine
+  conflict against an evicted command id reused with a different
+  payload; one that can't still safely replays an ordinary duplicate, a
+  real, honestly tested scope limit stated plainly rather than hidden.
+  8 new tests (31/31 total, up from 23, stable across 5 repeated runs).
+  **A real bug found and fixed in this round's own first test draft,
+  not the module**: churning filler commands through `handle()` without
+  ever calling `settle()` on them left every one pinned in-flight
+  forever AND holding the per-session FIFO gate open, deadlocking every
+  later call on the same session — caught by the test run itself
+  hanging past its own timeout, fixed by making every churn command
+  genuinely settle. **2-3 weeks — wired into `/builds/
+  interface-lift-toolkit/`'s tool registry**: a new
+  `admission_backgroundable_tool.py` uses the call's own content hash
+  (`request_identity(DISPATCH_CLIENT_ID, fn.__name__, kwargs)`) as the
+  command id, since `toolkit.loop.run_agent()` has no separate stable
+  request id of its own — the model's `tool_use.id` never reaches the
+  registry layer at all. A brand-new call starts the background job
+  exactly like `background_tool_wrapper.py`'s own
+  `call_with_background_handoff` does; a retried duplicate skips
+  `start_in_thread()`/`handoff.start()` entirely and reuses the existing
+  job_id, relying on `handoff.block()`'s own already-proven idempotency
+  (a second notice-delivery attempt for the same job id is a safe
+  no-op) so two callers blocking on one shared job never double-run the
+  function and never double-deliver a notice. 15 new checks, all real
+  `threading.Thread` races for the two cases needing genuine
+  concurrency: a retry racing in while the first call is still
+  backgrounded reuses its job_id with zero re-execution and exactly one
+  real notice delivered; a retry after the first call fully completed
+  returns the same cached real output; two different tool calls run
+  fully in parallel, proving the one shared admission bucket never
+  serializes real work; and the same dedup holds through the real
+  mocked-Anthropic dispatch loop. **A second real bug found and fixed
+  on the very first run, not assumed correct from the design**: the
+  module's own `decide()` closure that generates each new `job_id` was
+  defined but never actually passed to the `CommandInbox` constructor —
+  fixed by moving `job_id` generation into a standalone, module-level
+  `admission_decide()` function a shared `CommandInbox` is meant to be
+  constructed with, rather than a per-call closure that was never wired
+  in. Stable across 4 repeated runs; zero regression across all four of
+  the toolkit's pre-existing suites. Two new `okf_knowledge/` concept
+  files plus three existing ones' Consumers sections updated for the
+  new real edges; `/builds/okf-navigator/drift_check.py` confirmed zero
+  drift across all four of this project's real `okf_knowledge/` bundles
+  afterward.
 
 ---
 

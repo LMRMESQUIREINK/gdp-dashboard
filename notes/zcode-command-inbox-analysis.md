@@ -158,3 +158,40 @@ including real concurrent `threading.Thread` instances (not simulated
 sequentially) for every timing-sensitive property: shared-final-result
 waiting, strict per-session FIFO ordering, and full parallelism across
 different sessions.
+
+## All three suggested next-moves done in one round, not a subset
+
+Full writeup in `/builds/command-inbox/README.md`'s own "All three next
+moves done, not a subset" section. Summary: (1) **same-day** -- a new
+`on_settle` constructor-level hook on `CommandInbox` (the same shape as
+`blocking-background-handoff`'s own `BlockingHandoff(on_notice=...)`),
+wired via a new `command_inbox_session_bridge.py` to
+`managed-session-log`'s `SessionStore.emit_event()`, so a command's
+real final fact becomes a durable, retrievable session event rather
+than living only in this module's in-memory `settled` dict -- 6 new
+tests, zero regression on that build's 36 pre-existing ones; (2)
+**within a week** -- a real durable-fallback lookup chain
+(`fallback_chain`, consulted in fixed priority order on a full
+in-memory miss, with fallback hits warmed back into the settled LRU),
+so an evicted-from-LRU command resolves correctly from durable storage
+instead of reporting "unknown," with recovered `request_identity`
+still catching a genuine conflict when the durable store can supply
+it, and a real, honestly tested scope limit when it can't -- 8 new
+tests (31/31 total, up from 23), with a real deadlock found and fixed
+in this round's own first test draft (churned filler commands that
+never called `settle()` held the per-session FIFO gate open forever);
+(3) **2-3 weeks** -- `admission_backgroundable_tool.py` wires
+`CommandInbox` in front of `/builds/interface-lift-toolkit/`'s own
+`background_tool_wrapper.py` job ids, using the call's own content hash
+as the command id (since `run_agent()` has no separate stable request
+id to supply), so a retried tool call reuses an already-admitted job's
+id instead of re-running the underlying function -- 15 new checks, all
+real `threading.Thread` races for the two cases needing genuine
+concurrency, one real bug found and fixed on the first run (a job-id-
+generating `decide()` closure that was defined but never actually
+passed to the `CommandInbox` constructor), stable across 4 repeated
+runs, zero regression across all four of that toolkit's pre-existing
+suites. Two new `okf_knowledge/` concept files plus three existing
+ones' Consumers sections updated; `/builds/okf-navigator/drift_check.py`
+confirmed zero drift across all four of this project's real
+`okf_knowledge/` bundles afterward.

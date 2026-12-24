@@ -400,5 +400,161 @@ class TestLiveInputLifecycle(unittest.TestCase):
         self.assertTrue(inbox.clear_session("s1"))
 
 
+class TestDurableFallbackChain(unittest.TestCase):
+    """The within-a-week follow-up: a command genuinely evicted from the
+    bounded settled LRU must still resolve correctly from durable
+    storage, not report "unknown" and let a retry re-execute."""
+
+    def _churn_and_settle(self, inbox: CommandInbox, bucket: str, count: int) -> None:
+        # Each churn command must actually SETTLE -- an admitted-but-never-
+        # settled command stays pinned in-flight forever (never evicted)
+        # AND holds the per-session FIFO gate open, which would deadlock
+        # every later handle() call on the same bucket.
+        for i in range(count):
+            outcome = inbox.handle(bucket, f"churn-{i}", "c", "noop", {"command_id": f"churn-{i}"})
+            outcome.settle({"status": "succeeded"})
+
+    def test_evicted_command_resolves_via_fallback_instead_of_re_executing(self):
+        calls = {"n": 0}
+
+        def decide(command_type, payload):
+            calls["n"] += 1
+            return ExecuteDecision(ack={"command_id": payload["command_id"], "status": "accepted"})
+
+        durable = {}
+
+        def fallback(bucket, command_id):
+            return durable.get((bucket, command_id))
+
+        # First, confirm the base failure mode with NO fallback chain
+        # attached: churn genuinely evicts cmd-1 from settled, and query()
+        # really does come back "unknown" rather than finding it.
+        bare_inbox = CommandInbox(decide, settled_limit=4)
+        bare_inbox.handle("s1", "cmd-1", "client1", "do_thing", {"command_id": "cmd-1"}).settle(
+            {"status": "succeeded"}
+        )
+        self._churn_and_settle(bare_inbox, "s1", 10)
+        self.assertIsNone(bare_inbox.query("s1", "cmd-1"))
+
+        # Now the fallback-equipped inbox: same churn, same eviction, but
+        # durable storage recovers the fact instead of reporting unknown.
+        inbox = CommandInbox(decide, settled_limit=4, fallback_chain=(fallback,))
+        outcome = inbox.handle("s1", "cmd-1", "client1", "do_thing", {"command_id": "cmd-1"})
+        outcome.settle({"status": "succeeded", "result": "real work happened once"})
+        durable[("s1", "cmd-1")] = {"ack": {"command_id": "cmd-1", "status": "succeeded"}}
+        self._churn_and_settle(inbox, "s1", 10)
+
+        calls_before_retry = calls["n"]
+        retry = inbox.handle("s1", "cmd-1", "client1", "do_thing", {"command_id": "cmd-1"})
+        self.assertEqual(retry.kind, "ack")
+        self.assertEqual(retry.ack["status"], "duplicate")
+        # No new execution happened -- decide() was never called again for
+        # cmd-1, only resolved through the fallback chain.
+        self.assertEqual(calls["n"], calls_before_retry)
+
+    def test_fallback_chain_consulted_in_fixed_priority_order_first_hit_wins(self):
+        call_log = []
+
+        def first_fallback(bucket, command_id):
+            call_log.append("first")
+            return {"ack": {"command_id": command_id, "status": "succeeded", "from": "first"}}
+
+        def second_fallback(bucket, command_id):
+            call_log.append("second")
+            return {"ack": {"command_id": command_id, "status": "succeeded", "from": "second"}}
+
+        inbox = CommandInbox(allow_everything, fallback_chain=(first_fallback, second_fallback))
+        result = inbox.query("s1", "nowhere-in-memory")
+        self.assertEqual(result["from"], "first")
+        self.assertEqual(call_log, ["first"])  # second never consulted
+
+    def test_fallback_chain_falls_through_to_second_entry_on_first_miss(self):
+        def first_fallback(bucket, command_id):
+            return None
+
+        def second_fallback(bucket, command_id):
+            return {"ack": {"command_id": command_id, "status": "succeeded", "from": "second"}}
+
+        inbox = CommandInbox(allow_everything, fallback_chain=(first_fallback, second_fallback))
+        result = inbox.query("s1", "nowhere-in-memory")
+        self.assertEqual(result["from"], "second")
+
+    def test_fallback_hit_is_warmed_into_settled_second_lookup_skips_the_chain(self):
+        calls = {"n": 0}
+
+        def fallback(bucket, command_id):
+            calls["n"] += 1
+            return {"ack": {"command_id": command_id, "status": "succeeded"}}
+
+        inbox = CommandInbox(allow_everything, fallback_chain=(fallback,))
+        first = inbox.query("s1", "warmed-cmd")
+        second = inbox.query("s1", "warmed-cmd")
+        self.assertEqual(first, second)
+        self.assertEqual(calls["n"], 1)  # the chain was consulted exactly once
+
+    def test_fallback_recovered_identity_still_catches_a_genuine_conflict(self):
+        """The whole point of recovering `request_identity`, not just the
+        ack: a retry reusing an EVICTED command id with a genuinely
+        DIFFERENT payload must still be rejected as a conflict, not
+        silently replayed as if it were the same request."""
+        original_identity = request_identity("client1", "do_thing", {"command_id": "cmd-1", "x": 1})
+
+        def fallback(bucket, command_id):
+            return {
+                "ack": {"command_id": command_id, "status": "succeeded"},
+                "request_identity": original_identity,
+            }
+
+        inbox = CommandInbox(allow_everything, fallback_chain=(fallback,))
+        outcome = inbox.handle("s1", "cmd-1", "client1", "do_thing", {"command_id": "cmd-1", "x": 2})
+        self.assertEqual(outcome.kind, "ack")
+        self.assertEqual(outcome.ack["status"], "rejected")
+        self.assertEqual(outcome.ack["reason_code"], "proto.commandConflict")
+
+    def test_fallback_without_identity_cannot_detect_conflict_honest_limitation(self):
+        """Documented, not hidden: a fallback that can't recover the
+        original request_identity means a conflict against an evicted
+        command can no longer be caught -- the retry is replayed as an
+        ordinary duplicate instead. This is the stated, honest scope limit,
+        not a bug -- locked in as a real regression test so it can't
+        silently change to "treat every fallback hit as a guaranteed
+        conflict-safe retry" without a test failing."""
+
+        def fallback(bucket, command_id):
+            return {"ack": {"command_id": command_id, "status": "succeeded"}}  # no identity
+
+        inbox = CommandInbox(allow_everything, fallback_chain=(fallback,))
+        outcome = inbox.handle(
+            "s1", "cmd-1", "client1", "do_thing", {"command_id": "cmd-1", "totally": "different"}
+        )
+        self.assertEqual(outcome.kind, "ack")
+        self.assertEqual(outcome.ack["status"], "duplicate")  # not "rejected"
+
+    def test_query_also_resolves_through_the_fallback_chain(self):
+        def fallback(bucket, command_id):
+            if command_id == "only-in-durable-storage":
+                return {"ack": {"command_id": command_id, "status": "succeeded"}}
+            return None
+
+        inbox = CommandInbox(allow_everything, fallback_chain=(fallback,))
+        self.assertIsNotNone(inbox.query("s1", "only-in-durable-storage"))
+        self.assertIsNone(inbox.query("s1", "nowhere-at-all"))
+
+    def test_genuinely_unknown_command_still_admits_as_new_when_every_fallback_misses(self):
+        def miss(bucket, command_id):
+            return None
+
+        decided = []
+
+        def decide(command_type, payload):
+            decided.append(payload["command_id"])
+            return ExecuteDecision(ack={"command_id": payload["command_id"], "status": "accepted"})
+
+        inbox = CommandInbox(decide, fallback_chain=(miss,))
+        outcome = inbox.handle("s1", "brand-new", "client1", "do_thing", {"command_id": "brand-new"})
+        self.assertEqual(outcome.kind, "execute")
+        self.assertEqual(decided, ["brand-new"])
+
+
 if __name__ == "__main__":
     unittest.main()

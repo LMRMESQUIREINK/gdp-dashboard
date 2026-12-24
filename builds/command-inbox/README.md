@@ -178,3 +178,101 @@ property:
   (not just a slow one) is recognized as a duplicate of an already-
   running or already-settled call rather than starting a second
   redundant background job for the same logical request.
+
+## All three next moves done, not a subset
+
+**Same-day -- wired into `/builds/managed-session-log/`.** A new
+`on_settle: Optional[Callable[[Optional[str], str, dict], None]] = None`
+constructor-level hook on `CommandInbox` -- the same shape as
+`/builds/blocking-background-handoff`'s own pre-existing
+`BlockingHandoff(on_notice=...)` -- fires once per real (non-duplicate)
+`settle()` call, with the ORIGINAL `session_id` (not the internal
+`GLOBAL_BUCKET` substitution) and AFTER the session FIFO gate releases,
+so a slow hook never holds up the next command admitted in the same
+session. `command_inbox.py` is copied in unmodified alongside
+`managed_session.py`; the new `command_inbox_session_bridge.py`'s
+`make_session_backed_inbox()` wires `on_settle` to
+`SessionStore.emit_event(session_id, kind="command_settled", ...)`, so a
+command's real final fact becomes a durable, retrievable session event
+instead of living only in this module's in-memory `settled` dict. 6 new
+tests in `managed-session-log/test_command_inbox_session_bridge.py`:
+a real settle produces exactly one event, a duplicate retry after
+settle produces no second event, a plain reject/noop ack never logs
+anything, `session_id=None` logs under a fixed global key, two
+different sessions each get their own event, and the bridged inbox is
+still a REAL `CommandInbox` (a concurrent duplicate genuinely blocks on
+the shared result, proven with a real `threading.Thread`). No bug
+found; all 36 of `managed-session-log`'s own pre-existing tests re-run
+unchanged.
+
+**Within a week -- the real durable-fallback lookup chain.** A new
+`fallback_chain: tuple[Callable[[str, str], Optional[dict]], ...] = ()`
+constructor parameter, consulted in fixed priority order -- matching
+the real source's own transcript/timeline/child/discarded chain --
+only on a full in-memory miss. `_check_conflict`/`_lookup` were
+refactored onto a shared `_resolve_entry()` helper so both benefit from
+the same fallback resolution and the same warm-into-settled caching (a
+fallback hit is remembered in the settled LRU, so a second resolution
+of the same id doesn't need to consult durable storage again). Each
+fallback returns `{"ack": {...}}`, optionally with `"request_identity"`
+recovered from durable storage -- when it IS recovered, a retry reusing
+an evicted command id with a genuinely different payload is still
+correctly rejected as a conflict, not silently replayed; when it isn't,
+the retry is replayed as an ordinary duplicate instead, a real, honestly
+tested scope limit, not a bug. 8 new tests in `test_command_inbox.py`
+(31/31 total, up from 23, stable across 5 repeated runs): an evicted
+command resolves via the fallback instead of re-executing (`decide()`'s
+own call count proves it), the chain is consulted in fixed order with
+later callbacks never even called once an earlier one hits, a fallback
+hit is warmed into settled (proven by the chain being consulted exactly
+once across two lookups), the identity-recovery/no-identity conflict
+cases above, `query()` also resolving through the chain, and a
+genuinely unknown command (every fallback misses too) still admitting
+as brand new. **Real bug found and fixed in this round's own first
+test draft, not the module**: churning filler commands through
+`handle()` without ever calling `settle()` on them left every one
+pinned in-flight forever AND holding the per-session FIFO gate open,
+deadlocking every later call on the same session -- caught by the test
+run itself hanging past its 120-second timeout, fixed by making every
+churn command genuinely settle.
+
+**2-3 weeks -- wired into `/builds/interface-lift-toolkit/`'s tool
+registry.** `admission_backgroundable_tool.py`: `command_id` is the
+call's own content hash (`request_identity(DISPATCH_CLIENT_ID,
+fn.__name__, kwargs)`), since `toolkit.loop.run_agent()` has no
+separate stable request id of its own -- the model's `tool_use.id`
+never reaches the registry layer at all. A brand-new call starts the
+background job exactly like `background_tool_wrapper.py`'s own
+`call_with_background_handoff` does; a retried duplicate skips
+`start_in_thread()`/`handoff.start()` entirely and reuses the existing
+job_id, relying on `handoff.block()`'s own already-proven idempotency
+(a second notice-delivery attempt for the same job id is a safe no-op)
+so two callers blocking on one shared job never double-run the
+function and never double-deliver a notice. 15 new checks in
+`test_admission_backgroundable_tool.py`, all real `threading.Thread`
+races for the two cases that need genuine concurrency to mean anything:
+a retry racing in WHILE the first call is still backgrounded reuses its
+job_id with zero re-execution and exactly one real notice delivered; a
+retry AFTER the first call fully completed returns the same cached real
+output, still zero re-execution; two DIFFERENT tool calls run fully in
+parallel, proving the one shared admission bucket never serializes real
+work; and the same dedup holds through the real mocked-Anthropic
+dispatch loop (the model calling the identical tool twice across two
+turns still only runs the function once). **One real bug found and
+fixed on the very first run, not assumed correct from the design**: the
+module's own `decide()` closure that generates each new `job_id` was
+defined but never actually passed to the `CommandInbox` constructor --
+the test's placeholder `decide` function had no `job_id` key at all,
+raising `KeyError` on the first call. Fixed by moving `job_id`
+generation into a standalone, module-level `admission_decide()`
+function a shared `CommandInbox(admission_decide)` is meant to be
+constructed with, rather than a per-call closure that was never wired
+in. Stable across 4 repeated runs; zero regression across all four of
+the toolkit's pre-existing suites
+(`test_toolkit.py`/`test_agent_loop.py`/
+`test_background_tool_wrapper.py`/`test_thread_gate_tool.py`). Two new
+`okf_knowledge/` concept files
+(`command-inbox.md`/`admission-backgroundable-tool.md`) plus three
+existing ones' Consumers sections updated for the new real edges;
+`/builds/okf-navigator/drift_check.py` confirmed zero drift across all
+four of this project's real `okf_knowledge/` bundles afterward.

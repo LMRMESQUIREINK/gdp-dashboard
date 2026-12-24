@@ -20,3 +20,6 @@ anomalyco/opencode's `codemode/job.ts` (see
 - `background_tool_wrapper.py` — the generic tool wrapper that lets a
   legitimately slow `effect="local"` tool background instead of
   blocking this toolkit's own dispatch loop.
+- [admission-backgroundable-tool.md](./admission-backgroundable-tool.md)
+  -- blocks on, and reuses, an already-started job's `BlockingHandoff`
+  state for a retried duplicate call.

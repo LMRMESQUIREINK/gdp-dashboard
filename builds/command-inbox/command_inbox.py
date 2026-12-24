@@ -178,9 +178,39 @@ class CommandInbox:
         self,
         decide: Callable[[str, dict], Decision],
         settled_limit: int = DEFAULT_SETTLED_LIMIT,
+        on_settle: Optional[Callable[[Optional[str], str, dict], None]] = None,
+        fallback_chain: tuple[Callable[[str, str], Optional[dict]], ...] = (),
     ) -> None:
+        """`on_settle(session_id, command_id, final_ack)`, when given, fires
+        once a real (non-duplicate) settle() call records a command's final
+        fact -- the same constructor-level hook shape as
+        /builds/blocking-background-handoff's `BlockingHandoff(on_notice=...)`,
+        so a caller can bridge a command's real outcome into a durable event
+        log without this module exposing its private locking/recording
+        internals. Fired with the ORIGINAL session_id (which may be None),
+        not the internal GLOBAL_BUCKET substitution, and fired AFTER the
+        session gate releases so a slow hook (e.g. a durable-store write)
+        never holds up the next command admitted in that same session.
+
+        `fallback_chain`, when given, is consulted in FIXED PRIORITY ORDER
+        -- matching the real ZCode source's own transcript/timeline/child/
+        discarded chain -- whenever a command id misses all three in-memory
+        tiers (meaning either it was never admitted here, or it WAS and has
+        since been evicted from the bounded settled LRU). Each callback is
+        `lookup(bucket, command_id) -> Optional[dict]`; a hit must return
+        `{"ack": {...}}`, optionally with `"request_identity"` when the
+        caller's durable store can recover it -- without it, a retry of an
+        evicted command is correctly replayed as a duplicate ack but can no
+        longer be checked for a genuine conflict against a DIFFERENT
+        payload reusing the same id, since the identity to compare against
+        is gone. The first callback to return non-None wins; a hit is
+        warmed back into the settled LRU so a second resolution of the same
+        id (within this call or a later one) doesn't need to consult
+        durable storage again."""
         self._decide = decide
         self._settled_limit = settled_limit
+        self._on_settle = on_settle
+        self._fallback_chain = fallback_chain
         self._lock = threading.Lock()
         self._in_flight: dict[str, dict[str, _InFlightEntry]] = {}
         self._live_inputs: dict[str, dict[str, _Entry]] = {}
@@ -259,6 +289,8 @@ class CommandInbox:
                     entry.final_ack = final_ack
                     entry.settled_event.set()
                     release_session()
+                    if self._on_settle is not None:
+                        self._on_settle(session_id, command_id, final_ack)
 
                 return ExecuteOutcome(
                     command_type=command_type,
@@ -339,38 +371,49 @@ class CommandInbox:
             self._admission_seq.pop(bucket, None)
             return True
 
+    def _resolve_entry(self, bucket: str, command_id: str) -> Optional[_Entry]:
+        """The in-flight/live/settled lookup every caller needs, extended
+        with the durable fallback chain on a full in-memory miss. Does NOT
+        wait on an in-flight entry's shared result -- callers that need
+        that (only `_lookup`, for a genuinely-still-running command) check
+        `_in_flight` themselves first."""
+        with self._lock:
+            entry = self._in_flight.get(bucket, {}).get(command_id) or self._live_inputs.get(
+                bucket, {}
+            ).get(command_id)
+            if entry is None:
+                bucket_settled = self._settled.get(bucket)
+                if bucket_settled is not None and command_id in bucket_settled:
+                    bucket_settled.move_to_end(command_id)
+                    entry = bucket_settled[command_id]
+        if entry is not None:
+            return entry
+        for fallback in self._fallback_chain:
+            found = fallback(bucket, command_id)
+            if found is not None:
+                recovered = _Entry(ack=found["ack"], request_identity=found.get("request_identity"))
+                self._remember_settled(bucket, command_id, recovered.ack, recovered.request_identity)
+                return recovered
+        return None
+
     def _lookup(self, bucket: str, command_id: str) -> Optional[dict]:
         with self._lock:
             inflight = self._in_flight.get(bucket, {}).get(command_id)
-            live = self._live_inputs.get(bucket, {}).get(command_id)
-            settled = self._settled.get(bucket, {}).get(command_id)
         if inflight is not None:
             # Wait on the SAME final result every other duplicate waits
             # on, rather than returning an empty/"unknown" ack for a
             # command that is genuinely still running.
             inflight.settled_event.wait()
             return inflight.final_ack
-        if live is not None:
-            return live.ack
-        if settled is not None:
-            with self._lock:
-                bucket_settled = self._settled.get(bucket)
-                if bucket_settled is not None and command_id in bucket_settled:
-                    bucket_settled.move_to_end(command_id)
-            return settled.ack
-        return None
+        entry = self._resolve_entry(bucket, command_id)
+        return entry.ack if entry is not None else None
 
     def _check_conflict(
         self, bucket: str, command_id: str, identity: Optional[str]
     ) -> Optional[dict]:
         if identity is None:
             return None
-        with self._lock:
-            entry = (
-                self._in_flight.get(bucket, {}).get(command_id)
-                or self._live_inputs.get(bucket, {}).get(command_id)
-                or self._settled.get(bucket, {}).get(command_id)
-            )
+        entry = self._resolve_entry(bucket, command_id)
         if entry is None or entry.request_identity is None or entry.request_identity == identity:
             return None
         return {

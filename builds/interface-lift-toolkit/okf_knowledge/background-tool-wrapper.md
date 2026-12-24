@@ -19,9 +19,14 @@ detached subprocess.
 
 ## Consumers
 
-None found by grep among this build's own shipped modules — it's
-exercised directly by `test_background_tool_wrapper.py`, the same
-top-level-registration role `tools_demo.md`/`binary-metadata-tools.md`
-already document for their own entry points (deliberately not a
-markdown link, for the same reason noted in those files: a test file
-isn't a real consumer edge).
+- [admission-backgroundable-tool.md](./admission-backgroundable-tool.md)
+  -- reuses `start_in_thread()` directly rather than duplicating it,
+  for the brand-new-call path only (a retried duplicate skips it
+  entirely).
+
+Otherwise none found by grep among this build's own shipped modules —
+it's also exercised directly by `test_background_tool_wrapper.py`, the
+same top-level-registration role `tools_demo.md`/
+`binary-metadata-tools.md` already document for their own entry points
+(deliberately not a markdown link, for the same reason noted in those
+files: a test file isn't a real consumer edge).

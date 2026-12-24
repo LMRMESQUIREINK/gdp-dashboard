@@ -40,3 +40,6 @@ come out in Anthropic's native tool-use shape, matching
   not modeled as its own concept here, named as plain text.
 - [background-tool-wrapper.md](./background-tool-wrapper.md) — imports
   `ToolRegistry` to register a wrapped tool via `register_raw()`.
+- [admission-backgroundable-tool.md](./admission-backgroundable-tool.md)
+  — imports `ToolRegistry` to register an admission-wrapped tool via
+  `register_raw()`.
