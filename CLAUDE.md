@@ -10227,6 +10227,83 @@ yourself every time.
   zero regression: `orchestrator-evaluator-primitives` 27/27,
   `policy-control-plane` 109 unittest-discovered tests plus its two
   custom-runner checks, `managed-session-log` 32/32.
+- **Deep analysis + new build from a 135MB zip upload: a full checkout of
+  OpenCode** (`anomalyco/opencode`, "the open source AI coding agent,"
+  v2.6.7, MIT, 20,676 files) — the largest raw upload this project has
+  analyzed to date. Full write-up in
+  `/notes/opencode-codemode-handoff-analysis.md`. Measured the zip
+  listing before extracting anything (no `node_modules` bloat; a real,
+  actively-developed multi-language monorepo — TS core/server/CLI/TUI +
+  a Rust desktop app). Dispatched a research agent to verify identity
+  facts rather than trust training knowledge: `anomalyco/opencode` is
+  confirmed the real, current repo — OpenCode began as `sst/opencode`
+  (the SST team), which rebranded to **Anomaly Innovations, Inc.** (same
+  founders) and moved the project to the `anomalyco` org, confirmed via
+  OpenCode's own Terms of Service naming that entity; star count is real
+  and large but unsettled across sources (~219,400 as of the most recent
+  figure found, October 2026, reported as a plausible floor rather than
+  an exact current count); "Rune," named in the repo's own README, is
+  confirmed real — the desktop app's new Rust-based runtime, shipped in
+  OpenCode 2.6.0 (~Dec 17, 2026), consistent with this zip's own v2.6.7.
+  Per this project's established large-codebase discipline (`morluto/rea`,
+  `bytedance/deer-flow`, `deepseek-ai/deepseek-harness`), read one
+  concrete, fully-specified mechanism in full rather than surveying the
+  whole stack: `packages/core/src/codemode/job.ts` (329 lines),
+  `handoff-signal.ts` (46 lines), and the relevant `parkSaved`/
+  `savedRun`/`discardSaved` state machine in `tool.ts`. **What it does**:
+  a long-running tool call blocks on its result up to a timeout (2
+  minutes by default); if the work finishes in time it returns directly
+  (with no notice ever possible for this path — confirmed by reading
+  `deliver()`'s call sites, not assumed); if not, the call detaches into
+  the background with an explicit "moved to the background... don't
+  poll, sleep, or run it again" message, and its real result is delivered
+  later as a synthetic notice injected into the session — with a
+  deterministic notice id (reused across a restart, never duplicated)
+  and a `closed` check that suppresses any notice for a torn-down
+  session. A real, precisely-read distinction: `finish()` routes *any*
+  interrupt-only failure of the original (not-yet-backgrounded) call
+  through `parkSaved` before failing the local caller with "Interrupted
+  by server restart" — an interrupted in-flight call is never settled as
+  a plain cancel, and `discardSaved` (only ever acting on handoffs that
+  were actually saved) is what lets an abandoned park eventually resolve
+  rather than hang forever. `handoff-signal.ts`'s separate `ServerHandoff`
+  TTL signal gives genuinely different advice for a different case ("run
+  it again after the restart" for work that never started, vs. "don't...
+  run it again" for work already in flight) — read directly rather than
+  conflated. **Checked `/builds/` first**: `agent-checkpoint-layer`
+  checkpoints one linear workflow's fixed stages, `managed-session-log`
+  is about what the model sees in context, `run-terminal-ledger` gives
+  idempotent terminal-outcome confirmation across racing writers — none
+  of them reproduce this specific block/timeout/background/
+  restart-park/resume/notice lifecycle. **Built**:
+  `/builds/blocking-background-handoff/` — a standalone, dependency-free
+  Python reimplementation (independently reconstructed from reading the
+  real source, not ported from Effect) of `block()`'s two-path return,
+  deterministic/idempotent notice delivery (SQLite `UNIQUE`-enforced),
+  and three structurally distinct endings (`cancel(caller=True)` loud,
+  `cancel(caller=False)` quiet/no-notice, `park_for_restart()`/
+  `discard_parked()` for a restart interruption that is never mislabelled
+  "cancelled" — the latter refusing to run on a job nobody explicitly
+  parked). Proven with two genuine separate-process crash scenarios, not
+  mocked ones: the real work runs as a detached OS subprocess
+  (`start_new_session=True`), a harness process reaches either
+  "backgrounded" or an explicit park then calls `os._exit(1)` with no
+  cleanup, and a brand-new process's `resume_at_boot()` reattaches via
+  the durably-persisted recovery descriptor and delivers exactly one
+  notice with the TRUE final outcome — plus a second resume call proven
+  to be a safe no-op, and a narrow-race case where the first process
+  itself delivers the notice moments before crashing, confirmed not to
+  double it. **A real bug found and fixed on this build's own first test
+  run, not assumed correct from the design**: the background watcher
+  thread unconditionally settled and notified on completion regardless
+  of whether the call had actually timed out into "backgrounded" —
+  caught by `test_finishes_within_timeout_returns_directly` failing (a
+  notice existed where the real source's own control flow says one
+  structurally cannot), fixed by only making the timed-out-into-
+  background path eligible to ever produce a notice. A second, smaller
+  bug (SQLite objects can't cross threads by default) was caught by the
+  very first run and fixed with `check_same_thread=False` plus a single
+  `RLock`. 13/13 tests pass, stable across repeated runs.
 
 ---
 
