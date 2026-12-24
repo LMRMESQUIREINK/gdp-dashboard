@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -88,7 +89,14 @@ class SessionStore:
     named stages."""
 
     def __init__(self, db_path: str | Path):
-        self._conn = sqlite3.connect(str(db_path))
+        # check_same_thread=False + a lock: a caller may legitimately
+        # emit an event from a background thread (e.g. a backgrounded
+        # tool call's own completion watcher in
+        # background_handoff_bridge.py), not only from the thread that
+        # opened this store -- found by actually running that bridge,
+        # not assumed safe from the single-threaded tests alone.
+        self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
+        self._lock = threading.RLock()
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute(
             """
@@ -123,39 +131,42 @@ class SessionStore:
 
     def emit_event(self, session_id: str, kind: str, payload: dict) -> Event:
         """Append one event. Never edits or removes an earlier one."""
-        self._ensure_session(session_id)
-        row = self._conn.execute(
-            "SELECT COALESCE(MAX(seq), 0) FROM events WHERE session_id = ?",
-            (session_id,),
-        ).fetchone()
-        seq = row[0] + 1
-        recorded_at = time.time()
-        self._conn.execute(
-            "INSERT INTO events (session_id, seq, kind, payload, recorded_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (session_id, seq, kind, json.dumps(payload), recorded_at),
-        )
-        self._conn.commit()
-        return Event(seq=seq, session_id=session_id, kind=kind, payload=payload, recorded_at=recorded_at)
+        with self._lock:
+            self._ensure_session(session_id)
+            row = self._conn.execute(
+                "SELECT COALESCE(MAX(seq), 0) FROM events WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            seq = row[0] + 1
+            recorded_at = time.time()
+            self._conn.execute(
+                "INSERT INTO events (session_id, seq, kind, payload, recorded_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (session_id, seq, kind, json.dumps(payload), recorded_at),
+            )
+            self._conn.commit()
+            return Event(seq=seq, session_id=session_id, kind=kind, payload=payload, recorded_at=recorded_at)
 
     def end_session(self, session_id: str) -> None:
-        self._ensure_session(session_id)
-        self._conn.execute(
-            "UPDATE sessions SET status = 'ended' WHERE session_id = ?", (session_id,)
-        )
-        self._conn.commit()
+        with self._lock:
+            self._ensure_session(session_id)
+            self._conn.execute(
+                "UPDATE sessions SET status = 'ended' WHERE session_id = ?", (session_id,)
+            )
+            self._conn.commit()
 
     def get_session(self, session_id: str) -> SessionMetadata:
-        row = self._conn.execute(
-            "SELECT status FROM sessions WHERE session_id = ?", (session_id,)
-        ).fetchone()
-        if row is None:
-            raise SessionNotFound(session_id)
-        last_seq_row = self._conn.execute(
-            "SELECT COALESCE(MAX(seq), 0) FROM events WHERE session_id = ?",
-            (session_id,),
-        ).fetchone()
-        return SessionMetadata(session_id=session_id, status=row[0], last_seq=last_seq_row[0])
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT status FROM sessions WHERE session_id = ?", (session_id,)
+            ).fetchone()
+            if row is None:
+                raise SessionNotFound(session_id)
+            last_seq_row = self._conn.execute(
+                "SELECT COALESCE(MAX(seq), 0) FROM events WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            return SessionMetadata(session_id=session_id, status=row[0], last_seq=last_seq_row[0])
 
     def get_events(
         self,
@@ -180,11 +191,12 @@ class SessionStore:
         if kinds is not None:
             clauses.append(f"kind IN ({','.join('?' for _ in kinds)})")
             params.extend(kinds)
-        rows = self._conn.execute(
-            f"SELECT seq, kind, payload, recorded_at FROM events "
-            f"WHERE {' AND '.join(clauses)} ORDER BY seq ASC",
-            params,
-        ).fetchall()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT seq, kind, payload, recorded_at FROM events "
+                f"WHERE {' AND '.join(clauses)} ORDER BY seq ASC",
+                params,
+            ).fetchall()
         return [
             Event(seq=r[0], session_id=session_id, kind=r[1], payload=json.loads(r[2]), recorded_at=r[3])
             for r in rows

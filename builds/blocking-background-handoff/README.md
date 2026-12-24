@@ -103,10 +103,9 @@ restart interruption.
   the snapshot-resume format itself would need the rest of OpenCode's
   codemode REPL, well out of proportion to this one mechanism.
 - `ServerHandoff`'s TTL-bounded "refuse new work during a handoff window"
-  signal (`handoff-signal.ts`) -- a related but separate concern (whether
-  a *new* call should even start during a restart window) -- isn't
-  reproduced here; this build is scoped to what happens to work *already
-  in flight*.
+  signal (`handoff-signal.ts`) is now reproduced in `server_handoff.py`
+  (see "All three next moves done" below) -- it was a deliberate cut in
+  the original round, not left out forever.
 
 ## Real bug found and fixed while building this, not assumed correct
 
@@ -126,8 +125,9 @@ background job's real completion.
 
 ## Tests
 
-`python3 -m unittest test_handoff -v` -- 13/13 passing, stable across
-repeated runs, including:
+`python3 -m unittest test_handoff test_server_handoff -v` -- 28/28
+passing (16 in `test_handoff.py`, 12 in `test_server_handoff.py`),
+stable across repeated runs, including:
 
 - the direct-return path producing zero notices (the regression above);
 - the exact don't-poll/sleep/re-run message on timeout;
@@ -147,24 +147,90 @@ repeated runs, including:
   with a second resume call proven to be a safe no-op;
 - a narrow-race case where the first process itself manages to deliver
   the notice moments before crashing -- a later resume must not, and
-  does not, double it.
+  does not, double it;
+- the `on_notice` hook firing exactly once on a real background delivery,
+  never on a quiet settle, never a second time across a crash+resume
+  (`resume_at_boot()`'s own `on_notice` parameter);
+- `ServerHandoff`'s TTL expiry/clear/reset, and `start()` refusing a
+  brand-new call outright (no job row persisted) while the signal is
+  active, succeeding again once it clears or naturally expires.
 
-## Three suggested next moves
+## All three next moves done, not a subset
 
-- **Same-day** -- wire `resume_at_boot()` into this project's own
-  `/builds/managed-session-log/` as the mechanism that turns a delivered
-  notice into a real injected session event (reusing that build's
-  `emit_event`/`get_events` convention), so a backgrounded job's eventual
-  result actually lands in a session's visible history instead of a
-  separate notices table.
-- **Within a week** -- a `ServerHandoff`-style TTL-bounded signal (ported
-  from `handoff-signal.ts`'s real design, not yet reproduced here) that
-  refuses to *start* a brand-new backgroundable call during an active
-  restart window, with the real source's own distinct advice for that
-  case ("run it again after the restart") kept separate from the
-  already-backgrounded case's advice ("don't... run it again").
-- **2-3 weeks** -- wire this into `/builds/interface-lift-toolkit/`'s
-  tool registry as a generic wrapper any registered tool can opt into
-  (`effect="local"` tools that might run long), so a slow tool call in
-  that toolkit gets the same block-then-background-then-notify behavior
-  instead of either blocking the whole dispatch loop or failing outright.
+**Same-day — wired into `/builds/managed-session-log/`.** A new
+`on_notice: Optional[Callable[[str, str], None]] = None` hook on
+`BlockingHandoff` and on the module-level `resume_at_boot()` -- called
+exactly once per job, only on a genuine (non-duplicate) real notice
+delivery, never on a quiet settle. `handoff.py`/`server_handoff.py` are
+copied in unmodified alongside `managed_session.py`'s own `SessionStore`;
+`background_handoff_bridge.py` wires `on_notice` to
+`SessionStore.emit_event(session_id, kind="async_tool_result", ...)`, so
+a backgrounded job's eventual real result lands as a real, retrievable
+session event -- visible through `get_events()`/`build_context_window()`
+exactly like any other event in that session's history, not a separate
+notices table nobody but the harness that started the call would think
+to read. Proven with a genuine cross-process crash (the same
+`crash_harness.py` subprocess pattern, `os._exit(1)`, no cleanup): a
+fresh process's `resume_and_notify_session()` reattaches and the real
+outcome appears as exactly one session event, with a second resume
+proven not to duplicate it. **A real bug found and fixed while
+integrating this, not assumed working from the design**: `SessionStore`
+had no `check_same_thread=False`/lock, so calling `emit_event()` from
+`handoff.py`'s own background watcher thread (a different thread than
+the one that opened the store) crashed with
+`sqlite3.ProgrammingError` -- the same class of bug this build's own
+original round found and fixed in `JobStore`, now found and fixed a
+second time in a different store it had to integrate with. Fixed with
+the identical pattern (`check_same_thread=False` + a single `RLock`
+wrapping every method that touches the connection). 3 new tests in
+`test_handoff.py` plus 4 new tests in
+`managed-session-log/test_background_handoff_bridge.py`, none
+regressed.
+
+**Within a week — `server_handoff.py`.** `ServerHandoff`, ported
+directly from the real `handoff-signal.ts` (`begin()`/`clear()`/
+`active()`, default TTL 120 seconds, clock injectable for tests, exactly
+matching the real source). Wired as an optional `handoff_signal`
+parameter on `BlockingHandoff.start()`: while active, `start()` raises
+`HandoffRefused` with the real refused-message text and **never
+persists a job row at all** -- nothing happened, so nothing needs to be
+parked or resumed later, unlike a call already running. The real
+source's whole point, locked in with a dedicated test: the refused
+message ("run it again after the restart") and the already-backgrounded
+message (`DONT_POLL_TEMPLATE`, "don't... run it again") must never say
+the same thing, and never do. 12 new tests, all passing on the first
+real run.
+
+**2-3 weeks — wired into `/builds/interface-lift-toolkit/`'s tool
+registry.** `background_tool_wrapper.py`: `register_backgroundable_tool()`
+derives the real schema from the wrapped function itself (unchanged for
+the model), but dispatches through `call_with_background_handoff()`,
+which runs the real call in a background thread and blocks up to a
+caller-set timeout -- a fast call returns its real result transparently;
+a slow one returns the real don't-poll status dict for that turn, with
+the real eventual output delivered later via the same notice mechanism.
+Proven against `toolkit/loop.py`'s real `run_agent()` through a mocked
+Anthropic client (this project's standing convention): the dispatch loop
+never hangs on a deliberately slow tool, and the model sees the real
+backgrounded status for that turn rather than a hang or a stub. **A real
+bug found and fixed while integrating this, not assumed working from the
+design**: `JobStore.upsert_job()` always assumed `output` was a plain
+string (true of every fixture in the original build), but this toolkit's
+real tools return dicts -- `sqlite3.ProgrammingError: type 'dict' is not
+supported` on the very first real run. Fixed in the shared `handoff.py`
+itself (JSON-encode `output` for storage only when it isn't already a
+string; a plain string is stored exactly as before, unchanged) rather
+than papered over in the wrapper, since any future caller whose tool
+returns a non-string output would hit the identical crash. Re-ran every
+pre-existing test in all three builds this file is now copied into
+(`blocking-background-handoff`, `managed-session-log`,
+`interface-lift-toolkit`) after the fix -- zero regression. 11 new
+checks in `test_background_tool_wrapper.py`, all passing.
+
+`interface-lift-toolkit`'s `okf_knowledge/` bundle gained three new
+concept files (`handoff.md`, `server-handoff.md`,
+`background-tool-wrapper.md`); `/builds/okf-navigator/drift_check.py`
+caught one real, immediate omission on the first run
+(`background_tool_wrapper.py`'s own real import of `toolkit/registry.py`
+wasn't yet listed there) -- fixed, then re-confirmed clean across all
+four of this project's real `okf_knowledge/` bundles.

@@ -153,6 +153,32 @@ class TestBlockThenBackground(unittest.TestCase):
         # distinct ending.
         self.assertNotIn("cancelled", notices[0]["body"])
 
+    def test_on_notice_hook_fires_exactly_once_on_real_delivery(self):
+        marker = self.marker()
+        work = FastWork(delay_seconds=0.1, done_marker=marker, outcome={"status": "completed", "output": "hooked"})
+        calls = []
+        handoff = BlockingHandoff(store=self.store, on_notice=lambda job_id, body: calls.append((job_id, body)))
+        handoff.start("job_hook", work.recovery)
+        kind, _ = handoff.block("job_hook", timeout_seconds=0.02)
+        self.assertEqual(kind, "backgrounded")
+        deadline = time.monotonic() + 2.0
+        while not calls and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], "job_hook")
+        self.assertIn("hooked", calls[0][1])
+
+    def test_on_notice_hook_never_fires_on_quiet_settle(self):
+        marker = self.marker()
+        work = FastWork(delay_seconds=0.1, done_marker=marker, outcome={"status": "completed", "output": "quiet"})
+        calls = []
+        handoff = BlockingHandoff(store=self.store, on_notice=lambda job_id, body: calls.append((job_id, body)))
+        handoff.start("job_hook_quiet", work.recovery)
+        handoff.block("job_hook_quiet", timeout_seconds=0.02)
+        handoff.cancel("job_hook_quiet", caller=False)
+        time.sleep(0.3)
+        self.assertEqual(calls, [])
+
     def test_cancelled_job_is_excluded_from_resume(self):
         marker = self.marker()
         work = FastWork(delay_seconds=5.0, done_marker=marker, outcome={"status": "completed", "output": "never"})
@@ -246,6 +272,26 @@ class TestGenuineProcessCrashAndResume(unittest.TestCase):
         # The real outcome was delivered -- never reported as a cancel,
         # even though the process that started it died mid-wait.
         self.assertNotIn("cancelled", notices[0]["body"])
+        store.close()
+
+    def test_on_notice_hook_fires_once_on_resume_at_boot(self):
+        done_marker = os.path.join(self.tmp.name, "hook_resume_done.json")
+        self.run_crash_harness("job_hook_resume", "0.6", done_marker, "0.05", mode="raw")
+
+        store = JobStore(self.store_path)
+        calls = []
+        resumed = resume_at_boot(store, per_job_timeout=5.0, on_notice=lambda job_id, body: calls.append((job_id, body)))
+        self.assertEqual(resumed, ["job_hook_resume"])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], "job_hook_resume")
+        self.assertIn("real-outcome", calls[0][1])
+
+        # A second resume is a no-op for the job itself AND must not
+        # re-fire the hook -- the hook's "exactly once" contract holds
+        # across a resume too, not just within one process.
+        resumed_again = resume_at_boot(store, per_job_timeout=1.0, on_notice=lambda job_id, body: calls.append((job_id, body)))
+        self.assertEqual(resumed_again, [])
+        self.assertEqual(len(calls), 1)
         store.close()
 
     def test_duplicate_notice_survives_resume_delivered_before_crash(self):

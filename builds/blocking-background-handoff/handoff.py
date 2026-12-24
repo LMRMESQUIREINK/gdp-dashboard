@@ -44,7 +44,9 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
+
+from server_handoff import HandoffRefused, REFUSED_MESSAGE, ServerHandoff
 
 
 DONT_POLL_TEMPLATE = (
@@ -175,6 +177,14 @@ class JobStore:
         output: Optional[str] = None,
         error: Optional[str] = None,
     ) -> None:
+        # The DB column is TEXT. The real source's own `output` is always a
+        # string; found by actually integrating this against a caller whose
+        # tools return dicts (interface-lift-toolkit's background_tool_
+        # wrapper.py) that a plain string column can't bind a dict to.
+        # JSON-encode anything that isn't already a string so persisting an
+        # arbitrary JSON-serializable outcome never crashes -- a plain
+        # string is stored exactly as before, unchanged.
+        output_text = output if output is None or isinstance(output, str) else json.dumps(output, default=str)
         with self._lock:
             now = time.time()
             existing = self._get_job_locked(job_id)
@@ -182,7 +192,7 @@ class JobStore:
                 self._conn.execute(
                     "INSERT INTO jobs (id, status, recovery_json, output, error, time_created, time_updated) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (job_id, status, recovery_json, output, error, now, now),
+                    (job_id, status, recovery_json, output_text, error, now, now),
                 )
             else:
                 self._conn.execute(
@@ -191,7 +201,7 @@ class JobStore:
                     "output=COALESCE(?, output), "
                     "error=COALESCE(?, error), "
                     "time_updated=? WHERE id=?",
-                    (status, recovery_json, output, error, now, job_id),
+                    (status, recovery_json, output_text, error, now, job_id),
                 )
             self._conn.commit()
 
@@ -278,10 +288,29 @@ def _notice_body(job_id: str, outcome: dict) -> str:
 @dataclass
 class BlockingHandoff:
     store: JobStore
+    # Called exactly once per job, only on a genuine (non-duplicate) real
+    # notice delivery -- never on a quiet settle, never a second time for
+    # the same job across a crash+resume. Lets a caller (e.g. a durable
+    # session-event log) treat a real notice as a real event, without
+    # this module knowing anything about sessions or logs itself.
+    on_notice: Optional[Callable[[str, str], None]] = None
     _events: dict = field(default_factory=dict)
     _outcomes: dict = field(default_factory=dict)
 
-    def start(self, job_id: str, recovery: Recovery) -> None:
+    def start(
+        self,
+        job_id: str,
+        recovery: Recovery,
+        handoff_signal: Optional[ServerHandoff] = None,
+    ) -> None:
+        """Refuses to start a brand-new call at all while `handoff_signal`
+        is active -- nothing is persisted, no thread is spawned. This is
+        a different situation, with different correct advice, from a
+        call already running that times out into the background: here
+        nothing happened yet, so the caller should simply retry after
+        the restart (see `server_handoff.REFUSED_MESSAGE`)."""
+        if handoff_signal is not None and handoff_signal.active():
+            raise HandoffRefused(REFUSED_MESSAGE)
         self.store.upsert_job(job_id, status="running", recovery_json=recovery.to_json())
         event = threading.Event()
         self._events[job_id] = event
@@ -350,7 +379,10 @@ class BlockingHandoff:
         )
         if quiet:
             return
-        self.store.deliver_notice(job_id, _notice_body(job_id, outcome))
+        body = _notice_body(job_id, outcome)
+        delivered = self.store.deliver_notice(job_id, body)
+        if delivered and self.on_notice:
+            self.on_notice(job_id, body)
 
     def cancel(self, job_id: str, caller: bool) -> None:
         """caller=True is a loud, explicit cancel: a real notice is
@@ -393,12 +425,19 @@ class BlockingHandoff:
         self._settle(job_id, {"status": "error", "error": RESTART_INTERRUPTED_MESSAGE})
 
 
-def resume_at_boot(store: JobStore, per_job_timeout: Optional[float] = None) -> list[str]:
+def resume_at_boot(
+    store: JobStore,
+    per_job_timeout: Optional[float] = None,
+    on_notice: Optional[Callable[[str, str], None]] = None,
+) -> list[str]:
     """Run once at process start. Reattaches to every job the store still
     has a recovery descriptor for and finishes watching it on the real,
     independently-running work, then settles and delivers its notice --
     using the same deterministic notice id, so this can never produce a
-    second notice for a job a crashed attempt already notified about."""
+    second notice for a job a crashed attempt already notified about.
+
+    `on_notice`, same contract as `BlockingHandoff.on_notice`: called
+    exactly once per job, only on a genuine (non-duplicate) delivery."""
     resumed = []
     for job in store.pending_jobs():
         recovery = Recovery.from_json(job["recovery_json"])
@@ -411,6 +450,9 @@ def resume_at_boot(store: JobStore, per_job_timeout: Optional[float] = None) -> 
             error=outcome.get("error"),
         )
         if not quiet:
-            store.deliver_notice(job["id"], _notice_body(job["id"], outcome))
+            body = _notice_body(job["id"], outcome)
+            delivered = store.deliver_notice(job["id"], body)
+            if delivered and on_notice:
+                on_notice(job["id"], body)
         resumed.append(job["id"])
     return resumed

@@ -145,3 +145,62 @@ flaw in the real source), and the test suite, including two genuine
 separate-process crash scenarios proving the restart-survives and
 never-reported-as-cancelled properties for real rather than by
 assertion.
+
+## Addendum: all three suggested next moves done, not a subset
+
+**Same-day -- wired into `/builds/managed-session-log/`.** A new
+`on_notice` hook on `BlockingHandoff`/`resume_at_boot()` (called exactly
+once per job, only on a genuine non-duplicate delivery) is bridged to
+`SessionStore.emit_event(kind="async_tool_result")` via a new
+`background_handoff_bridge.py`, so a backgrounded tool call's eventual
+real result lands as a real, retrievable session event rather than a
+separate notices table. Proven with a genuine cross-process crash+resume
+(`os._exit(1)`, no cleanup) producing exactly one session event, with a
+second resume proven not to duplicate it. **A real bug found while
+integrating, not assumed working**: `SessionStore` had no
+`check_same_thread=False`/lock, so `emit_event()` called from `handoff.py`'s
+own background watcher thread crashed with `sqlite3.ProgrammingError` --
+the identical bug class the original round already found and fixed in
+`JobStore`, found and fixed a second time in a different store it now
+had to integrate with, same fix (`check_same_thread=False` + `RLock`).
+
+**Within a week -- `server_handoff.py`.** `ServerHandoff`, ported
+directly from the real `handoff-signal.ts` (`begin()`/`clear()`/
+`active()`, default TTL 120 seconds matching the real source). Wired as
+an optional `handoff_signal` parameter on `BlockingHandoff.start()`:
+while active, a brand-new call is refused outright with the real
+refused-message text ("run it again after the restart") and **never
+persists a job row at all** -- nothing happened, so nothing needs
+parking or resuming, unlike a call already in flight. Locked in with a
+dedicated test that the refused message and the already-backgrounded
+`DONT_POLL_TEMPLATE` message ("don't... run it again") can never say the
+same thing.
+
+**2-3 weeks -- wired into `/builds/interface-lift-toolkit/`'s tool
+registry.** `background_tool_wrapper.py`'s `register_backgroundable_tool()`
+derives the real schema from the wrapped function (unchanged for the
+model) but dispatches through the real block-then-background mechanism:
+a fast call returns transparently, a slow one returns the real
+don't-poll status for that turn, with the eventual real output delivered
+later via the same notice mechanism. Proven end-to-end through
+`toolkit/loop.py`'s real `run_agent()` against a mocked Anthropic client
+(this project's standing dispatch-loop-testing convention): the loop
+never hangs on a deliberately slow tool. **A second real bug found while
+integrating, not assumed working**: `JobStore.upsert_job()` always
+assumed `output` was a plain string (true of every fixture in the
+original build), but this toolkit's real tools return dicts --
+`sqlite3.ProgrammingError: type 'dict' is not supported` on the very
+first real run. Fixed in the shared `handoff.py` itself (JSON-encode
+`output` for storage only when it isn't already a string, leaving the
+plain-string case byte-for-byte unchanged) rather than papered over in
+the wrapper, since any future caller with a non-string tool output would
+hit the identical crash. Every pre-existing test in all three builds
+`handoff.py`/`server_handoff.py` are now copied into was re-run after
+both fixes -- zero regression throughout.
+
+`interface-lift-toolkit`'s `okf_knowledge/` bundle gained three new
+concept files for the copied-in modules; `/builds/okf-navigator/
+drift_check.py` caught one real, immediate omission on the first run
+(`background_tool_wrapper.py`'s own real import of `toolkit/registry.py`
+wasn't yet listed there) -- fixed, then re-confirmed clean across all
+four of this project's real `okf_knowledge/` bundles.
