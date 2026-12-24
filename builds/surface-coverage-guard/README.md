@@ -138,6 +138,13 @@ URL-mode elicitation is a real SDK feature available to anyone who installs
 `@modelcontextprotocol/server` directly — a reimplementation would just be a
 worse copy of the real package.
 
+**Update, a later round**: the DNS-rebinding-safe pinning pattern named
+above as "nothing to generalize" was, in fact, worth building once a
+second, independently-specified real source gave a cleaner, non-OAuth-
+coupled worked example — see `/builds/pinned-ssrf-guard/`, built from
+ArchFlow's own `codegraph/sources.py` (a repository-clone SSRF guard),
+proving the same pattern this note first credited here.
+
 ## Tests
 
 ```

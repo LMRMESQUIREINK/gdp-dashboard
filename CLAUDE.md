@@ -10570,6 +10570,89 @@ yourself every time.
   drift_check.py` confirmed zero drift across all four of this
   project's real `okf_knowledge/` bundles afterward (74 modules total,
   up from 72).
+- **Deep analysis + new build from a bare zip upload plus a blog URL:
+  "ArchFlow — AI-Native System Architecture Platform"** (Narender
+  Keswani) — a real, substantial, actively-maintained FastAPI/React/
+  Yjs/LiteLLM platform (426 files), confirmed live via `git ls-remote`
+  against `narender-rk10/ArchFlow`. Full write-up in
+  `/notes/archflow-analysis.md`. CC BY-NC-ND 4.0 — stricter than most
+  sources this project analyzes (no derivatives, no commercial use),
+  copyright matching the blog's own credit exactly, no
+  misattribution. Every specific, checkable claim in the blog held up
+  exactly on direct measurement: "49 MCP tools" (grepped —
+  `mcp_remote.py`'s real OAuth 2.1 Streamable HTTP server has exactly
+  49 `@mcp.tool()` decorators, not the separate 22-tool stdio server);
+  "10 AI providers via LiteLLM" (exactly 10 real `PROVIDERS` dict
+  entries, with a real understatement inside that exact count —
+  `openrouter` alone covers hundreds of models, `openai_compatible`
+  covers any OpenAI-shaped endpoint); all five named security
+  mechanisms (scrypt, HttpOnly/SameSite cookies, a trusted-Origin CSRF
+  check, AES-256-GCM-encrypted org AI keys, SHA-256-hashed tokens, and
+  the repository-analysis SSRF guard running in a timed worker process)
+  checked directly against code, not prose. The real OpenSpec hand-off
+  shells out to the genuine, independent `@fission-ai/openspec` npm
+  package rather than reimplementing it — an honest architecture.
+  **The central finding**: the blog's own single most vivid example —
+  "Capture requirements from web chat, Slack, Telegram, WhatsApp, or a
+  Google Meet call where the ArchFlow agent listens, asks questions
+  and updates the canvas live while sharing it on screen" — overstates
+  what's built, checked channel by channel: Slack is real only as an
+  outbound notification webhook (the only two real inbound webhook
+  routes anywhere in the backend are both for Jira); Telegram and
+  WhatsApp aren't real ArchFlow channels at all, appearing only as
+  drawable architecture-diagram components representing OTHER systems'
+  messaging integrations; and the real Google Meet mechanism
+  (`meetings.py`) is asynchronous transcript/recording upload-and-
+  review ("nothing is applied by the upload" until a human accepts it),
+  not a live, in-call listening presence. A secondary, lighter-checked
+  finding: "everything the UI can do, an MCP client can do" doesn't
+  hold at a simple count level (190 real REST endpoints vs. 49 MCP
+  tools), reported as a simplification rather than a precise
+  refutation. Credited but not built: `ops.py`'s real atomic-batch,
+  field-level optimistic-concurrency, soft-delete/restore/purge, and
+  stale-link-tracking mutation pipeline — a second build from the same
+  source in one round would be disproportionate next to the sharper
+  SSRF finding below. **Built**: `/builds/pinned-ssrf-guard/` — checked
+  `/builds/` first and found a real, previously-left-open gap: an
+  earlier round (`/builds/surface-coverage-guard/`, from Linkly's own
+  `src/oauth/ssrf.ts`) had already found and credited this exact DNS-
+  rebinding-safe connection-pinning pattern once, but explicitly left
+  it unbuilt ("None of these three were reimplemented here" — now
+  corrected in place with a forward pointer, per this project's
+  correct-yourself-in-public rule). ArchFlow's own `codegraph/
+  sources.py` (read in full, 215 lines) gave a second, independently-
+  specified, non-OAuth-coupled worked example worth actually building:
+  a standalone, dependency-free Python reimplementation (not copied,
+  per the CC BY-NC-ND NoDerivatives term) of public-address validation
+  (rejecting a host if ANY resolved address is non-public, not just the
+  first), a `PinnedTarget` type whose own `pinned_connect()` has no
+  hostname or resolver parameter at all — confirmed directly via
+  `inspect.signature()`, making re-resolution structurally impossible —
+  and a `git clone` command builder matching ArchFlow's own documented
+  `http.curloptResolve` flag and version gate. Deliberately more
+  permissive than ArchFlow's own narrower rule: a non-default port is
+  allowed as long as the resolved address is still public, since the
+  port itself isn't what makes a target unsafe. **Proven with the
+  demonstration that actually matters**, not just plausible design: two
+  real local TCP servers and a resolver stub that answers differently
+  on a second call (exactly what a rebinding DNS server does) show the
+  module's own pinned path always reaches the legitimate server, while
+  a **naive, re-resolving** approach built in the same test — the real
+  mistake this module's design avoids — genuinely lands on the
+  attacker's server the instant it makes that second resolver call.
+  30/30 checks pass, stable across 5 repeated runs. **Three real issues
+  found and fixed in this round's own test suite, not the module, each
+  caught by actually running the tests**: an assertion for a port
+  restriction the module deliberately doesn't enforce; a rebinding demo
+  that first tried routing a loopback test-server address through the
+  module's own (correctly strict) full validation, which rightly
+  refused it; and a genuine `ConnectionRefusedError` from reusing
+  single-accept test servers across two separate demonstrations, fixed
+  by giving each its own fresh server pair. Deliberately not built:
+  TLS/SNI handling (the pinning property holds identically with or
+  without TLS) and a live end-to-end pinned `git clone` through a real
+  git-smart-HTTP server (command construction and the version gate are
+  proven directly instead).
 
 ---
 

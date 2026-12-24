@@ -1,0 +1,164 @@
+# pinned-ssrf-guard
+
+A standalone, dependency-free Python reimplementation of one concrete
+security mechanism read directly from **ArchFlow** -- "AI-Native System
+Architecture Platform" (a real, substantial FastAPI/React/Yjs/LiteLLM
+codebase, 426 files, confirmed real and actively maintained via live
+`git ls-remote` against `narender-rk10/ArchFlow`, CC BY-NC-ND 4.0 --
+**no code copied**: this reimplements the same security PATTERN from
+reading and understanding it, in this module's own structure and
+names, never ArchFlow's own expression of it, consistent with that
+license's NoDerivatives term).
+
+Full source analysis: `/notes/archflow-analysis.md`.
+
+## The gap this closes in this project's own portfolio
+
+An earlier round
+(`/builds/surface-coverage-guard/README.md`'s "SSRF guards" finding,
+reading `vincanger/linkly-api-mcp-cli`'s real `src/oauth/ssrf.ts`)
+already found and credited this exact security pattern once --
+checking a DNS-resolved address at connect time, not pre-resolution,
+specifically to defeat DNS-rebinding -- but explicitly left it unbuilt:
+*"None of these three were reimplemented here."* ArchFlow's
+`backend/archflow/codegraph/sources.py` gives a second, independently-
+specified, even more concrete worked example of the same pattern (a
+real repository-clone SSRF guard, read and verified in full before
+writing anything), closing a gap this project's own portfolio had kept
+open since that earlier finding.
+
+## The problem
+
+Validating that a hostname resolves to a public IP, then connecting by
+**re-resolving** the same hostname a moment later, leaves a real window
+for a DNS-rebinding attack: an attacker's own DNS server answers the
+validation-time lookup with a public address (passes the check), then
+answers the connection-time lookup with a private/loopback address --
+most famously `169.254.169.254`, the cloud metadata service -- so the
+real network request goes somewhere the validation never saw.
+
+## What this reproduces, verified against the real source
+
+- **`is_public_ip()`** -- rejects loopback, RFC1918/ULA private ranges,
+  link-local (covers the metadata address), multicast, reserved and
+  unspecified addresses, for IPv4 and IPv6 alike, with an IPv4-mapped-
+  IPv6 unwrap for addresses like `::ffff:127.0.0.1`. **Checked directly,
+  not assumed**: in this sandbox's Python 3.13, `ipaddress.IPv6Address
+  ("::ffff:127.0.0.1").is_loopback` already correctly returns `True`
+  even without the unwrap -- so this is a portability safeguard
+  against a historically version-dependent stdlib inconsistency, not a
+  live bug being fixed here. Stated plainly rather than overclaimed.
+- **`validate_public_target()`** -- resolves the host ONCE, and rejects
+  the whole host if **any** resolved address is non-public (a host with
+  a mix of public and private DNS answers is exactly how a rebinding
+  attack hides a bad address among good ones -- a real, tested
+  property, not an incidental one).
+- **`PinnedTarget`** / **`pinned_connect()`** -- the real point: the
+  type that comes out of validation carries only an already-validated
+  IP, never a resolver reference, and `pinned_connect()`'s own
+  signature takes a `PinnedTarget` and nothing else -- there is no
+  hostname parameter for it to re-resolve even if it tried. Checked
+  directly via `inspect.signature()`, not just read from the source.
+  This is the exact property ArchFlow's own `git -c
+  http.curloptResolve=host:port:[ip]` gets for git's connection; this
+  module gets it at the plain TCP/HTTP layer by construction instead.
+- **`pinned_http_get()`** -- a minimal raw HTTP/1.1 GET over the pinned
+  connection that still sends `Host: <the original hostname>`, so a
+  virtual-hosted server answers correctly even though the TCP
+  connection itself never touched a resolver for that host.
+- **`build_pinned_clone_command()`** -- the same `git clone` flag
+  construction and version gate ArchFlow documents (`http.
+  curloptResolve` needs git 2.37+; a caller on an older git either gets
+  refused outright or must explicitly accept the rebinding risk). git's
+  own CLI flags are its documented public interface, not ArchFlow's
+  creative expression -- reproducing correct git usage isn't
+  reproducing ArchFlow's own code.
+
+## Deliberate adaptation: more permissive than ArchFlow's own narrower rule
+
+ArchFlow's real source restricts every clone to port 443 exactly
+(`if port not in (None, 443): raise ...`) -- a correct rule for its own
+single use case (git-over-https). This module is a **generalized**
+SSRF guard, not a git-clone-only one, so it allows a non-default port
+as long as the resolved address is still public: the port number isn't
+itself what makes a target unsafe, the IP is. Stated and tested
+directly, not silently narrowed to match the source.
+
+## Proven -- including the demonstration that actually matters
+
+`python3 test_pinned_ssrf_guard.py` -- 30/30 checks passing, stable
+across 5 repeated runs:
+
+- `is_public_ip()` against 14 real addresses across loopback, RFC1918/
+  ULA private, link-local (the metadata address specifically, IPv4 and
+  IPv6-mapped), multicast, reserved, unspecified, and two genuinely
+  public addresses (IPv4 and IPv6).
+- `validate_public_target()` rejecting a non-https scheme, embedded
+  credentials, `localhost` (never even resolved), a host resolving to
+  loopback, and -- the property that matters most -- a host whose
+  resolver answers with **one public and one private address**,
+  correctly rejected as a whole rather than silently allowed through
+  on its first "good" answer.
+- **The real demonstration**: two genuine local TCP servers (one on
+  `127.0.0.1`, one on `127.0.0.2`, each answering with a distinguishable
+  body), and a resolver stub that answers the legit address on its
+  first call and the attacker's address on any second call -- exactly
+  what a rebinding DNS server would do. `pinned_http_get()` against an
+  already-validated `PinnedTarget` reaches the legit server every time.
+  Then, as a direct, real contrast built in the same test (not merely
+  asserted): a **naive** re-resolving approach -- the mistake this
+  module's design structurally avoids -- really does land on the
+  attacker's server the moment it makes a second resolver call,
+  reproducing the actual vulnerability this module exists to close.
+- `build_pinned_clone_command()`'s exact pin-flag format, redirect
+  disabling, and the version gate both failing closed on an old git and
+  succeeding once a caller explicitly opts into the risk.
+
+**Three real issues found and fixed in this round's own test suite, not
+the module, each caught by actually running the tests**: (1) a first
+draft asserted ArchFlow's own strict port==443-only rule, which this
+module deliberately doesn't enforce -- fixed by asserting the module's
+real, intended behavior instead of a rule it was never built to have;
+(2) the rebinding demonstration first tried routing its own loopback
+test-server address through `validate_public_target()` itself, which
+correctly refused it (it has no way to tell a test fixture from a real
+attack target) -- fixed by constructing the `PinnedTarget` directly for
+the pinning-mechanism demonstration, kept separate from the (correctly
+strict) full-validation path, which gets its own dedicated test instead;
+(3) reusing the same single-accept test servers across both the
+"pinned" and "naive" demonstrations produced a genuine
+`ConnectionRefusedError` on the second round of connections -- fixed by
+giving the naive-approach comparison its own fresh pair of servers.
+
+## Deliberately not built
+
+- TLS/SNI handling for `pinned_http_get()` -- the pinning property this
+  module demonstrates is identical with or without TLS on top; a real
+  TLS handshake (with its own hostname-vs-certificate verification) is
+  a separate, additive concern this module doesn't need to prove its
+  own point.
+- A live, end-to-end pinned `git clone` through a real git-smart-HTTP
+  server -- `build_pinned_clone_command()`'s command construction and
+  version gate are proven directly; standing up a real
+  `git-http-backend` server to clone through for real is a materially
+  bigger effort than this round's scope, and this sandbox's own git
+  (2.43.0) already confirms the version-gate's real-world branch
+  passes cleanly.
+
+## Three suggested next moves
+
+- **Same-day** -- wire `validate_public_target()`/`pinned_connect()`
+  into `/builds/linkly-api-mcp-cli`-style URL-mode elicitation (or any
+  build in this project that fetches a caller-supplied URL), replacing
+  an ad-hoc check-then-connect with the real pin-once-use-forever
+  pattern this module proves closes the rebinding window.
+- **Within a week** -- a real `pinned_https_get()` using Python's
+  `ssl` module with `server_hostname` set to the original host (for
+  correct SNI/certificate verification) while the actual socket
+  connects to the pinned IP -- the TLS half this round deliberately
+  left out, tested against a real local TLS server with a self-signed
+  cert.
+- **2-3 weeks** -- a real end-to-end pinned git clone, standing up a
+  minimal `git-http-backend` CGI server on loopback and actually
+  running `build_pinned_clone_command()`'s output against it, closing
+  the one honestly-named scope gap in this round.
