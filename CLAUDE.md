@@ -10508,6 +10508,68 @@ yourself every time.
   new real edges; `/builds/okf-navigator/drift_check.py` confirmed zero
   drift across all four of this project's real `okf_knowledge/` bundles
   afterward.
+- **A second round of `command-inbox` next-moves, all three done in
+  one round.** Full writeup in that build's own README and
+  `/notes/zcode-command-inbox-analysis.md`. **Confirmed stability** —
+  `test_admission_backgroundable_tool.py` and `test_command_inbox_
+  session_bridge.py` run together (3 combined runs, plus 3+3
+  individually), zero flakes. **Closed the loop between the first
+  round's same-day and within-a-week moves, for real** — before this
+  round, the write side (every settle logged durably) and the read
+  side (a fallback chain on an in-memory miss) had each been built and
+  tested, but never actually composed: the within-a-week round's own
+  fallback tests used a synthetic in-memory `dict`, never
+  `managed-session-log`'s real SQLite-backed `SessionStore`. Closing
+  this needed `command_inbox.py`'s own `on_settle` hook widened from 3
+  args to 4 (`request_identity` added) — a deliberate, documented
+  backward-INCOMPATIBLE extension of a hook that shipped just one
+  round earlier, stated plainly in the module's own docstring rather
+  than hidden, with the one existing caller updated to match and the
+  pre-existing 31-test suite staying green with zero changes needed
+  (it never called `on_settle` directly). `command_inbox_session_
+  bridge.py`'s `make_session_backed_inbox()` now wires BOTH the write
+  path and a new `make_fallback_from_session_store()` read path onto
+  the SAME `CommandInbox`, so an evicted command resolves by reading
+  back the SAME durable event this module itself wrote when it first
+  settled — a real round trip through SQLite, not two independently-
+  tested halves taken on faith to compose. 4 new tests (46/46 across
+  the whole `managed-session-log` build, up from 36), including the
+  sharpest proof: a BRAND NEW `CommandInbox` instance sharing nothing
+  but the same `SessionStore` with the one that originally settled a
+  command correctly recovers it purely from durable storage — the real
+  process-restart case this mechanism exists for. **Wired into
+  `/builds/trading-jarvis/`'s own tool-dispatch loop, a genuinely
+  different dispatch shape than the first round's `ToolRegistry`** —
+  `_run_tool()` is a plain `if name == "...":` chain, so there was no
+  schema-derivation layer to wrap, only the call site inside
+  `ask_jarvis()`'s loop. A new `jarvis_command_inbox.py` scopes one
+  `CommandInbox` to one `ask_jarvis()` conversation at a time, never a
+  module-level global shared across unrelated conversations. **A real
+  field-collision risk found by reading `jarvis_memory.remember_
+  preference()` BEFORE writing any admission code, avoided by design
+  rather than caught by a failing test afterward**: that tool's own
+  return dict already carries a `"status"` key (the memory record's
+  own live/superseded status), which CommandInbox's own duplicate-ack
+  `"status": "duplicate"` marker would otherwise silently overwrite on
+  every retry — avoided by always nesting the real result under a
+  dedicated `"cached"` key instead of merging it into the ack at all.
+  11 new tests in `test_jarvis_command_inbox.py` (96/96 across the
+  whole build, up from 85, zero regression): a retried
+  `remember_preference` call (this build's two write-side-effect
+  tools mint a brand-new random `memory_id` on every call) reuses the
+  exact same `memory_id` with its real `"status"` field confirmed
+  untouched; a DIFFERENT conversation's identical request is
+  deliberately NOT deduped against the first, proving the scoping is
+  real; a retried read-only tool returns an identical cached result
+  harmlessly; and the full mocked-Anthropic dispatch loop, with the
+  model calling `remember_preference` twice across two turns of one
+  conversation, produces exactly one real memory record. No bug found
+  in this round's wiring, stated plainly rather than manufactured —
+  the one real risk here was caught by reading the code first. Two
+  new `okf_knowledge/` concept files added; `/builds/okf-navigator/
+  drift_check.py` confirmed zero drift across all four of this
+  project's real `okf_knowledge/` bundles afterward (74 modules total,
+  up from 72).
 
 ---
 

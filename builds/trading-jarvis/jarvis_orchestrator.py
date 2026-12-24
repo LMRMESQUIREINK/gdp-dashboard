@@ -155,6 +155,7 @@ from prop_pass_simulator import PassSimulator
 
 import jarvis_memory
 import jarvis_okf
+from jarvis_command_inbox import admitted_run_tool, new_conversation_inbox
 from jarvis_model_router import JarvisModelRouter, ModelExhausted, candidates_from_env
 
 client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY", "YOUR_ANTHROPIC_KEY"))
@@ -646,6 +647,10 @@ verified it, not a human, and say so if asked.
 def ask_jarvis(user_query: str, max_tool_rounds: int = 6) -> str:
     """Run one user query through Claude with tool access; return final text."""
     messages = [{"role": "user", "content": user_query}]
+    # One CommandInbox per conversation (this one ask_jarvis() call) --
+    # never a module-level global shared across separate conversations.
+    # See jarvis_command_inbox.py's own module docstring.
+    inbox = new_conversation_inbox()
 
     for _ in range(max_tool_rounds):
         try:
@@ -672,7 +677,7 @@ def ask_jarvis(user_query: str, max_tool_rounds: int = 6) -> str:
         for block in response.content:
             if block.type == "tool_use":
                 try:
-                    result = _run_tool(block.name, block.input)
+                    result = admitted_run_tool(inbox, _run_tool, block.name, block.input)
                     is_error = False
                 except Exception as exc:
                     result = {"error": str(exc)}

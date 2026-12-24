@@ -195,3 +195,91 @@ suites. Two new `okf_knowledge/` concept files plus three existing
 ones' Consumers sections updated; `/builds/okf-navigator/drift_check.py`
 confirmed zero drift across all four of this project's real
 `okf_knowledge/` bundles afterward.
+
+## A second round of next-moves, all three done in one round
+
+Three further follow-ups: (1) a combined stability run, (2) closing
+the write/read loop between the first round's same-day and within-a-
+week moves, (3) wiring the admission layer into a second, genuinely
+different dispatch shape.
+
+**Confirmed stability** -- `test_admission_backgroundable_tool.py` and
+`test_command_inbox_session_bridge.py` run together (3 combined runs,
+plus 3+3 individually) with zero flakes, matching the stability
+already observed in the round that shipped them.
+
+**Closed the loop between same-day and within-a-week, for real** --
+before this round, the write side (every settle logged as a durable
+session event) and the read side (a fallback chain consulted on an
+in-memory miss) had each been built and tested, but never actually
+composed: the within-a-week round's own fallback tests used a
+synthetic in-memory `dict` standing in for "durable storage," never
+`managed-session-log`'s real SQLite-backed `SessionStore`. Closing
+this needed `command_inbox.py`'s own `on_settle` hook widened from 3
+args to 4 (`request_identity` added) -- a deliberate, documented
+backward-INCOMPATIBLE extension of a hook that shipped just one round
+earlier, since without the identity, a fallback-recovered entry can
+never catch a genuine conflict, only ever replay a duplicate. The
+module's own docstring states this plainly rather than hiding the
+break; the one existing caller (`command_inbox_session_bridge.py`'s
+`on_settle` closure) was updated to match, and `command-inbox`'s own
+31-test suite (which never called `on_settle` with the old 3-arg
+shape in any test) stayed green with zero changes needed.
+`command_inbox_session_bridge.py`'s `make_session_backed_inbox()` now
+wires BOTH the write path (`on_settle` -> `emit_event`) and the read
+path (a new `make_fallback_from_session_store()` -> `get_events()`)
+onto the SAME `CommandInbox`, so a command genuinely evicted from the
+in-memory settled LRU resolves by reading back the SAME durable event
+this module itself wrote when the command first settled -- a real
+round trip through SQLite. 4 new tests (10/10 total in that file,
+46/46 across the whole `managed-session-log` build, up from 36): the
+real eviction-then-recovery round trip (confirmed against a bare,
+fallback-less `CommandInbox` first, to prove the eviction is genuine
+and not assumed); the recovered identity still catching a real
+conflict through actual SQLite, not a synthetic dict; and -- the
+sharpest proof -- a BRAND NEW `CommandInbox` instance, sharing nothing
+but the same `SessionStore` with the one that originally admitted and
+settled the command, correctly recovering it purely from durable
+storage, the real process-restart case this whole mechanism exists
+for. No bug found in this round's composition; everything passed on
+the first real run.
+
+**Wired into `/builds/trading-jarvis/`'s own tool-dispatch loop, a
+genuinely different dispatch shape than the first round's**
+`ToolRegistry` -- trading-jarvis's `_run_tool()` is a plain `if name ==
+"...":` chain, so there was no schema-derivation layer to wrap, only
+the call site inside `ask_jarvis()`'s loop. A new
+`jarvis_command_inbox.py` scopes one `CommandInbox` to one
+`ask_jarvis()` conversation at a time (never a module-level global
+shared across unrelated conversations, which would wrongly dedupe two
+different users' identical legitimate requests against each other). **A
+real field-collision risk found by reading `jarvis_memory.
+remember_preference()` BEFORE writing any admission code, avoided by
+design rather than caught by a failing test afterward**: that tool's
+own return dict already carries a `"status"` key (the memory record's
+own live/superseded status) -- merging a tool's real result directly
+into CommandInbox's top-level ack would let its own duplicate-ack
+`"status": "duplicate"` marker silently overwrite the real field on
+every retry. Avoided by always nesting the real result under a
+dedicated `"cached"` key instead of merging it into the ack at all, so
+CommandInbox's own bookkeeping can never collide with any key any
+`_run_tool` branch returns, now or later. 11 new tests in
+`test_jarvis_command_inbox.py` (96/96 across the whole build, up from
+85, zero regression on all four pre-existing suites): a retried
+`remember_preference` call (this build's two write-side-effect tools
+mint a brand-new random `memory_id` on every call, so a retry without
+admission would otherwise create a second record) reuses the exact
+same `memory_id`, with its real `"status"` field confirmed untouched;
+a DIFFERENT conversation's identical request is deliberately NOT
+deduped against the first, proving the scoping is real, not a global
+cache; a retried read-only tool returns an identical cached result
+harmlessly; and the full mocked-Anthropic dispatch loop, with the
+model calling `remember_preference` twice with identical input across
+two separate turns of one conversation, produces exactly one real
+memory record. No bug found in this round's wiring, stated plainly
+rather than manufactured -- the one real risk here was caught by
+reading the code first, not by a test failing after the fact. Two new
+`okf_knowledge/` concept files added; `/builds/okf-navigator/
+drift_check.py` confirmed zero drift across all four of this project's
+real `okf_knowledge/` bundles afterward (74 modules total, up from
+72).

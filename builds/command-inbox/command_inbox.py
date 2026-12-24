@@ -178,12 +178,12 @@ class CommandInbox:
         self,
         decide: Callable[[str, dict], Decision],
         settled_limit: int = DEFAULT_SETTLED_LIMIT,
-        on_settle: Optional[Callable[[Optional[str], str, dict], None]] = None,
+        on_settle: Optional[Callable[[Optional[str], str, dict, Optional[str]], None]] = None,
         fallback_chain: tuple[Callable[[str, str], Optional[dict]], ...] = (),
     ) -> None:
-        """`on_settle(session_id, command_id, final_ack)`, when given, fires
-        once a real (non-duplicate) settle() call records a command's final
-        fact -- the same constructor-level hook shape as
+        """`on_settle(session_id, command_id, final_ack, request_identity)`,
+        when given, fires once a real (non-duplicate) settle() call records
+        a command's final fact -- the same constructor-level hook shape as
         /builds/blocking-background-handoff's `BlockingHandoff(on_notice=...)`,
         so a caller can bridge a command's real outcome into a durable event
         log without this module exposing its private locking/recording
@@ -191,6 +191,20 @@ class CommandInbox:
         not the internal GLOBAL_BUCKET substitution, and fired AFTER the
         session gate releases so a slow hook (e.g. a durable-store write)
         never holds up the next command admitted in that same session.
+
+        The 4th argument, `request_identity`, is always a real string on
+        the execute path (identity is computed unconditionally in
+        `handle()` before a command ever reaches `decide()`) -- a durable
+        hook that records it alongside the ack lets a LATER
+        `fallback_chain` callback reading the same durable store recover
+        full conflict-detection fidelity for an evicted-from-memory
+        command, not just its cached ack. This widens the hook's own
+        signature from the shape it first shipped with (3 args, no
+        identity) -- a deliberate, documented extension made when
+        composing `on_settle` with `fallback_chain` for the first time
+        showed the identity was worth carrying through; any caller
+        written against the original 3-arg shape must be updated to
+        accept the 4th positional argument.
 
         `fallback_chain`, when given, is consulted in FIXED PRIORITY ORDER
         -- matching the real ZCode source's own transcript/timeline/child/
@@ -290,7 +304,7 @@ class CommandInbox:
                     entry.settled_event.set()
                     release_session()
                     if self._on_settle is not None:
-                        self._on_settle(session_id, command_id, final_ack)
+                        self._on_settle(session_id, command_id, final_ack, identity)
 
                 return ExecuteOutcome(
                     command_type=command_type,

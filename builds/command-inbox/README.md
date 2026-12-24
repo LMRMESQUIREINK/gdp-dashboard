@@ -183,7 +183,9 @@ property:
 
 **Same-day -- wired into `/builds/managed-session-log/`.** A new
 `on_settle: Optional[Callable[[Optional[str], str, dict], None]] = None`
-constructor-level hook on `CommandInbox` -- the same shape as
+constructor-level hook on `CommandInbox` (later widened to a 4th
+`request_identity` argument -- see "A second round of next-moves"
+below) -- the same shape as
 `/builds/blocking-background-handoff`'s own pre-existing
 `BlockingHandoff(on_notice=...)` -- fires once per real (non-duplicate)
 `settle()` call, with the ORIGINAL `session_id` (not the internal
@@ -276,3 +278,32 @@ the toolkit's pre-existing suites
 existing ones' Consumers sections updated for the new real edges;
 `/builds/okf-navigator/drift_check.py` confirmed zero drift across all
 four of this project's real `okf_knowledge/` bundles afterward.
+
+## A second round of next-moves, all three done in one round
+
+Full writeup in `/notes/zcode-command-inbox-analysis.md`'s own "A
+second round of next-moves, all three done in one round" section.
+Summary: (1) a combined stability run of
+`test_admission_backgroundable_tool.py` +
+`test_command_inbox_session_bridge.py`, zero flakes; (2) the write
+(`on_settle`) and read (`fallback_chain`) halves of the first round
+were composed for real, closing the gap where each had only ever been
+tested against a synthetic stand-in for the other -- `on_settle`'s own
+signature widened from 3 args to 4 (`request_identity` added, a
+deliberate, documented backward-incompatible extension of a hook that
+shipped one round earlier) so a fallback-recovered entry, read back
+through a real SQLite `SessionStore`, can still catch a genuine
+conflict, not just replay a duplicate; proven with a genuine
+process-restart case -- a brand-new `CommandInbox` sharing nothing but
+the same `SessionStore` with the one that originally settled a command
+correctly recovers it purely from durable storage; (3) the admission
+layer wired into `/builds/trading-jarvis/`'s own `_run_tool()`
+dispatch, a genuinely different shape than the first round's
+`ToolRegistry` (a plain `if name == "...":` chain, no schema-derivation
+layer to wrap), scoped to one `ask_jarvis()` conversation at a time,
+with a real field-collision risk (a tool's own `"status"` key vs.
+CommandInbox's duplicate-ack `"status"` marker) found by reading the
+code and avoided by design before any test was written, not caught by
+one failing afterward. 15 new tests across the three moves, zero
+regression anywhere, zero drift across all four of this project's real
+`okf_knowledge/` bundles (74 modules total, up from 72).

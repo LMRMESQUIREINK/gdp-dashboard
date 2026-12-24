@@ -40,9 +40,11 @@ Full writeup, all three rounds: `/notes/trading-jarvis-analysis.md`.
 | `memory_layer.py`, `persistence.py` | Copied in from `/builds/agent-memory-layer/` (same files, unmodified) — real lifecycle/supersession/persistence mechanics, see below |
 | `jarvis_memory.py` | Thin single-trader wrapper giving `jarvis_orchestrator.py` a persistent standing-preference store (`jarvis_memory.sqlite3`) |
 | `okf_navigator.py` | Copied in from `/builds/okf-navigator/` (same file, unmodified) — real trust-tier/staleness/link-resolution rules |
-| `okf_knowledge/` | 13 real OKF concept files describing this build's own actual module dependency graph (not fictional data — built from grepping this repo's own imports) |
+| `okf_knowledge/` | 15 real OKF concept files describing this build's own actual module dependency graph (not fictional data — built from grepping this repo's own imports) |
 | `jarvis_okf.py` | `check_module_impact` — a fourth tool category for "what depends on X" questions about this codebase itself, see below |
 | `jarvis_model_router.py` | Copied-in bandit/failure-classifier mechanics from `/builds/contextual-bandit-router/` (`bandit_router.py`, `failure_classifier.py`, unmodified), adapted for one shared Anthropic key across candidate models — a fifth, model-selection layer under `ask_jarvis()`'s one API call, see below |
+| `command_inbox.py` | Copied in unmodified from `/builds/command-inbox/` — idempotent command-admission inbox |
+| `jarvis_command_inbox.py` | Wires `command_inbox.py`'s admission in front of `_run_tool()`'s own dispatch, scoped to one `ask_jarvis()` conversation at a time, see below |
 
 ## What changed, across all three rounds
 
@@ -387,6 +389,57 @@ the detector actually fires, not just that it stays quiet on data
 already correct. 7/7 checks pass on the real run — if a future round
 adds a Claude tool, an MCP tool, or a CLI flag without updating the
 hand-maintained map in this file, it will fail here before it ships.
+
+## Idempotent tool-call admission
+
+`jarvis_command_inbox.py` wires `/builds/command-inbox/`'s idempotent
+admission in front of `_run_tool()`'s own `if name == "...":` dispatch
+— the 2-3 weeks follow-up from `/notes/zcode-command-inbox-analysis.md`,
+applied to a genuinely different dispatch shape than
+`/builds/interface-lift-toolkit/`'s `ToolRegistry` (the first build this
+mechanism was wired into): there's no schema-derivation layer here to
+wrap, only the call site inside `ask_jarvis()`'s own loop.
+`command_inbox.py` is copied in unmodified.
+
+One `CommandInbox` per `ask_jarvis()` conversation (`new_conversation_
+inbox()`, constructed fresh at the top of each call) — never a module-
+level global shared across unrelated conversations, since two different
+users legitimately asking about the same symbol at the same moment must
+never be treated as duplicates of each other. Within one conversation,
+the model repeating an identical tool call (same name, same input)
+across tool-dispatch turns resolves to the cached result instead of
+re-running the tool — most consequential for this build's two write-
+side-effect tools, `remember_preference`/`supersede_preference`, each of
+which mints a brand-new random `memory_id` on every call: a retried
+call without admission would otherwise create a SECOND memory row for
+the same logical statement.
+
+**A real field-collision risk found by reading `jarvis_memory.
+remember_preference()` before writing any admission code, avoided by
+design rather than caught by a failing test afterward**: that tool's
+own return dict already carries a `"status"` key (the memory record's
+own live/superseded status). CommandInbox's own duplicate-ack
+convention tacks a `"status": "duplicate"` marker onto whatever ack it's
+given — merging a tool's real result directly into that ack would let
+the marker silently overwrite the real field on every retry. Avoided by
+always nesting the real result under a dedicated `"cached"` key instead
+of merging it into the ack at all, so CommandInbox's own bookkeeping can
+never collide with any key any `_run_tool` branch returns, now or
+later.
+
+**Proven**: `test_jarvis_command_inbox.py` (11/11 assertions) — a
+retried `remember_preference` call reuses the exact same `memory_id`
+with its real `"status"` field confirmed untouched; a DIFFERENT
+conversation's identical request is deliberately NOT deduped against
+the first (proving the scoping is real, not a global cache); a retried
+read-only tool (`check_module_impact`) returns an identical cached
+result harmlessly; and the full mocked-Anthropic dispatch loop, with
+the model calling `remember_preference` twice with identical input
+across two separate turns of one conversation, produces exactly one
+real memory record. Zero regression across all four pre-existing test
+files (96/96 total across the whole build, up from 85). No bug found in
+this round's wiring — the one real risk here was caught by reading the
+code first.
 
 ## What's deliberately out of scope, and why
 
