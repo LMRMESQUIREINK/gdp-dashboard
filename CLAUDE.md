@@ -10837,6 +10837,73 @@ yourself every time.
   up from 42); `listicle-integrity-checker`'s 29/29 re-confirmed
   unaffected. No bug found in this round's extension, stated plainly
   rather than manufactured.
+- **Deep analysis + new build from a pasted article: "Matt Pocock's
+  Agentic Engineering Workflow"** (vijayasekhardeepak.com) — a different,
+  conceptual piece from the same author/newsletter as an earlier round's
+  `mattpocock/skills` repo walkthrough, confirmed genuinely new by
+  content diff first (zero overlap in the specific skills discussed).
+  Full write-up in
+  `/notes/matt-pocock-agentic-engineering-workflow-analysis.md`.
+  Confirmed real via web search: Pocock's own `sandcastle` tool (AFK
+  sandboxed coding agents, announced on his own X account, matching the
+  article's description closely). **Re-cloned `mattpocock/skills` fresh**
+  specifically to check the article's "Procedure Skills vs Ability
+  Skills" claim against primary material rather than the newsletter's
+  paraphrase, via `.agents/invocation.md`: the real repo's own
+  vocabulary is "user-invoked"/"model-invoked," not "Procedure"/"Ability"
+  (zero hits for either term anywhere in the repo), and the article
+  omits the one rule that actually makes the system safe — "nothing but
+  the human can fire [a user-invoked skill]: no other skill can... it
+  can never reach another user-invoked skill," enforced structurally via
+  `disable-model-invocation: true` (Claude Code) / `policy.
+  allow_implicit_invocation: false` (Codex), not developer discipline
+  alone — plus a second, smaller real rule ("the Skill tool takes one
+  skill per call... not one call with two names"), directly demonstrated
+  by `grill-with-docs/SKILL.md`'s own real body. Also found: the
+  article's "Matt Pocock introduces the distinction between tactical and
+  strategic programming" misattributes a well-known, ~8-year-old
+  Ousterhout dichotomy (*A Philosophy of Software Design*) — to Pocock's
+  own credit, his real repo credits Ousterhout by name repeatedly rather
+  than claiming the idea, so the misattribution is the newsletter's, not
+  his; a real changeset in his repo additionally shows an earlier version
+  of his `chief-of-staff` skill carried this exact framing and later
+  **removed** it ("the schedules section and the tactical/strategic
+  framing are gone"), an open finding about staleness, not resolved
+  either way. **A real verification near-miss, caught and corrected
+  before it became a claim**: a loosely-scoped grep briefly suggested
+  `grill-with-docs` illegally calling two other user-invoked skills,
+  contradicting the very rule stated in the same file — rereading both
+  files in full showed this was a batched-shell-loop splicing artifact in
+  this round's own check, not a real inconsistency; `domain-modeling` and
+  `grilling` are genuinely model-invoked, confirmed directly in their own
+  frontmatter and in `engineering/README.md`'s own bucketing. Credited:
+  the article's "review the system, not just the code" section matches
+  the real `retro` skill this project already vendored from the earlier
+  Matt Pocock round almost exactly; its "mission" document (what/why/
+  who/constraints/success criteria) structurally converges with this
+  project's own pre-existing `/builds/agent-brief-grader/` (reason,
+  boundary, done-condition), a real convergent finding, not a gap.
+  **Built**: checked `/builds/` first — nothing models invocation-
+  authority tiers for a skill/tool registry (`skill-md-validator`/
+  `agent-md-validator` check frontmatter structure; `policy-control-
+  plane`'s write tiers model write-action risk, a different axis) —
+  `/builds/skill-invocation-authority-guard/`: the universal "only a
+  human reaches a USER_ONLY skill" invariant, the one-skill-per-dispatch
+  arity rule, and a text-level extractor parsing real `Call the Skill
+  tool ...` instructions out of a skill's own body. Proven against real,
+  verbatim text from `grill-with-docs`, `implement`, and `to-spec`
+  (including a negative control: `to-spec`'s real "tell the user to run
+  /setup-matt-pocock-skills" phrasing correctly extracts as zero
+  operative calls), plus one deliberately malformed fixture built
+  verbatim from the real doc's own named counter-example ("not 'call it
+  with X and Y,' which reads as a single call taking both"). 21/21
+  checks pass on the first real run — no bug found, stated plainly
+  rather than manufactured. Deliberately not built: a real harness
+  integration reading actual frontmatter off disk (this module takes a
+  caller-supplied registry instead, the established "caller supplies
+  what it already knows" discipline) and the article's separate
+  Kanban-style task-queue section (BACKLOG → READY → IN PROGRESS →
+  REVIEW → DONE) — left as a named next-move.
 
 ---
 
