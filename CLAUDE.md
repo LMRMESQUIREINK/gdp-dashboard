@@ -10653,6 +10653,110 @@ yourself every time.
   without TLS) and a live end-to-end pinned `git clone` through a real
   git-smart-HTTP server (command construction and the version gate are
   proven directly instead).
+- **Deep analysis + new build from a pasted screenshot: "12 GitHub Skills
+  That Turn Claude Code Into an Entire Company"** (Adarsh Subham, Medium)
+  — an org-chart infographic attaching a specific GitHub star count to
+  each of 12 role labels (Co-founder, Product manager, Designer, Design
+  director, Marketing team, SEO agency, Sales team, Support desk, Legal
+  desk, Executive assistant, Company brain, The C-suite), totaling a
+  claimed "700K+ GitHub stars." Full write-up in
+  `/notes/github-skills-entire-company-analysis.md`. The article itself
+  and a found mirror (`contardi.eu`) were both unreachable from this
+  sandbox — the standing egress restriction, now extended to both
+  domains — so every figure was read directly off the screenshot
+  (cropped and upscaled 4-20x with ImageMagick for legibility) rather
+  than the article's prose. Three of the twelve roles resolve to one
+  real, singular project each with near-exact star-count matches on or
+  near the infographic's own stated "14 Dec 2026" check date: `gstack`
+  (Garry Tan, claimed 144k vs. 142,958 independently dated the same
+  day), `pbakaus/impeccable` (Design director, claimed 126k, already
+  independently verified by this project in an earlier round), and
+  `coreyhaines31/marketingskills` (Marketing team, claimed 66k, also
+  already independently verified here). `gstack` was cloned and read in
+  full — MIT-licensed, copyright Garry Tan, matching its attribution
+  exactly — revealing an unusually rigorous public self-benchmark ("We
+  test gstack in public against the same model without it, and remove
+  skills that lose"), with five real skills removed on honestly-
+  reported, confidence-interval-bearing evidence, including one case
+  where the plain baseline tied or slightly beat gstack itself (82 of
+  120 bugs fixed with `/qa` against 83 of 120 without) — credited
+  directly, the same honest-negative-result class as Jev's own Bitcoin
+  test and `i-have-adhd`'s FAIL gate. Its real destructive-command
+  guard discloses genuine production replay statistics (930 of 948
+  known-destructive commands caught; 981 of 253,084 known-harmless ones
+  false-positived) for the same mechanism class this project's own
+  `/builds/claude-code-mods/blast-radius` independently built and unit-
+  tested at a much smaller scale. Three conflicting secondary-source
+  skill counts (35/31/23) were resolved cleanly by direct measurement:
+  the real clone's own docs state "all 64 shipped top-level skills,"
+  matching a direct count of 65 `SKILL.md` files once the docs' own
+  stated exclusion (the root `/gstack` router "tracked separately") is
+  applied — stale crawl snapshots of a fast-moving project, not
+  disputed analyses. **One entry has a real, substantial count
+  mismatch, not a timing artifact**: "Designer" / UI UX Pro Max claims
+  104,000 stars, but a source dated to the exact same "14 Dec 2026"
+  check date puts the real `nextlevelbuilder/ui-ux-pro-max-skill` count
+  at 163,486 — a ~36% understatement, the second time this project has
+  independently found this same repo undercounted on a different axis
+  (an earlier round found its real style/palette/font-pairing counts
+  higher than a different video's stated figures). **Three entries use
+  generic, unlinked labels matching many real, unrelated projects**:
+  "SEO agency" / Claude SEO (at least 8 independently-authored repos,
+  one of them, `AgriciDaniel/claude-seo`, independently indexed at
+  three different sub-skill/sub-agent counts across different crawl
+  snapshots of the same repo), "Executive assistant" / Google Workspace
+  CLI (the sharpest case — the official `googleworkspace/cli`'s
+  32,894-star count is a near-exact match to the claimed 33,000, but
+  the same bare label also surfaces a structurally unrelated real
+  candidate, a `google-workspace-cli` sub-skill folder living inside a
+  completely separate 435-skill marketplace, proving a close numeric
+  match to one candidate doesn't by itself resolve which project a
+  label names), and "Product manager" / PM Skills (at least 7
+  independently-authored repos). **One entry resolves uniquely via a
+  distinctive qualifier with its own secondary finding**: "The
+  C-suite" / "Claude Skills · 435" narrows to exactly one repo,
+  `alirezarezvani/claude-skills`, whose own CLAUDE.md states "435
+  production-ready skills" as of Dec 3 2026 even though that same
+  repo's public GitHub title is stale at "410" — a cross-surface
+  mismatch within the matched project, already covered by this
+  project's existing `/builds/self-pitch-fact-check/`, not rebuilt.
+  **A real cross-role overlap found only by reading two labels'
+  candidates together**: one of PM Skills' own real candidates,
+  `rampstackco/claude-skills-pm`, describes itself as "a PM-focused
+  12-skill curated subset of claude-skills" — i.e. a subset of the same
+  `alirezarezvani/claude-skills` independently matched for the separate
+  "The C-suite" role, with the infographic presenting both as unrelated
+  departments carrying two separate, unreconciled star-count claims.
+  **A real internal inconsistency in the source's own tool choices**:
+  `anthropics/knowledge-work-plugins` (Apache 2.0, cloned and
+  confirmed) is the genuine source behind the three "Anthropic plugin —
+  OFFICIAL" rows (Sales/Support/Legal), correctly reflecting three
+  distinct official plugins rather than one repo triple-counted — but
+  that same repo also ships an official `marketing/` and
+  `product-management/` plugin of its own, which the infographic
+  passed over in favor of third-party tools for exactly those two
+  roles, with no stated reason visible. **Built**: checked `/builds/`
+  first — `skill-repo-registry-check`, `curriculum-link-auditor`,
+  `listicle-integrity-checker`, `self-pitch-fact-check`, and
+  `partial-capture-count-check` all assume a specific, already-
+  identified repo to check a claim against; none handle a bare label
+  with no repo URL at all, where the first question is whether it
+  names one project — a genuinely new gap —
+  `/builds/label-referent-resolver/`: `resolve_label_referent()`
+  classifies a label into `NO_CANDIDATES_FOUND`, `UNIQUELY_IDENTIFIED`
+  (with a tolerance-based match/overstate/understate verdict against
+  any available star count, direction always named), or
+  `AMBIGUOUS_MANY_CANDIDATES` (after collapsing any candidates the
+  caller has explicitly marked as the same underlying project), plus
+  `find_cross_label_overlaps()` for the PM-Skills/Claude-Skills-435
+  shape of finding. The module never calls a search engine itself —
+  the caller supplies the candidates it already found, the same
+  caller-supplies-what-it-knows discipline as `pitch_cost_disclosure_
+  check`'s feature keyword. 35/35 tests pass, every fixture drawn from
+  this round's own real research rather than synthetic data, including
+  an exact-tolerance-boundary check proving the 15% threshold is real
+  rather than cosmetic. No bug found in this module's own first draft,
+  stated plainly rather than manufactured.
 
 ---
 
