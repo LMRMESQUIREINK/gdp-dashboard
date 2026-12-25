@@ -31,6 +31,13 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from label_referent_resolver import (
+    Candidate,
+    CountComparison,
+    Verdict,
+    resolve_label_referent,
+)
+
 
 @dataclass
 class Entry:
@@ -41,6 +48,15 @@ class Entry:
     title_link: Optional[str] = None
     metric_value: Optional[float] = None
     metric_label: str = "stars"
+    # Real candidate projects the caller found while searching for what
+    # `name` actually refers to (built from /builds/label-referent-
+    # resolver/ -- that round's own motivating case: a bare org-chart
+    # infographic attaching a specific star count to a one-or-two-word
+    # label like "PM Skills" or "Claude SEO" with no repo link at all).
+    # `None` means the caller hasn't done that research for this entry
+    # yet -- a different, lighter condition from "researched and found
+    # zero candidates" (an empty list), which is itself a real finding.
+    candidates: Optional[list[Candidate]] = None
 
 
 @dataclass
@@ -256,7 +272,75 @@ def check_metric_monotonicity(
 
 
 # ---------------------------------------------------------------------
-# Convenience: run all three checks over a set of listicles
+# 4. Bare-label referent resolution
+# ---------------------------------------------------------------------
+#
+# Built from a later, separate round auditing a different kind of
+# listicle: an org-chart infographic attaching a specific GitHub star
+# count to each of 12 one-or-two-word role labels (e.g. "PM Skills",
+# "Claude SEO") with no repo link at all for most of them. That round
+# found three of these bare labels resolve to one real, singular
+# project each (near-exact star-count matches), one has a real,
+# substantial count mismatch, and three match several real, unrelated
+# projects -- making the attached star-count claim unverifiable by
+# construction, not simply right or wrong. /builds/label-referent-
+# resolver/ generalizes that distinction; this check applies it to any
+# listicle entry the caller has researched candidates for.
+
+
+@dataclass
+class ReferentFinding:
+    listicle_title: str
+    entry_name: str
+    rank: int
+    verdict: Verdict
+    count_comparison: Optional[CountComparison]
+    explanation: str
+
+
+def check_referent_resolution(listicle: Listicle) -> list[ReferentFinding]:
+    """For every entry the caller has supplied real candidates for
+    (`entry.candidates` is not None), resolve whether the entry's name
+    names one specific real project and, if so, whether its claimed
+    metric matches. An entry with `candidates=None` is skipped -- the
+    caller hasn't done that research for it yet, which is a different,
+    lighter condition than "researched and found nothing" (candidates=[]).
+
+    A finding is reported unless the result is a clean
+    UNIQUELY_IDENTIFIED match within tolerance (or with no claim/metric
+    to compare) -- i.e. exactly the cases this project's own
+    label-referent-resolver round found worth a second look: genuine
+    ambiguity, or a resolved project whose claimed metric is off.
+    """
+    findings: list[ReferentFinding] = []
+    for entry in listicle.entries:
+        if entry.candidates is None:
+            continue
+        resolution = resolve_label_referent(
+            entry.name, entry.metric_value, entry.candidates
+        )
+        clean = resolution.verdict is Verdict.UNIQUELY_IDENTIFIED and (
+            resolution.count_comparison is None
+            or resolution.count_comparison
+            in (CountComparison.MATCH_WITHIN_TOLERANCE, CountComparison.NOT_COMPARABLE)
+        )
+        if clean:
+            continue
+        findings.append(
+            ReferentFinding(
+                listicle_title=listicle.title,
+                entry_name=entry.name,
+                rank=entry.rank,
+                verdict=resolution.verdict,
+                count_comparison=resolution.count_comparison,
+                explanation=resolution.explanation,
+            )
+        )
+    return findings
+
+
+# ---------------------------------------------------------------------
+# Convenience: run all four checks over a set of listicles
 # ---------------------------------------------------------------------
 
 
@@ -265,11 +349,15 @@ class Report:
     self_references: list[SelfReferenceFinding] = field(default_factory=list)
     link_collisions: list[LinkCollisionFinding] = field(default_factory=list)
     metric_regressions: list[MonotonicityFinding] = field(default_factory=list)
+    referent_findings: list[ReferentFinding] = field(default_factory=list)
 
     @property
     def is_clean(self) -> bool:
         return not (
-            self.self_references or self.link_collisions or self.metric_regressions
+            self.self_references
+            or self.link_collisions
+            or self.metric_regressions
+            or self.referent_findings
         )
 
 
@@ -278,5 +366,6 @@ def audit(listicles: list[Listicle]) -> Report:
     for listicle in listicles:
         report.self_references.extend(check_self_reference(listicle))
         report.link_collisions.extend(check_link_collisions(listicle))
+        report.referent_findings.extend(check_referent_resolution(listicle))
     report.metric_regressions = check_metric_monotonicity(listicles)
     return report

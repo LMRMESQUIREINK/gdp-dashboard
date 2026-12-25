@@ -10757,6 +10757,25 @@ yourself every time.
   an exact-tolerance-boundary check proving the 15% threshold is real
   rather than cosmetic. No bug found in this module's own first draft,
   stated plainly rather than manufactured.
+- **Same-day move on `label-referent-resolver`: wired into
+  `/builds/listicle-integrity-checker/` as a fourth check**, per direct
+  request. `label_referent_resolver.py` copied in unmodified (same
+  cross-build convention as every other interface in this project);
+  `Entry` gained an optional `candidates` field (`None` means "not
+  researched yet," a different, lighter condition from `candidates=[]`,
+  "researched, found nothing" — itself a real `NO_CANDIDATES_FOUND`
+  finding), and a new `check_referent_resolution()` wires into `Report`/
+  `audit()` as a fourth category alongside the three pre-existing checks
+  (self-reference, link collisions, metric regressions). Proven against
+  the exact three real cases from the 12-GitHub-Skills round that
+  motivated building `label-referent-resolver` in the first place: the
+  clean `gstack` match stays silent, the real UI UX Pro Max ~36%
+  understatement is flagged, and the real 8-candidate Claude SEO
+  ambiguity is flagged — plus a real subprocess CLI round trip (a JSON
+  fixture carrying the new `candidates` field end to end) reproducing
+  the same two findings the in-process tests do. 29/29 tests pass (22
+  original + 7 new), zero regression on the pre-existing suite. No bug
+  found in this round's wiring, stated plainly rather than manufactured.
 
 ---
 

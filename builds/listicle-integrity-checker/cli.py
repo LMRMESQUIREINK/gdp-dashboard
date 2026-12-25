@@ -13,7 +13,18 @@ Input JSON shape (a list of listicle objects):
     "published_date": "2026-09-05",   // optional, ISO 8601
     "total_count": 10,                 // optional
     "entries": [
-      {"name": "...", "rank": 1, "title_link": "https://...", "metric_value": 23900}
+      {
+        "name": "...", "rank": 1, "title_link": "https://...", "metric_value": 23900,
+        // "candidates" is optional: supply it when the entry is a bare
+        // label (no title_link, or a label whose referent you've
+        // independently researched) to run the label-referent-
+        // resolver check. Omit the key entirely to skip that check for
+        // this entry -- an empty list means "researched, found none."
+        "candidates": [
+          {"name": "owner/repo", "stars": 12345, "note": "...",
+           "same_entity_as": null, "subset_of": null}
+        ]
+      }
     ]
   },
   ...
@@ -22,6 +33,7 @@ Input JSON shape (a list of listicle objects):
 import json
 import sys
 
+from label_referent_resolver import Candidate
 from listicle_checker import Entry, Listicle, audit
 
 
@@ -37,6 +49,20 @@ def load_listicles(path: str) -> list[Listicle]:
                 title_link=e.get("title_link"),
                 metric_value=e.get("metric_value"),
                 metric_label=e.get("metric_label", "stars"),
+                candidates=(
+                    [
+                        Candidate(
+                            name=c["name"],
+                            stars=c.get("stars"),
+                            note=c.get("note", ""),
+                            same_entity_as=c.get("same_entity_as"),
+                            subset_of=c.get("subset_of"),
+                        )
+                        for c in e["candidates"]
+                    ]
+                    if "candidates" in e
+                    else None
+                ),
             )
             for e in item["entries"]
         ]
@@ -86,6 +112,11 @@ def main() -> int:
         print(f"\n== Metric regressions ({len(report.metric_regressions)}) ==")
         for f in report.metric_regressions:
             print(f"  - {f.summary}")
+
+    if report.referent_findings:
+        print(f"\n== Unresolved or mismatched referents ({len(report.referent_findings)}) ==")
+        for f in report.referent_findings:
+            print(f"  - [{f.verdict.value}] {f.entry_name} (#{f.rank}): {f.explanation}")
 
     print()
     return 1

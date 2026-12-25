@@ -39,6 +39,26 @@ own series, published months apart — surfaces them directly.
    across all four articles over two years) all moved the expected
    direction in the same window.
 
+4. **Bare-label referent resolution** — given real candidate projects
+   the caller researched for a listicle entry (an `Entry.candidates`
+   list, via `/builds/label-referent-resolver/`, copied in unmodified),
+   does the entry's label name one specific real project, or is it a
+   bare, generic label matching several unrelated real projects with no
+   single canonical one? And if it resolves uniquely, does the claimed
+   metric actually match the real one? This was added from a later,
+   separate round auditing a different kind of listicle entirely — an
+   org-chart infographic attaching a specific GitHub star count to each
+   of 12 one-or-two-word role labels (e.g. "PM Skills", "Claude SEO")
+   with no repo link at all for most of them. That round found three
+   bare labels resolve to one real project each (near-exact matches),
+   one resolves uniquely but with a real ~36% count mismatch, and three
+   match several unrelated real projects — making the attached claim
+   unverifiable by construction, a different finding from "wrong." An
+   entry with `candidates=None` (the default) is skipped — the caller
+   hasn't researched it yet, a different condition from
+   `candidates=[]` (researched, found nothing — itself a real finding,
+   `NO_CANDIDATES_FOUND`).
+
 ## Usage
 
 ```
@@ -89,8 +109,8 @@ bodies):
 
 ## Proof
 
-`python3 -m unittest tests.test_listicle_checker tests.test_cli -v` —
-**22/22 tests pass**, including:
+`python3 -m pytest tests/ -v` — **29/29 tests pass** (22 original +
+7 for the bare-label check added later), including:
 
 - Every one of the three real findings above, reproduced exactly from
   the real four-article fixture (`tests/fixtures/nocobase_four_articles.json`).
@@ -104,11 +124,19 @@ bodies):
   function calls — including a missing-file and a malformed-JSON case,
   both of which fail cleanly with a one-line message and no raw
   traceback.
+- The bare-label check reproduces all three real cases from the
+  12-GitHub-Skills round exactly (the clean gstack match stays silent,
+  the UI UX Pro Max understatement is flagged, the Claude SEO ambiguity
+  is flagged), proves `candidates=None` vs. `candidates=[]` are
+  genuinely different conditions, and runs end-to-end as a real
+  subprocess CLI call against a JSON fixture carrying the `candidates`
+  field, reproducing the exact same two findings the in-process tests
+  do.
 
-No bug was found in this build's own first draft — stated plainly
-rather than manufactured, consistent with this project's practice of
-reporting an honest "nothing to fix" result when that's what actually
-happened.
+No bug was found in this build's own first draft, or in wiring in the
+bare-label check later — stated plainly rather than manufactured,
+consistent with this project's practice of reporting an honest "nothing
+to fix" result when that's what actually happened.
 
 ## Deliberately not built
 
