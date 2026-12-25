@@ -54,6 +54,9 @@
   .final { text-align: center; background: var(--card); border-radius: 14px; padding: 3.2rem 2rem; }
   footer { text-align: center; padding: 2rem; font-size: .8rem; color: #5A5D58; }
   .disclaimer { font-size: .78rem; color: #5A5D58; max-width: 480px; margin: 1rem auto 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -92,7 +95,6 @@
 
 <section>
 <div class="wrap">
-  <div class="tag">How it works</div>
   <h2>No app to open. No dashboard to read.</h2>
   <div class="mechanism-step"><div class="step-num">01</div><div><h3>Connect your Oura or Whoop</h3><p style="color:var(--text-secondary)">One-time setup. Recovery Desk reads your overnight data — nothing else.</p></div></div>
   <div class="mechanism-step"><div class="step-num">02</div><div><h3>We compare it to your own baseline</h3><p style="color:var(--text-secondary)">HRV, resting heart rate, and sleep — checked against your last two weeks, not a generic target.</p></div></div>
@@ -102,7 +104,6 @@
 
 <section id="offer" style="padding: 2.5rem 0">
 <div class="wrap">
-  <div class="tag">Pricing</div>
   <h2>You're already paying for a coach. This is the one you'll actually listen to.</h2>
   <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Oura Advisor is $5.99/mo, Whoop's coach is bundled into $199–359/yr, Google's is $9.99/mo — all three are the exact "useless" coaches quoted above. Recovery Desk is a second opinion, not a cheaper one.</p>
   <div class="price-grid">
@@ -128,7 +129,6 @@
 
 <section>
 <div class="wrap">
-  <div class="tag">Is this for you?</div>
   <h2>This is for you if:</h2>
   <ul class="bullets">
     <li>You already own an Oura ring or a Whoop strap</li>
@@ -147,7 +147,6 @@
 
 <section style="padding: 2.5rem 0">
 <div class="wrap">
-  <div class="tag">FAQ</div>
   <h2>Straight answers</h2>
   <div class="faq-item"><h3>Do I stop using my Oura/Whoop app?</h3><p style="color:var(--text-secondary)">No. Recovery Desk reads the same data your ring or strap already collects — it doesn't replace the app, it replaces the part where you have to open it and interpret it yourself.</p></div>
   <div class="faq-item"><h3>What if the text says to see a doctor?</h3><p style="color:var(--text-secondary)">That only happens when the overnight pattern looks more like illness than training fatigue — depressed HRV together with an elevated resting heart rate or breathing rate and poor sleep, not any one signal alone. On those mornings we never recommend training, full stop.</p></div>
