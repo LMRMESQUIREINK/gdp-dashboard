@@ -184,26 +184,44 @@ this label even name one specific project."
     unverifiable by construction, never as wrong.
 - `find_cross_label_overlaps(resolutions: dict[str, ReferentResolution])`
   — scans several labels' resolutions together for a candidate the
-  caller has marked `subset_of` another label's matched project, flagging
-  the pair as a possible shared-source overlap.
+  caller has marked `subset_of` OR `same_entity_as` another label's
+  matched project, flagging the pair as a possible shared-source
+  overlap. Each `OverlapFinding` carries a `relationship` field naming
+  which of the two it was: `subset_of` says a separate, smaller project
+  is a curated subset of the other; `same_entity_as` says there is no
+  second project at all — it is the identical repository, just found and
+  listed under a different descriptive name. Extended from an earlier
+  round that only checked `subset_of` (see "Same-day move" below) — a
+  within-label `same_entity_as` reference, used elsewhere to collapse
+  two aggregator readings of one repo before judging ambiguity, is NOT
+  reported here; only a reference crossing into a different label's own
+  matched project counts.
 
 ## Proof
 
-`test_label_referent_resolver.py` — 35/35 checks pass on the real run,
-every fixture drawn from this round's own real research, not synthetic
-data: the three near-exact matches, the one real substantial mismatch
-(UI UX Pro Max), the two genuinely ambiguous cases (Claude SEO, Google
-Workspace CLI — the latter proving a close numeric match to one candidate
-doesn't by itself resolve ambiguity), the one uniquely-resolved-via-
-distinctive-qualifier case (Claude Skills · 435), the real cross-label
-overlap (PM Skills / Claude Skills · 435 via `rampstackco/claude-skills-
-pm`), plus structural discrimination tests (no candidates, no claim
-given, overstatement direction, same-entity collapse, an exact-boundary
+`test_label_referent_resolver.py` — 42/42 checks pass on the real run
+(up from 35), every fixture drawn from this round's own real research,
+not synthetic data: the three near-exact matches, the one real
+substantial mismatch (UI UX Pro Max), the two genuinely ambiguous cases
+(Claude SEO, Google Workspace CLI — the latter proving a close numeric
+match to one candidate doesn't by itself resolve ambiguity), the one
+uniquely-resolved-via-distinctive-qualifier case (Claude Skills · 435),
+TWO real cross-label overlaps now — PM Skills / Claude Skills · 435 via
+`rampstackco/claude-skills-pm`'s real `subset_of` relationship, and
+Google Workspace CLI / Claude Skills · 435 via the real
+`same_entity_as` relationship (a `google-workspace-cli` sub-skill
+folder that is not a separate repo at all, just a part of
+`alirezarezvani/claude-skills` found under a different name) — plus
+structural discrimination tests (no candidates, no claim given,
+overstatement direction, same-entity collapse, an exact-boundary
 tolerance check proving the threshold is real rather than cosmetic, a
-5-candidate spread staying ambiguous, and a clean negative control
-proving the overlap finder doesn't fire without a real `subset_of`
-relationship). No bug was found in this module's own first draft, stated
-plainly rather than manufactured.
+5-candidate spread staying ambiguous, a clean negative control proving
+the overlap finder doesn't fire without a real relationship, and a
+second negative control proving a within-label `same_entity_as`
+reference — used for duplicate collapsing — is never mistaken for a
+cross-label overlap). No bug was found in this module's own first
+draft, or in extending `find_cross_label_overlaps` to `same_entity_as`
+later — stated plainly rather than manufactured.
 
 ## Deliberately not built
 
@@ -217,18 +235,20 @@ worse than requiring it to be stated.
 
 ## Three suggested next moves
 
-- **Same-day**: wire `resolve_label_referent` into
-  `/builds/listicle-integrity-checker/` as an additional check alongside
-  its existing self-referential-ranking and metric-drift detectors, since
-  both tools analyze the same genre of source (a curated list attaching
-  numbers to named projects).
-- **Within a week**: extend `find_cross_label_overlaps` to also flag a
-  `same_entity_as` relationship *across* labels (not just within one
-  label's own candidate list) — the Google Workspace CLI case shows a
-  genuinely distinct second candidate living *inside* a marketplace
-  that's also independently matched for a different label, which the
-  current `subset_of` field can express but wasn't exercised in that
-  specific shape in this round's tests.
+- **Same-day, done**: wired `resolve_label_referent` into
+  `/builds/listicle-integrity-checker/` as a fourth check alongside its
+  existing self-referential-ranking and metric-drift detectors — see
+  that build's own README for the write-up (`Entry.candidates`, the
+  real `gstack`/UI-UX-Pro-Max/Claude-SEO cases reproduced through it).
+- **Within a week, done**: extended `find_cross_label_overlaps` to also
+  flag a `same_entity_as` relationship *across* labels, with each
+  `OverlapFinding` now naming which of `subset_of`/`same_entity_as` it
+  found — proven against the real Google Workspace CLI /
+  Claude Skills · 435 case (a `same_entity_as` reference to a sub-skill
+  folder that isn't a separate repo at all), plus a negative control
+  proving a within-label `same_entity_as` reference (used for duplicate
+  collapsing) doesn't get mistaken for a cross-label overlap. See
+  "Proof" above — 42/42 checks, up from 35.
 - **2-3 weeks**: a real end-to-end demonstration feeding this module
   actual `gh api` star-count lookups (this session has no push-capable
   GitHub credentials to call that API directly, the same restriction

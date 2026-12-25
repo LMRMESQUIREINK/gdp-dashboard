@@ -10776,6 +10776,33 @@ yourself every time.
   the same two findings the in-process tests do. 29/29 tests pass (22
   original + 7 new), zero regression on the pre-existing suite. No bug
   found in this round's wiring, stated plainly rather than manufactured.
+- **Within-a-week move on `label-referent-resolver`: `find_cross_label_
+  overlaps` extended to flag a `same_entity_as` relationship across
+  labels, not just `subset_of`**, per direct request. `OverlapFinding`
+  gained a `relationship` field naming which of the two was found —
+  `subset_of` says a separate, smaller project is a curated subset of
+  the other; `same_entity_as` says there is no second project at all,
+  just the identical repository listed under a different descriptive
+  name — a real distinction worth keeping, not a cosmetic rename.
+  Proven against the real Google Workspace CLI / Claude Skills · 435
+  case from the same round this module was built from: "Executive
+  assistant"'s own real candidate set (the official `googleworkspace/
+  cli`, a near-exact 32,894-star match; a `google-workspace-cli`
+  sub-skill folder that isn't a separate repo at all but part of
+  `alirezarezvani/claude-skills`; a genuinely unrelated 13-star project)
+  stays `AMBIGUOUS_MANY_CANDIDATES` as before, and the new code path
+  correctly reports a `same_entity_as` overlap against "The C-suite"'s
+  own `alirezarezvani/claude-skills` match — a second real cross-label
+  overlap finding, distinct from the PM-Skills/`subset_of` one already
+  proven. A dedicated negative-control test confirms a within-label
+  `same_entity_as` reference (used elsewhere to collapse two aggregator
+  readings of one repo before judging ambiguity) is never mistaken for
+  a cross-label overlap — only a reference crossing into a *different*
+  label's own matched project counts. 42/42 tests pass (up from 35),
+  re-synced unmodified into `/builds/listicle-integrity-checker/` with
+  its own 29/29 suite re-confirmed unaffected (that build never calls
+  `find_cross_label_overlaps`). No bug found in this round's extension,
+  stated plainly rather than manufactured.
 
 ---
 

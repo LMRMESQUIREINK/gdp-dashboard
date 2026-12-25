@@ -239,6 +239,13 @@ class OverlapFinding:
     label_a: str
     label_b: str
     shared_project: str
+    # "subset_of" (a separate, smaller project explicitly described as a
+    # curated subset/fork of the other) or "same_entity_as" (not a
+    # separate project at all -- the identical real repository, just
+    # found and listed under a different descriptive name). Kept
+    # distinct because they're different claims about the source
+    # material, not just different field names.
+    relationship: str
     explanation: str
 
 
@@ -246,34 +253,59 @@ def find_cross_label_overlaps(
     resolutions: dict[str, ReferentResolution],
 ) -> list[OverlapFinding]:
     """Scan several labels' resolutions for a candidate under one label
-    that the caller has marked (`subset_of`) as part of the SAME real
-    project matched for a different label -- a cross-label overlap risk:
-    two roles in one org chart or table potentially drawing from one
-    shared underlying source without saying so, each given its own
-    separate, unreconciled star-count claim."""
+    that the caller has marked -- via `subset_of` OR `same_entity_as` --
+    as connected to the SAME real project matched for a DIFFERENT label
+    -- a cross-label overlap risk: two roles in one org chart or table
+    potentially drawing from one shared underlying source without saying
+    so, each given its own separate, unreconciled star-count claim.
+
+    The two relationship kinds are checked identically but reported
+    distinctly: `subset_of` says a separate, smaller project is a
+    curated subset of the other; `same_entity_as` says there is no
+    second project at all -- it is the identical repository, just
+    listed under a different descriptive name in this label's own
+    candidate search. A within-label `same_entity_as` reference (used
+    elsewhere by `_collapse_duplicates` to merge two aggregator readings
+    of the same repo before judging ambiguity) is not reported here --
+    only a reference crossing into a DIFFERENT label's own matched
+    project counts as an overlap.
+    """
     findings: list[OverlapFinding] = []
     by_label_matched = {
         label: res.matched_candidate.name
         for label, res in resolutions.items()
         if res.matched_candidate is not None
     }
+    relation_phrases = {
+        "subset_of": "is explicitly described as a subset of {target!r}",
+        "same_entity_as": (
+            "is the same real repository as {target!r}, just listed under "
+            "a different descriptive name"
+        ),
+    }
     for label, res in resolutions.items():
         for cand in res.candidates:
-            if cand.subset_of is None:
-                continue
-            for other_label, other_matched in by_label_matched.items():
-                if other_label == label:
+            for relationship, target_name in (
+                ("subset_of", cand.subset_of),
+                ("same_entity_as", cand.same_entity_as),
+            ):
+                if target_name is None:
                     continue
-                if cand.subset_of == other_matched:
+                for other_label, other_matched in by_label_matched.items():
+                    if other_label == label:
+                        continue
+                    if target_name != other_matched:
+                        continue
+                    phrase = relation_phrases[relationship].format(target=other_matched)
                     findings.append(
                         OverlapFinding(
                             label_a=label,
                             label_b=other_label,
                             shared_project=other_matched,
+                            relationship=relationship,
                             explanation=(
                                 f"{label!r} includes a candidate ({cand.name}) "
-                                f"that is explicitly described as a subset of "
-                                f"{other_matched!r}, which is also the matched "
+                                f"that {phrase}, which is also the matched "
                                 f"project for {other_label!r}. The two labels "
                                 "may draw from one shared underlying project, "
                                 "each carrying its own separate, unreconciled "

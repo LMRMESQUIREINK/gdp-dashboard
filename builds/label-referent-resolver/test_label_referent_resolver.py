@@ -239,6 +239,84 @@ def test_pm_skills_is_ambiguous_and_overlaps_claude_skills_435():
             "overlap names the shared project",
             overlaps[0].shared_project == "alirezarezvani/claude-skills",
         )
+        check(
+            "overlap relationship is subset_of",
+            overlaps[0].relationship == "subset_of",
+            detail=overlaps[0].relationship,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Case 9: a SECOND, distinct cross-label overlap via `same_entity_as`
+# rather than `subset_of` -- "Executive assistant" / Google Workspace CLI
+# (claimed 33,000) surfaces a real candidate that is not a separate
+# project at all: a `google-workspace-cli` sub-skill folder living
+# *inside* the exact same `alirezarezvani/claude-skills` marketplace
+# repo independently matched for "The C-suite" above. Generalizes
+# find_cross_label_overlaps to catch this shape too, not just subset_of.
+# ---------------------------------------------------------------------------
+
+def test_google_workspace_cli_overlaps_claude_skills_435_via_same_entity_as():
+    exec_candidates = [
+        Candidate("googleworkspace/cli", 32_894, note="official, near-exact match"),
+        Candidate(
+            "google-workspace-cli (sub-skill folder)",
+            note="a sub-skill folder inside alirezarezvani/claude-skills, not a separate repo",
+            same_entity_as="alirezarezvani/claude-skills",
+        ),
+        Candidate("andmarios/google-workspace-skill", 13, note="genuinely unrelated, tiny"),
+    ]
+    exec_res = resolve_label_referent("Executive assistant", 33_000, exec_candidates)
+    check(
+        "google-workspace-cli stays ambiguous despite a close match",
+        exec_res.verdict is Verdict.AMBIGUOUS_MANY_CANDIDATES,
+        detail=str(exec_res.verdict),
+    )
+
+    csuite_res = resolve_label_referent(
+        "The C-suite", 31_000, [Candidate("alirezarezvani/claude-skills", None)]
+    )
+
+    overlaps = find_cross_label_overlaps(
+        {"Executive assistant": exec_res, "The C-suite": csuite_res}
+    )
+    check("same_entity_as overlap detected", len(overlaps) == 1, detail=str(overlaps))
+    if overlaps:
+        check(
+            "overlap names the right pair",
+            overlaps[0].label_a == "Executive assistant"
+            and overlaps[0].label_b == "The C-suite",
+        )
+        check(
+            "overlap names the shared project",
+            overlaps[0].shared_project == "alirezarezvani/claude-skills",
+        )
+        check(
+            "overlap relationship is same_entity_as, not subset_of",
+            overlaps[0].relationship == "same_entity_as",
+            detail=overlaps[0].relationship,
+        )
+
+
+def test_within_label_same_entity_as_is_not_reported_as_a_cross_label_overlap():
+    # same_entity_as used WITHIN one label's own candidate list (to
+    # collapse two aggregator readings of the identical repo, per
+    # test_same_entity_collapse_resolves_to_one above) must not also be
+    # reported as a cross-label overlap just because it happens to name
+    # a project string -- only a reference crossing into a DIFFERENT
+    # label's own matched project counts.
+    candidates = [
+        Candidate("owner/repo", 50_000, note="aggregator A"),
+        Candidate(
+            "owner/repo (mirror listing)",
+            48_000,
+            note="aggregator B",
+            same_entity_as="owner/repo",
+        ),
+    ]
+    res = resolve_label_referent("Solo role", 50_500, candidates)
+    overlaps = find_cross_label_overlaps({"Solo role": res})
+    check("no spurious within-label overlap", overlaps == [], detail=str(overlaps))
 
 
 # ---------------------------------------------------------------------------
@@ -333,6 +411,8 @@ if __name__ == "__main__":
     test_google_workspace_cli_is_ambiguous_despite_close_match()
     test_claude_skills_435_resolves_uniquely()
     test_pm_skills_is_ambiguous_and_overlaps_claude_skills_435()
+    test_google_workspace_cli_overlaps_claude_skills_435_via_same_entity_as()
+    test_within_label_same_entity_as_is_not_reported_as_a_cross_label_overlap()
     test_no_candidates_found()
     test_no_claim_given_still_resolves()
     test_overstatement_direction()
