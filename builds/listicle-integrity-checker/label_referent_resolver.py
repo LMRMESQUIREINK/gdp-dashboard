@@ -240,9 +240,13 @@ class OverlapFinding:
     label_b: str
     shared_project: str
     # "subset_of" (a separate, smaller project explicitly described as a
-    # curated subset/fork of the other) or "same_entity_as" (not a
+    # curated subset/fork of the other), "same_entity_as" (not a
     # separate project at all -- the identical real repository, just
-    # found and listed under a different descriptive name). Kept
+    # found and listed under a different descriptive name, per one
+    # label's own candidate annotation), or "shares_matched_project"
+    # (no candidate annotation needed at all -- two labels' own
+    # UNIQUELY_IDENTIFIED resolutions landed on the literal identical
+    # repo, found directly from the resolutions themselves). Kept
     # distinct because they're different claims about the source
     # material, not just different field names.
     relationship: str
@@ -252,23 +256,35 @@ class OverlapFinding:
 def find_cross_label_overlaps(
     resolutions: dict[str, ReferentResolution],
 ) -> list[OverlapFinding]:
-    """Scan several labels' resolutions for a candidate under one label
-    that the caller has marked -- via `subset_of` OR `same_entity_as` --
-    as connected to the SAME real project matched for a DIFFERENT label
-    -- a cross-label overlap risk: two roles in one org chart or table
-    potentially drawing from one shared underlying source without saying
-    so, each given its own separate, unreconciled star-count claim.
+    """Scan several labels' resolutions for a shared-project overlap, two
+    ways:
 
-    The two relationship kinds are checked identically but reported
-    distinctly: `subset_of` says a separate, smaller project is a
-    curated subset of the other; `same_entity_as` says there is no
-    second project at all -- it is the identical repository, just
-    listed under a different descriptive name in this label's own
-    candidate search. A within-label `same_entity_as` reference (used
-    elsewhere by `_collapse_duplicates` to merge two aggregator readings
-    of the same repo before judging ambiguity) is not reported here --
-    only a reference crossing into a DIFFERENT label's own matched
-    project counts as an overlap.
+    1. A candidate under one label that the caller has marked -- via
+       `subset_of` OR `same_entity_as` -- as connected to the SAME real
+       project matched for a DIFFERENT label. The two relationship kinds
+       are checked identically but reported distinctly: `subset_of` says
+       a separate, smaller project is a curated subset of the other;
+       `same_entity_as` says there is no second project at all -- it is
+       the identical repository, just listed under a different
+       descriptive name in this label's own candidate search. A
+       within-label `same_entity_as` reference (used elsewhere by
+       `_collapse_duplicates` to merge two aggregator readings of the
+       same repo before judging ambiguity) is not reported here -- only
+       a reference crossing into a DIFFERENT label's own matched project
+       counts as an overlap.
+    2. Two (or more) labels whose own `matched_candidate.name` is
+       literally identical -- e.g. three different org-chart roles that
+       each resolve, independently and without any candidate annotation,
+       to the exact same single repo (a monorepo bundling several
+       named sub-products under one shared star count). Reported as
+       `shares_matched_project`, deduplicated so an unordered pair is
+       reported once, not twice.
+
+    A cross-label overlap is a real risk worth surfacing either way: two
+    roles in one org chart or table potentially drawing from one shared
+    underlying source without saying so, each given its own separate,
+    unreconciled star-count claim (or, for case 2, the SAME star count
+    silently backing several different claimed roles at once).
     """
     findings: list[OverlapFinding] = []
     by_label_matched = {
@@ -276,6 +292,33 @@ def find_cross_label_overlaps(
         for label, res in resolutions.items()
         if res.matched_candidate is not None
     }
+
+    # Case 2: direct shared-match detection, no candidate annotation needed.
+    matched_to_labels: dict[str, list[str]] = {}
+    for label, matched_name in by_label_matched.items():
+        matched_to_labels.setdefault(matched_name, []).append(label)
+    for matched_name, labels_sharing_it in matched_to_labels.items():
+        if len(labels_sharing_it) < 2:
+            continue
+        for i, label_a in enumerate(labels_sharing_it):
+            for label_b in labels_sharing_it[i + 1 :]:
+                findings.append(
+                    OverlapFinding(
+                        label_a=label_a,
+                        label_b=label_b,
+                        shared_project=matched_name,
+                        relationship="shares_matched_project",
+                        explanation=(
+                            f"{label_a!r} and {label_b!r} both resolve, "
+                            f"independently, to the exact same project "
+                            f"({matched_name!r}) -- the same real star "
+                            "count backs both claimed roles at once, with "
+                            "no cross-reference between them stated."
+                        ),
+                    )
+                )
+
+    # Case 1: candidate-field (subset_of / same_entity_as) cross-reference.
     relation_phrases = {
         "subset_of": "is explicitly described as a subset of {target!r}",
         "same_entity_as": (

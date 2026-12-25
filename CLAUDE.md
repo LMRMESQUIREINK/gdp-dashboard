@@ -10803,6 +10803,40 @@ yourself every time.
   its own 29/29 suite re-confirmed unaffected (that build never calls
   `find_cross_label_overlaps`). No bug found in this round's extension,
   stated plainly rather than manufactured.
+- **2-3-week move on `label-referent-resolver`: the complete, single
+  12-role verdict table, done — not live `gh api`.** Per direct
+  request. Live star-count lookups against the 12 external repos were
+  tried and declined for the same reason `curriculum-link-auditor`
+  already stated: this session's GitHub access is scoped to one repo,
+  and minting push-capable credentials to 12 unrelated repos just to
+  read star counts is disproportionate. Web search — this project's
+  standing substitute for exactly this situation — completed the
+  remaining 4 of 12 rows instead. `build_full_verdict_table.py`:
+  "Sales team"/"Support desk"/"Legal desk" (all "Anthropic plugin /
+  OFFICIAL," no numeric claim) each resolve uniquely to the identical
+  single repo, `anthropics/knowledge-work-plugins` (~37,624 stars, OSS
+  Charts, dated Dec 5 2026); "Company brain" / "Obsidian Skills"
+  (claimed 59k) resolves `AMBIGUOUS_MANY_CANDIDATES` despite a
+  near-exact match to the real official `obsidianmd/obsidian-skills`
+  (~59,800) — the same lesson as the earlier Google Workspace CLI
+  finding, now reproduced a second time: a dominant near-exact-match
+  candidate doesn't by itself resolve a bare label when other
+  genuinely distinct, if tiny, real repos also answer to it. **A real
+  gap found purely by completing the table**: three labels resolving
+  to the literal identical repo is a shape `find_cross_label_overlaps`
+  couldn't detect before — its two existing relationship kinds both
+  need a caller-supplied `subset_of`/`same_entity_as` candidate
+  annotation, but here three labels' own `matched_candidate.name`
+  values are simply, directly equal, no annotation needed to see it.
+  Added a third relationship kind, `shares_matched_project`, grouping
+  resolutions by their matched project directly, deduplicated so 3
+  labels sharing one match produce exactly 3 unordered pairs, not 6 —
+  found and correctly reported on the first real run, for 5 total
+  overlap findings across all 12 roles (the 3 new + the 2 already
+  proven). 33/33 new tests pass (75/75 total across the whole build,
+  up from 42); `listicle-integrity-checker`'s 29/29 re-confirmed
+  unaffected. No bug found in this round's extension, stated plainly
+  rather than manufactured.
 
 ---
 
