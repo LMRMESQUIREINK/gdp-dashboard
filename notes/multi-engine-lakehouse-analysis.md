@@ -152,13 +152,35 @@ including one real bug found and fixed in this round's own test assertion
 
 ## Three suggested next moves
 
-1. **Same-day** — a third check operationalizing the book's own v2/v3
-   feature-compliance warning ("not every vendor that claims v2 support
-   actually supports every feature in v2") as a `check_spec_feature_
-   coverage(claimed_version, implemented_features)` function, reusing this
-   project's existing `self-pitch-fact-check.check_completeness_claims()`
-   shape (a claimed-complete item checked against a real per-item status
-   list) rather than inventing a parallel mechanism.
+1. **Same-day — done.** Built `check_spec_feature_coverage(claimed_version,
+   implemented_features, check_write_path=False)` in
+   `/builds/iceberg-interop-gap-checker/iceberg_interop_gap_checker.py`,
+   operationalizing the book's own v2/v3 feature-compliance warning ("not
+   every vendor that claims v2 support... actually supports every feature
+   in v2") by reusing the exact claimed-item-vs-authoritative-status shape
+   already established by `/builds/self-pitch-fact-check/
+   check_completeness_claims()`, rather than inventing a parallel
+   mechanism. Checks each of the book's own named v2 (equality-delete read/
+   write, `nan_value_counts`, `fixed(L)`, `uuid`) or v3 (VARIANT, deletion-
+   vector read/write, row lineage, nanosecond timestamps, geography/
+   geometry types) features against a real per-feature implementation dict,
+   reporting `MATCHES_CLAIM`/`OVERSTATED`/`NOT_DOCUMENTED` per feature — the
+   third state distinguishing "confirmed not implemented" from "the
+   engine's own compliance matrix never addresses this feature at all,"
+   the same three-state discipline already used for IRC's undocumented
+   direction. Also operationalizes the book's one named strict rule: a
+   `check_write_path=True` call applies row lineage as the single
+   non-negotiable requirement for a legitimate v3 *write*-support claim,
+   independent of whether every other v3 feature checks out. One real
+   miscount caught and fixed before shipping: the book names 4 conceptual
+   v2 gaps and 6 conceptual v3 additions, but it also explicitly
+   distinguishes equality-delete read support from write support (and the
+   same real distinction applies to deletion vectors) — so the real key
+   counts are 5 and 7, not a bare 4 and 6; a first-draft test assertion
+   miscounted this and was corrected, not the module. Added a `spec`
+   subcommand to `gap_cli.py` and 22 new test assertions (58/58 total, up
+   from 36) reproducing the book's own named gaps as fixtures. Full writeup
+   in the build's own README.
 2. **Within a week** — a real Iceberg `metadata.json` reader (pure JSON, no
    Avro needed for the table-metadata file itself) that extracts the real
    `schema`/`properties`/`current-schema-id` fields from an actual table

@@ -18,6 +18,19 @@ and What Isn't" (Snowflake, Jason Hughes / Jim Lebonitte, dated 2026-08-28):
    real-world examples -- Databricks Unity Catalog (inbound only), AWS Glue
    (both), AWS S3 Tables (inbound documented, outbound undocumented) -- show a
    vendor can satisfy one direction while a blanket "supports Iceberg REST
+
+3. Spec-version feature coverage: the book's own warning that "not every
+   vendor that claims v2 support... actually supports every feature in v2"
+   and "v3 is likewise not all-or-nothing across the ecosystem" -- claiming a
+   spec version implicitly claims every named feature within it, but engines
+   routinely implement the baseline and skip specific features. Reuses the
+   exact per-item claimed-vs-authoritative-status shape this project's own
+   `/builds/self-pitch-fact-check/check_completeness_claims()` already
+   established, rather than inventing a parallel mechanism. Also
+   operationalizes the book's one named strict rule: writing row lineage is
+   the one non-negotiable requirement for a legitimate v3 write-support
+   claim ("there is one strict requirement for being able to claim writing
+   support for v3 tables, and that is writing row lineage").
    Catalog APIs" marketing claim implies both.
 
 Neither check tries to parse real Iceberg metadata.json/Avro manifest files --
@@ -233,4 +246,161 @@ def check_irc_bidirectional_compliance(
         vended_credentials_consumed=vended_credentials_consumed,
         gap_description=_VERDICT_GAP_DESCRIPTIONS[verdict],
         credential_vending_gap=credential_gap,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 3. Spec-version feature coverage
+# ---------------------------------------------------------------------------
+
+# The specific named features the book calls out per spec version: 4
+# conceptual v2 gaps and 6 conceptual v3 additions, the book's own worked
+# examples. Equality deletes (v2) and deletion vectors (v3) are each split
+# into separate read/write keys here, since the book itself distinguishes
+# read support from write support for both ("some engines still don't
+# support writing them, and some don't support reading them") -- so the
+# real key counts below are 5 and 7, not a bare 4 and 6. The real Iceberg
+# spec defines other features too; these are only the ones this project can
+# cite directly against the book's own text.
+KNOWN_SPEC_FEATURES = {
+    "v2": (
+        "equality_deletes_write",
+        "equality_deletes_read",
+        "nan_value_counts",
+        "fixed_l_type",
+        "uuid_type",
+    ),
+    "v3": (
+        "variant_type",
+        "deletion_vectors_read",
+        "deletion_vectors_write",
+        "row_lineage",
+        "nanosecond_timestamps",
+        "geography_type",
+        "geometry_type",
+    ),
+}
+
+# The book's one named strict rule: of all the v3 features, row lineage is
+# the single non-negotiable requirement for a legitimate v3 WRITE-support
+# claim -- not merely a feature among several that might be missing.
+V3_STRICT_WRITE_REQUIREMENT = "row_lineage"
+
+
+class SpecFeatureVerdict(str, Enum):
+    MATCHES_CLAIM = "matches_claim"
+    OVERSTATED = "overstated"
+    NOT_DOCUMENTED = "not_documented"
+
+
+@dataclass(frozen=True)
+class SpecFeatureCheckResult:
+    feature: str
+    verdict: SpecFeatureVerdict
+    implemented: Optional[bool]
+    explanation: str
+
+
+@dataclass(frozen=True)
+class SpecFeatureCoverageReport:
+    claimed_version: str
+    results: list
+    strict_write_requirement_met: Optional[bool]
+
+    @property
+    def full_coverage(self) -> bool:
+        return all(r.verdict == SpecFeatureVerdict.MATCHES_CLAIM for r in self.results)
+
+    @property
+    def overstated_features(self) -> list:
+        return [r.feature for r in self.results if r.verdict == SpecFeatureVerdict.OVERSTATED]
+
+    @property
+    def not_documented_features(self) -> list:
+        return [r.feature for r in self.results if r.verdict == SpecFeatureVerdict.NOT_DOCUMENTED]
+
+
+def check_spec_feature_coverage(
+    claimed_version: str,
+    implemented_features: dict,
+    check_write_path: bool = False,
+) -> SpecFeatureCoverageReport:
+    """
+    Operationalizes the book's own warning: "Not every vendor that claims v2
+    support, for instance, actually supports every feature in v2... and v3
+    is likewise not all-or-nothing across the ecosystem." Claiming a spec
+    version implicitly claims every named feature within it -- this reuses
+    the exact claimed-item-vs-authoritative-status shape already established
+    by /builds/self-pitch-fact-check/check_completeness_claims(), rather than
+    inventing a parallel mechanism.
+
+    claimed_version: "v2" or "v3" -- the version level a vendor/engine
+        claims to support.
+    implemented_features: dict mapping a feature name (from
+        KNOWN_SPEC_FEATURES[claimed_version]) to True (confirmed
+        implemented), False (confirmed NOT implemented), or simply absent
+        (the engine's own documentation never addresses this specific
+        feature either way -- distinct from a confirmed gap, matching this
+        module's existing three-state discipline for IRC compliance).
+    check_write_path: when True and claimed_version == "v3", also apply the
+        book's one named strict rule -- a v3 write-support claim is invalid
+        unless row lineage is confirmed implemented, regardless of whether
+        every other v3 feature checks out. Left off by default since not
+        every v3 claim is a write-support claim (the book's own distinction
+        between "supports v3" generally and the specific row-lineage write
+        requirement).
+    """
+    if claimed_version not in KNOWN_SPEC_FEATURES:
+        raise ValueError(
+            f"claimed_version must be one of {sorted(KNOWN_SPEC_FEATURES)}, got {claimed_version!r}"
+        )
+
+    results = []
+    for feature in KNOWN_SPEC_FEATURES[claimed_version]:
+        implemented = implemented_features.get(feature)
+        if implemented is None:
+            results.append(
+                SpecFeatureCheckResult(
+                    feature=feature,
+                    verdict=SpecFeatureVerdict.NOT_DOCUMENTED,
+                    implemented=None,
+                    explanation=(
+                        f"'{feature}' is a real {claimed_version} spec feature, but this "
+                        "engine's own documentation never addresses it either way. "
+                        "Claiming compliance on a feature matrix is not the same as "
+                        "passing the full spec."
+                    ),
+                )
+            )
+        elif implemented:
+            results.append(
+                SpecFeatureCheckResult(
+                    feature=feature,
+                    verdict=SpecFeatureVerdict.MATCHES_CLAIM,
+                    implemented=True,
+                    explanation=f"'{feature}' is confirmed implemented, matching the {claimed_version} claim.",
+                )
+            )
+        else:
+            results.append(
+                SpecFeatureCheckResult(
+                    feature=feature,
+                    verdict=SpecFeatureVerdict.OVERSTATED,
+                    implemented=False,
+                    explanation=(
+                        f"Claims {claimed_version} support, but '{feature}' is "
+                        "confirmed NOT implemented -- a real gap between the "
+                        f"claim and what's actually supported."
+                    ),
+                )
+            )
+
+    strict_met: Optional[bool] = None
+    if check_write_path and claimed_version == "v3":
+        strict_met = implemented_features.get(V3_STRICT_WRITE_REQUIREMENT) is True
+
+    return SpecFeatureCoverageReport(
+        claimed_version=claimed_version,
+        results=results,
+        strict_write_requirement_met=strict_met,
     )

@@ -6,6 +6,8 @@ Usage:
     gap_cli.py stats --columns col_a,col_b,... [--property-override N] [--filter-columns col_x,col_y]
     gap_cli.py irc --inbound true|false|unknown --outbound true|false|unknown
                     [--vended-produced true|false] [--vended-consumed true|false]
+    gap_cli.py spec --claimed-version v2|v3 --implemented feat1=true,feat2=false
+                     [--check-write-path]
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from iceberg_interop_gap_checker import (
     COLUMN_STATS_PROPERTY_KEY,
     check_column_stats_coverage,
     check_irc_bidirectional_compliance,
+    check_spec_feature_coverage,
 )
 
 
@@ -63,6 +66,37 @@ def _cmd_irc(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_spec(args: argparse.Namespace) -> int:
+    implemented = {}
+    if args.implemented:
+        for pair in args.implemented.split(","):
+            if not pair:
+                continue
+            key, _, value = pair.partition("=")
+            implemented[key] = _parse_tristate(value)
+
+    report = check_spec_feature_coverage(
+        args.claimed_version,
+        implemented,
+        check_write_path=args.check_write_path,
+    )
+
+    print(f"claimed_version: {report.claimed_version}")
+    for r in report.results:
+        print(f"  {r.feature}: {r.verdict.value} (implemented={r.implemented})")
+    print(f"full_coverage: {report.full_coverage}")
+    if report.overstated_features:
+        print(f"overstated_features: {', '.join(report.overstated_features)}")
+    if report.not_documented_features:
+        print(f"not_documented_features: {', '.join(report.not_documented_features)}")
+    if report.strict_write_requirement_met is not None:
+        print(f"strict_write_requirement_met: {report.strict_write_requirement_met}")
+
+    if report.strict_write_requirement_met is False:
+        return 1
+    return 1 if report.overstated_features else 0
+
+
 def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Iceberg multi-engine interoperability gap checks")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -79,6 +113,20 @@ def _main(argv=None) -> int:
     irc.add_argument("--vended-produced", default=None, help="true/false")
     irc.add_argument("--vended-consumed", default=None, help="true/false")
     irc.set_defaults(func=_cmd_irc)
+
+    spec = sub.add_parser("spec", help="check spec-version feature coverage")
+    spec.add_argument("--claimed-version", required=True, choices=["v2", "v3"])
+    spec.add_argument(
+        "--implemented",
+        default="",
+        help="comma-separated feature=true/false pairs; omitted features read as not_documented",
+    )
+    spec.add_argument(
+        "--check-write-path",
+        action="store_true",
+        help="also apply the book's strict row-lineage-for-v3-writes rule",
+    )
+    spec.set_defaults(func=_cmd_spec)
 
     args = parser.parse_args(argv)
     return args.func(args)

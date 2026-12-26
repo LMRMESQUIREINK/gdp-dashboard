@@ -15,9 +15,13 @@ from pathlib import Path
 
 from iceberg_interop_gap_checker import (
     DEFAULT_MAX_INFERRED_COLUMN_DEFAULTS,
+    KNOWN_SPEC_FEATURES,
+    V3_STRICT_WRITE_REQUIREMENT,
     IrcComplianceVerdict,
+    SpecFeatureVerdict,
     check_column_stats_coverage,
     check_irc_bidirectional_compliance,
+    check_spec_feature_coverage,
 )
 
 _THIS_DIR = Path(__file__).resolve().parent
@@ -178,6 +182,124 @@ check("confirmed unsupported both ways: verdict is NEITHER", _report.verdict is 
 
 
 # ---------------------------------------------------------------------------
+# check_spec_feature_coverage -- the book's own v2/v3 feature-coverage warning
+# ---------------------------------------------------------------------------
+
+# The book names 4 conceptual v2 gaps (equality deletes, nan_value_counts,
+# fixed(L), uuid) and 6 conceptual v3 additions (VARIANT, nanosecond
+# timestamps, geography, geometry, deletion vectors, row lineage) -- but it
+# also explicitly distinguishes equality-delete READ support from WRITE
+# support ("some engines still don't support writing them, and some don't
+# support reading them"), the same real distinction deletion vectors need
+# (v3 adds them as "a more efficient mechanism for row-level deletes," with
+# both directions implied). Splitting those two concepts into their own
+# read/write keys is this module's own choice, not a miscount against the
+# book's prose -- so the real key counts are 5 and 7, not a bare 4 and 6.
+check(
+    "KNOWN_SPEC_FEATURES has 5 v2 keys (4 named concepts, equality deletes split read/write)",
+    len(KNOWN_SPEC_FEATURES["v2"]) == 5,
+)
+check(
+    "KNOWN_SPEC_FEATURES has 7 v3 keys (6 named concepts, deletion vectors split read/write)",
+    len(KNOWN_SPEC_FEATURES["v3"]) == 7,
+)
+check(
+    "row_lineage is the strict write requirement",
+    V3_STRICT_WRITE_REQUIREMENT == "row_lineage",
+)
+
+# An engine claiming v2 that genuinely implements all four named features:
+# full coverage, matching the claim.
+_v2_full = {f: True for f in KNOWN_SPEC_FEATURES["v2"]}
+_report = check_spec_feature_coverage("v2", _v2_full)
+check("full v2 implementation: full_coverage is True", _report.full_coverage is True)
+check("full v2 implementation: no overstated features", _report.overstated_features == [])
+check("full v2 implementation: no not_documented features", _report.not_documented_features == [])
+
+# The book's own named gap: a vendor claims v2 but doesn't actually support
+# equality deletes (read or write), nan_value_counts, or the fixed(L)/uuid
+# types -- some real engines genuinely lack these per the book's own text.
+_v2_partial = dict(_v2_full)
+_v2_partial["equality_deletes_write"] = False
+_v2_partial["nan_value_counts"] = False
+_report = check_spec_feature_coverage("v2", _v2_partial)
+check(
+    "partial v2 implementation: full_coverage is False",
+    _report.full_coverage is False,
+)
+check(
+    "partial v2 implementation: exactly the two false features are overstated",
+    sorted(_report.overstated_features) == sorted(["equality_deletes_write", "nan_value_counts"]),
+)
+check(
+    "partial v2 implementation: the still-true features are MATCHES_CLAIM",
+    all(
+        r.verdict == SpecFeatureVerdict.MATCHES_CLAIM
+        for r in _report.results
+        if r.feature not in ("equality_deletes_write", "nan_value_counts")
+    ),
+)
+
+# An engine's own compliance matrix that never addresses a feature at all,
+# distinct from a confirmed gap -- the same three-state discipline already
+# used for IRC's undocumented direction.
+_v2_silent = {f: True for f in KNOWN_SPEC_FEATURES["v2"]}
+del _v2_silent["uuid_type"]
+_report = check_spec_feature_coverage("v2", _v2_silent)
+check(
+    "a feature never mentioned in the engine's own matrix reads NOT_DOCUMENTED, not OVERSTATED",
+    _report.not_documented_features == ["uuid_type"] and _report.overstated_features == [],
+)
+check(
+    "NOT_DOCUMENTED is distinct from full coverage",
+    _report.full_coverage is False,
+)
+
+# The book's one named strict rule: a v3 WRITE-support claim is invalid
+# without row lineage, regardless of every other v3 feature checking out.
+_v3_no_row_lineage = {f: True for f in KNOWN_SPEC_FEATURES["v3"]}
+_v3_no_row_lineage["row_lineage"] = False
+_report = check_spec_feature_coverage("v3", _v3_no_row_lineage, check_write_path=True)
+check(
+    "v3 write claim without row lineage: strict_write_requirement_met is False",
+    _report.strict_write_requirement_met is False,
+)
+check(
+    "v3 write claim without row lineage: row_lineage is also reported as a plain overstated feature",
+    _report.overstated_features == ["row_lineage"],
+)
+
+# The same v3 feature set, with row lineage genuinely implemented: the
+# strict rule is satisfied, and nothing else is wrong.
+_v3_full = {f: True for f in KNOWN_SPEC_FEATURES["v3"]}
+_report = check_spec_feature_coverage("v3", _v3_full, check_write_path=True)
+check(
+    "v3 write claim with row lineage present: strict_write_requirement_met is True",
+    _report.strict_write_requirement_met is True,
+)
+check("v3 write claim with row lineage present: full_coverage is True", _report.full_coverage is True)
+
+# check_write_path defaults to off -- a plain v3 read-support claim (the
+# book's own distinction) never evaluates the strict write rule at all.
+_report = check_spec_feature_coverage("v3", _v3_no_row_lineage)
+check(
+    "without check_write_path, the strict rule is never evaluated (None, not False)",
+    _report.strict_write_requirement_met is None,
+)
+check(
+    "without check_write_path, row_lineage is still reported as a plain overstated feature",
+    _report.overstated_features == ["row_lineage"],
+)
+
+# An unrecognized claimed_version is a caller error, not a silent no-op.
+try:
+    check_spec_feature_coverage("v1", {})
+    check("an unrecognized claimed_version raises ValueError", False)
+except ValueError:
+    check("an unrecognized claimed_version raises ValueError", True)
+
+
+# ---------------------------------------------------------------------------
 # Real CLI subprocess round trip
 # ---------------------------------------------------------------------------
 
@@ -228,6 +350,33 @@ check("real CLI subprocess (irc) with an undocumented direction exits 0", _resul
 check(
     "real CLI subprocess (irc) with undocumented outbound reports the three-state verdict",
     "inbound_confirmed_outbound_undocumented" in _result.stdout,
+)
+
+_result = _run_cli(
+    [
+        "spec",
+        "--claimed-version", "v2",
+        "--implemented", "equality_deletes_write=true,equality_deletes_read=true,nan_value_counts=true,fixed_l_type=true,uuid_type=true",
+    ]
+)
+check("real CLI subprocess (spec, full v2 coverage) exits 0", _result.returncode == 0)
+check("real CLI subprocess (spec, full v2 coverage) reports full_coverage: True", "full_coverage: True" in _result.stdout)
+
+_result = _run_cli(
+    [
+        "spec",
+        "--claimed-version", "v3",
+        "--implemented", "row_lineage=false",
+        "--check-write-path",
+    ]
+)
+check(
+    "real CLI subprocess (spec, v3 write claim missing row_lineage) exits 1",
+    _result.returncode == 1,
+)
+check(
+    "real CLI subprocess (spec, v3 write claim missing row_lineage) reports strict_write_requirement_met: False",
+    "strict_write_requirement_met: False" in _result.stdout,
 )
 
 

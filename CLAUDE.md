@@ -11175,6 +11175,35 @@ yourself every time.
   bucket or binary manifest-path rewriting), and the five FGAC approaches/
   full business-logic chapter (judgment-call architecture decisions, not
   facts a deterministic checker could evaluate).
+- **Same-day next-move on `/builds/iceberg-interop-gap-checker/` done**:
+  `check_spec_feature_coverage(claimed_version, implemented_features,
+  check_write_path=False)` operationalizes the book's own v2/v3 feature-
+  compliance warning ("not every vendor that claims v2 support... actually
+  supports every feature in v2") by reusing this project's existing
+  `self-pitch-fact-check.check_completeness_claims()` shape (a claimed-
+  complete item checked against a real per-item status list) rather than
+  inventing a parallel mechanism — checking each of the book's own named
+  v2 (equality-delete read/write, `nan_value_counts`, `fixed(L)`, `uuid`)
+  or v3 (VARIANT, deletion-vector read/write, row lineage, nanosecond
+  timestamps, geography/geometry types) features against a real per-
+  feature implementation dict, with a `NOT_DOCUMENTED` state distinct from
+  a confirmed `OVERSTATED` gap — the same three-state discipline already
+  used for IRC's undocumented direction. Also operationalizes the book's
+  one named strict rule: a `check_write_path=True` call applies row
+  lineage as the single non-negotiable requirement for a legitimate v3
+  *write*-support claim, independent of whether every other v3 feature
+  checks out. **One real miscount caught and fixed before shipping**: the
+  book names 4 conceptual v2 gaps and 6 conceptual v3 additions, but it
+  also explicitly distinguishes equality-delete read support from write
+  support (and the same real distinction applies to deletion vectors) —
+  so the real key counts are 5 and 7, not a bare 4 and 6; a first-draft
+  test assertion miscounted this against the module's own correct
+  structure and was corrected, not the module. Added a `spec` subcommand
+  to `gap_cli.py` (same linter-exit-code convention as the rest of this
+  build) and 22 new test assertions (58/58 total, up from 36) reproducing
+  the book's own named v2/v3 gaps as real fixtures. README and
+  `/notes/multi-engine-lakehouse-analysis.md` both updated to mark this
+  next-move done and record the mechanism.
 
 ---
 

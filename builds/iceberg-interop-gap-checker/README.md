@@ -1,12 +1,12 @@
 # iceberg-interop-gap-checker
 
-Two standalone, dependency-free checks for two of the real, mechanically
-checkable gaps named in a 62-page Snowflake vendor ebook, "An Architect's
-Guide to Multi-Engine Lakehouses: What's Solved and What Isn't" (Jason
-Hughes / Jim Lebonitte, dated 2026-08-28). Full source analysis:
+Three standalone, dependency-free checks for real, mechanically checkable
+gaps named in a 62-page Snowflake vendor ebook, "An Architect's Guide to
+Multi-Engine Lakehouses: What's Solved and What Isn't" (Jason Hughes / Jim
+Lebonitte, dated 2026-08-28). Full source analysis:
 `/notes/multi-engine-lakehouse-analysis.md`.
 
-## Why these two, and not the rest of the book
+## Why these three, and not the rest of the book
 
 The book is dense with real, specific technical claims across four chapters
 (storage/catalog interoperability, business-logic interoperability,
@@ -39,6 +39,21 @@ needed:
    consuming vended credentials. A blanket "supports Iceberg REST Catalog
    APIs" marketing claim resolves neither axis.
 
+3. **Spec-version feature coverage** (added in a follow-up round) — the
+   book's own named warning: "Not every vendor that claims v2 support, for
+   instance, actually supports every feature in v2... and v3 is likewise not
+   all-or-nothing across the ecosystem." Claiming a spec version implicitly
+   claims every feature within it, but engines routinely implement the
+   baseline and skip specific features (the book names equality deletes,
+   `nan_value_counts`, `fixed(L)`/`uuid` types for v2; VARIANT, deletion
+   vectors, row lineage, nanosecond timestamps, geography/geometry types for
+   v3). Reuses the exact claimed-item-vs-authoritative-status shape this
+   project's own `/builds/self-pitch-fact-check/check_completeness_claims()`
+   already established, rather than inventing a parallel mechanism. Also
+   operationalizes the book's one named strict rule: row lineage is the
+   single non-negotiable requirement for a legitimate v3 *write*-support
+   claim.
+
 ## What was NOT built, and why
 
 - **Real Iceberg metadata.json / manifest-file parsing.** Table metadata JSON
@@ -56,6 +71,11 @@ needed:
   with specific mechanisms, but each is a judgment-call architecture decision
   (which FGAC approach fits a given workload) rather than a fact a caller
   could feed into a deterministic checker.
+- **The full real Iceberg spec feature list.** `check_spec_feature_coverage()`
+  only knows the specific v2/v3 features the book itself names as examples
+  (5 and 7 keys respectively — see the module's own comment on why that's
+  not a bare 4/6). It is not a complete reproduction of the Iceberg spec's
+  full feature set per version.
 
 ## Verification
 
@@ -97,7 +117,7 @@ verified directly, not taken on faith:
 
 ## Proof
 
-`test_iceberg_interop_gap_checker.py` — 36/36 assertions pass on the real
+`test_iceberg_interop_gap_checker.py` — 58/58 assertions pass on the real
 run, including:
 
 - The real documented default (100) checked directly, not hardcoded as an
@@ -137,10 +157,32 @@ problem is found), so the module's own correct behavior was being treated as
 a failure. Fixed by asserting the correct exit code (1) for the at-risk case,
 plus a new, paired clean-case test (exit 0 when no named filter column is at
 risk) to confirm the nonzero code is a real finding and not a bare crash.
+- All four of the book's own named v2 gaps (equality-delete read/write,
+  `nan_value_counts`, `fixed(L)`, `uuid`) reproduced as `OVERSTATED` when an
+  engine claims v2 but genuinely doesn't implement them, with the still-true
+  features correctly reading `MATCHES_CLAIM` alongside them — not an
+  all-or-nothing verdict.
+- A feature an engine's own compliance matrix never addresses at all reads
+  `NOT_DOCUMENTED`, distinct from a confirmed `OVERSTATED` gap — the same
+  three-state discipline already used for IRC's undocumented direction.
+- The book's one named strict rule proven both ways: a v3 write-support
+  claim without row lineage reports `strict_write_requirement_met: False`
+  even when every *other* v3 feature checks out; with row lineage present,
+  `True`. With `check_write_path` left at its default (off), the strict
+  rule is never evaluated at all (`None`, not `False`) — matching the
+  book's own distinction between a plain v3 claim and a v3 *write*-support
+  claim.
+- An unrecognized `claimed_version` (e.g. `"v1"`) raises `ValueError` rather
+  than silently returning an empty, misleading report.
+- A real CLI subprocess round trip for `gap_cli.py spec`, including the
+  same linter-style exit-code convention: exit 1 when `check_write_path` is
+  set and row lineage is missing, or when any feature is overstated; exit 0
+  on full coverage.
 
 ## Usage
 
 ```bash
 python3 gap_cli.py stats --columns col_a,col_b,...,col_z --filter-columns col_z
 python3 gap_cli.py irc --inbound true --outbound unknown --vended-produced true --vended-consumed false
+python3 gap_cli.py spec --claimed-version v3 --implemented row_lineage=false,variant_type=true --check-write-path
 ```
