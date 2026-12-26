@@ -10904,6 +10904,44 @@ yourself every time.
   what it already knows" discipline) and the article's separate
   Kanban-style task-queue section (BACKLOG → READY → IN PROGRESS →
   REVIEW → DONE) — left as a named next-move.
+- **The Kanban task-queue move, built on direct follow-up request**:
+  `/builds/kanban-task-queue/` — a real, durable, concurrency-safe
+  implementation of the article's own section 6 (BACKLOG → READY → IN
+  PROGRESS → REVIEW → DONE). The article names but never specifies
+  three things: which state a failed review returns to, how "managing
+  dependencies" is enforced, and how two agents claiming from one pool
+  avoid claiming the same task twice. All three made explicit and
+  checkable: `review_fail(task_id, return_to)` takes the caller's
+  chosen target (`IN_PROGRESS`/`READY`/`BACKLOG`, each with a distinct,
+  tested effect) rather than guessing from the failure reason, the same
+  "caller supplies what it already knows" discipline as
+  `pitch_cost_disclosure_check`'s feature keyword; dependencies are a
+  `blocked_by` edge list lifted directly from a real primary source
+  this project already read in full this round, `mattpocock/skills`'s
+  `to-tickets/SKILL.md` ("each declaring the tickets that block it"),
+  with completing a task auto-promoting any dependent whose blockers
+  are now all satisfied, but a review failure sent back to BACKLOG
+  never auto-bounces back out — re-entering the pool after a rescope
+  always needs an explicit `promote_ready()` call; and claiming is one
+  atomic SQLite transaction, proven safe under 8 real concurrent
+  threads racing 30 real tasks — every task claimed exactly once, zero
+  duplicates, zero exceptions. 32/32 checks pass, stable across 5
+  repeated runs. **Two real bugs found and fixed on the first run**: a
+  module bug (the empty-pool claim path manually rolled back a
+  transaction and then raised from inside the same `try` block its own
+  `except Exception: ROLLBACK; raise` clause wraps, so the handler
+  tried to roll back an already-rolled-back transaction, masking the
+  intended typed error behind a raw `sqlite3.OperationalError`) and a
+  test-authoring bug (a three-level dependency-chain test's `finish()`
+  helper assumed every task needed an explicit `promote_ready()` call,
+  missing that a dependent gets auto-promoted the moment its blocker
+  completes). Checked `/builds/ralph-loop-runner/` first, read in full
+  — confirmed genuinely distinct: a single-agent, one-task-per-pass
+  driver with no multi-agent concurrent claiming, no REVIEW-stage
+  pass/fail routing, and no dependency-based promotion. Deliberately
+  not built: shared-file-conflict detection (the article's own
+  separate, named concern) and wiring the queue into a real
+  multi-agent dispatch loop — left as a named next-move.
 
 ---
 
