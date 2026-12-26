@@ -181,12 +181,30 @@ including one real bug found and fixed in this round's own test assertion
    subcommand to `gap_cli.py` and 22 new test assertions (58/58 total, up
    from 36) reproducing the book's own named gaps as fixtures. Full writeup
    in the build's own README.
-2. **Within a week** — a real Iceberg `metadata.json` reader (pure JSON, no
-   Avro needed for the table-metadata file itself) that extracts the real
-   `schema`/`properties`/`current-schema-id` fields from an actual table
-   metadata file and feeds them directly into `check_column_stats_
-   coverage()`, closing the gap between "caller supplies the column list"
-   and "reads a real file."
+2. **Within a week — done.** Built `metadata_reader.py` in
+   `/builds/iceberg-interop-gap-checker/`: a pure-JSON reader (no Avro
+   needed for the table-metadata file itself) extracting the real
+   `schemas`/`current-schema-id`/`properties` fields from an actual Iceberg
+   table metadata.json and feeding them straight into
+   `check_column_stats_coverage()`. Field shapes were confirmed directly
+   against Apache Iceberg's own `format/spec.md` (Appendix C "JSON
+   serialization") before writing a line of code, rather than guessed from
+   memory — including the real confirmation that
+   `write.metadata.metrics.max-inferred-column-defaults` isn't in the
+   format spec at all (it's a separate table-write property living in
+   metadata.json's own flat `properties` dict, same as any other). Scoped
+   deliberately to top-level schema fields only, stated plainly: real
+   column-metrics indexing is by leaf field ID, and flattening nested
+   struct/list/map columns would be a materially bigger reconstruction
+   than this reader's one job. **One real bug found and fixed on the
+   first test run**: a missing or unreadable metadata.json file raised a
+   raw `FileNotFoundError`/`OSError` instead of the module's own
+   `MetadataParseError` — caught by a CLI test expecting a clean error and
+   no traceback, fixed by wrapping the file read so every failure mode
+   raises the one typed error every caller already handles. Added a
+   `stats-from-metadata` subcommand to `gap_cli.py` and 26 new test
+   assertions (84/84 total across the whole build, up from 58). Full
+   writeup in the build's own README.
 3. **2-3 weeks (advanced)** — a credential-vending-aware extension of
    `/builds/security-trimmed-index/` or `/builds/policy-control-plane/`
    egress-gateway logic, modeling the book's governance-chapter claim that

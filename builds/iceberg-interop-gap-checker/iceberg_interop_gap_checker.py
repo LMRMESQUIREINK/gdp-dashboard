@@ -18,6 +18,7 @@ and What Isn't" (Snowflake, Jason Hughes / Jim Lebonitte, dated 2026-08-28):
    real-world examples -- Databricks Unity Catalog (inbound only), AWS Glue
    (both), AWS S3 Tables (inbound documented, outbound undocumented) -- show a
    vendor can satisfy one direction while a blanket "supports Iceberg REST
+   Catalog APIs" marketing claim implies both.
 
 3. Spec-version feature coverage: the book's own warning that "not every
    vendor that claims v2 support... actually supports every feature in v2"
@@ -31,7 +32,6 @@ and What Isn't" (Snowflake, Jason Hughes / Jim Lebonitte, dated 2026-08-28):
    the one non-negotiable requirement for a legitimate v3 write-support
    claim ("there is one strict requirement for being able to claim writing
    support for v3 tables, and that is writing row lineage").
-   Catalog APIs" marketing claim implies both.
 
 Neither check tries to parse real Iceberg metadata.json/Avro manifest files --
 that's a materially larger scope (Avro binary parsing, a full metadata-file

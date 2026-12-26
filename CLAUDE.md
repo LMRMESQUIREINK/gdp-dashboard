@@ -11204,6 +11204,35 @@ yourself every time.
   the book's own named v2/v3 gaps as real fixtures. README and
   `/notes/multi-engine-lakehouse-analysis.md` both updated to mark this
   next-move done and record the mechanism.
+- **Within-a-week next-move on `/builds/iceberg-interop-gap-checker/`
+  done**: `metadata_reader.py` reads a real Apache Iceberg table
+  `metadata.json` directly and feeds its `schemas`/`current-schema-id`/
+  `properties` fields straight into `check_column_stats_coverage()`,
+  closing the gap between "caller supplies the column list" and "reads a
+  real file." Field shapes confirmed directly against Apache Iceberg's
+  own `format/spec.md` (Appendix C "JSON serialization") via a dispatched
+  research agent before writing any code, rather than guessed from
+  memory — including the real confirmation that `write.metadata.metrics.
+  max-inferred-column-defaults` doesn't appear in the format spec at all
+  (grepped the whole file, zero hits); it's a separate table-write
+  property documented in Iceberg's own `configuration.md`, living in
+  metadata.json's flat `properties` dict the same as any other property,
+  needing no special parsing. Deliberately scoped to top-level schema
+  fields only, stated plainly rather than guessed past: real Iceberg
+  column-metrics indexing operates on leaf field IDs, and flattening
+  nested struct/list/map columns into that order would be a materially
+  bigger reconstruction than this reader's one job. **One real bug found
+  and fixed on the first test run**: a missing or unreadable
+  metadata.json file raised a raw `FileNotFoundError`/`OSError` instead
+  of the module's own `MetadataParseError` — caught by a CLI test
+  expecting a clean error and no traceback failing against the actual
+  first-draft behavior, fixed by wrapping the file `open()` call so every
+  way a real file can fail to read raises the one typed error every
+  caller (including `gap_cli.py`) already handles. Added a
+  `stats-from-metadata` subcommand to `gap_cli.py` and 26 new test
+  assertions (84/84 total across the whole build, up from 58). README
+  and `/notes/multi-engine-lakehouse-analysis.md` both updated to mark
+  this next-move done and record the mechanism.
 
 ---
 

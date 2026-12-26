@@ -8,6 +8,8 @@ Usage:
                     [--vended-produced true|false] [--vended-consumed true|false]
     gap_cli.py spec --claimed-version v2|v3 --implemented feat1=true,feat2=false
                      [--check-write-path]
+    gap_cli.py stats-from-metadata --metadata-file path/to/metadata.json
+                     [--filter-columns col_x,col_y]
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from iceberg_interop_gap_checker import (
     check_irc_bidirectional_compliance,
     check_spec_feature_coverage,
 )
+from metadata_reader import MetadataParseError, check_column_stats_coverage_from_metadata_file
 
 
 def _parse_tristate(value: str):
@@ -97,6 +100,25 @@ def _cmd_spec(args: argparse.Namespace) -> int:
     return 1 if report.overstated_features else 0
 
 
+def _cmd_stats_from_metadata(args: argparse.Namespace) -> int:
+    filter_columns = [c for c in args.filter_columns.split(",") if c] if args.filter_columns else None
+    try:
+        report = check_column_stats_coverage_from_metadata_file(
+            args.metadata_file, filter_columns=filter_columns
+        )
+    except MetadataParseError as exc:
+        print(f"error: {exc}")
+        return 2
+
+    print(f"total_columns: {report.total_columns}")
+    print(f"effective_limit: {report.effective_limit}")
+    print(f"limit_explicitly_set: {report.limit_explicitly_set}")
+    print(f"columns_without_stats ({len(report.columns_without_stats)}): {', '.join(report.columns_without_stats) or '(none)'}")
+    if filter_columns is not None:
+        print(f"at_risk_filter_columns: {', '.join(report.at_risk_filter_columns) or '(none)'}")
+    return 1 if report.filter_columns_at_risk else 0
+
+
 def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Iceberg multi-engine interoperability gap checks")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -127,6 +149,13 @@ def _main(argv=None) -> int:
         help="also apply the book's strict row-lineage-for-v3-writes rule",
     )
     spec.set_defaults(func=_cmd_spec)
+
+    stats_from_metadata = sub.add_parser(
+        "stats-from-metadata", help="check column-statistics coverage from a real metadata.json file"
+    )
+    stats_from_metadata.add_argument("--metadata-file", required=True, help="path to a real Iceberg table metadata.json")
+    stats_from_metadata.add_argument("--filter-columns", default=None, help="comma-separated columns you actually filter on")
+    stats_from_metadata.set_defaults(func=_cmd_stats_from_metadata)
 
     args = parser.parse_args(argv)
     return args.func(args)
