@@ -173,3 +173,91 @@ def check_dash_mangling(
             "that one command), not yet enough to call systematic."
         ),
     )
+
+
+def _main(argv=None) -> int:
+    """CLI entry point so a ruthless-gate round (or any other caller)
+    can run this check as a real command against a set of files, the
+    same "run everything that is runnable" discipline the gate applies
+    to every other checkable artifact, rather than hand-writing the
+    CodeBlock plumbing inline each time.
+
+    Each positional argument is a path to one code block as a plain
+    text file; its path is used as the block's label. Exit code is 1
+    on LIKELY_SYSTEMATIC_MANGLING, 0 otherwise -- so it can gate a
+    script the way a linter does.
+    """
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(
+        description="Scan one or more code-block files for the "
+        "'--flag became - flag' long-flag mangling pattern."
+    )
+    parser.add_argument(
+        "files",
+        nargs="+",
+        help="Path(s) to code-block files. Each file's own path is used "
+        "as its block label in the report.",
+    )
+    parser.add_argument(
+        "--min-occurrences-for-systematic",
+        type=int,
+        default=3,
+        help="Total occurrence count treated as systematic even when "
+        "confined to one block (default: 3).",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the report as JSON instead of plain text.",
+    )
+    args = parser.parse_args(argv)
+
+    blocks = []
+    for path in args.files:
+        with open(path, "r", encoding="utf-8") as f:
+            blocks.append(CodeBlock(label=path, text=f.read()))
+
+    report = check_dash_mangling(
+        blocks,
+        min_occurrences_for_systematic=args.min_occurrences_for_systematic,
+    )
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "verdict": report.verdict.value,
+                    "explanation": report.explanation,
+                    "blocks_affected": list(report.blocks_affected),
+                    "occurrences": [
+                        {
+                            "block_label": o.block_label,
+                            "line": o.line,
+                            "matched_word": o.matched_word,
+                        }
+                        for o in report.occurrences
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"Verdict: {report.verdict.value}")
+        print(report.explanation)
+        if report.occurrences:
+            print("\nOccurrences:")
+            for o in report.occurrences:
+                print(
+                    f"  [{o.block_label}] {o.line}  "
+                    f"(matched: {o.matched_word!r})"
+                )
+
+    return 1 if report.verdict == Verdict.LIKELY_SYSTEMATIC_MANGLING else 0
+
+
+if __name__ == "__main__":
+    import sys as _sys
+
+    raise SystemExit(_main(_sys.argv[1:]))

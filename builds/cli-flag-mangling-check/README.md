@@ -82,6 +82,66 @@ Fixed by using a realistic 3+ letter flag name (`force`) instead of
 loosening the regex, since the 3-letter minimum is itself a deliberate
 design choice stated in the module's own docstring.
 
+## A real CLI entry point
+
+`mangling_check.py` now runs directly as a command, so a `ruthless-gate`
+round (or anything else) can invoke it against real files instead of
+hand-writing the `CodeBlock` plumbing inline each time:
+
+```
+python3 mangling_check.py <file> [<file> ...] [--min-occurrences-for-systematic N] [--json]
+```
+
+Each positional argument is a path to one code block, saved as a plain
+text file; the path itself is used as that block's label in the report.
+Exit code is `1` on `LIKELY_SYSTEMATIC_MANGLING`, `0` otherwise — the
+same pass/fail convention as a linter, so it can gate a script.
+`--json` prints the full report (verdict, explanation, every occurrence)
+as machine-readable JSON instead of plain text, for embedding directly
+into a gate build's `data.js`. Proven as a real subprocess call, not
+just the in-process function: 4 new checks (18/18 total, up from 14),
+including the real systematic case, a real clean case, and a real
+`--min-occurrences-for-systematic` override that flips the Dockerfile's
+own 4-occurrences-in-one-block result from systematic to isolated.
+
+## Wired into ruthless-gate
+
+`ruthless-gate`'s own procedure document (`### 2. Run everything that is
+runnable`) already names a fixed set of checks every supplied source
+gets run through — linters, CSS/JS in Chromium, recomputed arithmetic,
+a live page's render count. This check belongs in that same list
+whenever a gate source embeds shell/CLI code blocks (a Dockerfile, a CI
+pipeline, any command line showing long double-hyphen flags): run
+`mangling_check.py --json` against every such block *before* reading
+the commands for meaning, the same "measure before reading for
+meaning" discipline the gate already applies to everything else.
+
+**This project cannot edit the live `ruthless-gate` skill definition
+directly** — it is served from outside this session's writable
+filesystem (a synced/plugin skill, not a file in this repo; `Read`/
+`Write` on its documented path both report it doesn't exist here). The
+project's own notes about earlier gate rounds editing that skill's text
+in place (e.g. the `--stop-ink` colour fix) describe something that
+happened in a different environment, not something reproducible from
+this sandbox. Stated plainly rather than silently skipped: the
+integration below is the strongest equivalent available from here —
+written into `CLAUDE.md`, which every session in this project reads
+first, so the next `ruthless-gate` round run from this repo picks up
+the step even though the skill file itself was never touched.
+
+The addition, verbatim, for whoever runs the next gate round here:
+
+> When a gate source supplies shell/CLI code blocks (a Dockerfile, a CI
+> pipeline file, any command line showing long `--flag` options), run
+> `python3 /home/user/gdp-dashboard/builds/cli-flag-mangling-check/
+> mangling_check.py --json <file> [<file> ...]` against every such
+> block before reading the commands for meaning. A `LIKELY_SYSTEMATIC_
+> MANGLING` verdict is a real `DEEPEREST`-level finding about the text
+> as received (not a claim about the live source unless that source is
+> independently reachable); `ISOLATED_OCCURRENCE` is worth a line in
+> coverage, not a stop; `CLEAN` is worth crediting in the same way a
+> passing linter is credited elsewhere in the gate.
+
 ## Deliberately not built
 
 - Auto-detection of *which* code blocks in a document are code (this

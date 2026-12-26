@@ -2,9 +2,15 @@
 'The Complete DevOps Learning Hub' (devopslesson.com Medium index
 article) as pasted into this session, not synthetic fixtures alone."""
 
+import json
+import os
+import subprocess
 import sys
+import tempfile
 
 from mangling_check import CodeBlock, Verdict, check_dash_mangling
+
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 
 PASSED = 0
 FAILED = 0
@@ -216,6 +222,64 @@ check(
 empty_report = check_dash_mangling([])
 check("an empty list of code blocks is CLEAN, not an error", empty_report.verdict is Verdict.CLEAN)
 
+# === Real CLI round trip: the module now ships a command-line entry
+#     point (added when this check was wired into the ruthless-gate
+#     procedure's own "run everything that is runnable" step, so a gate
+#     round can run it as a real command against supplied code-block
+#     files instead of hand-writing the CodeBlock plumbing inline).
+#     Proven as an actual subprocess call against real fixture files on
+#     disk, the same convention as every other CLI round-trip test in
+#     this project -- not just an in-process function call. ===
+
+with tempfile.TemporaryDirectory() as tmp:
+    dockerfile_path = os.path.join(tmp, "Dockerfile")
+    gitlab_ci_path = os.path.join(tmp, ".gitlab-ci.yml")
+    backup_path = os.path.join(tmp, "backup.sh")
+    with open(dockerfile_path, "w", encoding="utf-8") as f:
+        f.write(REAL_DOCKERFILE_AS_RECEIVED)
+    with open(gitlab_ci_path, "w", encoding="utf-8") as f:
+        f.write(REAL_GITLAB_CI_AS_RECEIVED)
+    with open(backup_path, "w", encoding="utf-8") as f:
+        f.write(REAL_BACKUP_SH)
+
+    mangled_cli = subprocess.run(
+        [sys.executable, os.path.join(_THIS_DIR, "mangling_check.py"),
+         dockerfile_path, gitlab_ci_path, "--json"],
+        capture_output=True, text=True,
+    )
+    check(
+        "the CLI exits 1 (gate-failing) on the real systematic case",
+        mangled_cli.returncode == 1,
+    )
+    cli_report = json.loads(mangled_cli.stdout)
+    check(
+        "the CLI's --json output matches the in-process verdict exactly",
+        cli_report["verdict"] == Verdict.LIKELY_SYSTEMATIC_MANGLING.value
+        and len(cli_report["occurrences"]) == 6,
+    )
+
+    clean_cli = subprocess.run(
+        [sys.executable, os.path.join(_THIS_DIR, "mangling_check.py"), backup_path],
+        capture_output=True, text=True,
+    )
+    check(
+        "the CLI exits 0 (clean) on a real unrelated script",
+        clean_cli.returncode == 0 and "Verdict: CLEAN" in clean_cli.stdout,
+    )
+
+    threshold_cli = subprocess.run(
+        [sys.executable, os.path.join(_THIS_DIR, "mangling_check.py"),
+         dockerfile_path, "--min-occurrences-for-systematic", "10"],
+        capture_output=True, text=True,
+    )
+    check(
+        "--min-occurrences-for-systematic is really parsed and applied, "
+        "not ignored (the Dockerfile alone has 4 real occurrences in one "
+        "block, below a raised threshold of 10, so it now reads as "
+        "ISOLATED_OCCURRENCE and exits 0 instead of 1)",
+        threshold_cli.returncode == 0
+        and "Verdict: ISOLATED_OCCURRENCE" in threshold_cli.stdout,
+    )
 
 print(f"\n{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

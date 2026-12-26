@@ -11040,6 +11040,36 @@ yourself every time.
   general detector for every kind of markdown smart-typography
   substitution beyond the specific shape this round actually found and
   demonstrated with real parsers.
+- **`cli-flag-mangling-check` wired into `ruthless-gate`.** Gave the
+  module a real CLI entry point (`mangling_check.py <file> [<file> ...]
+  [--min-occurrences-for-systematic N] [--json]`, exit `1` on
+  `LIKELY_SYSTEMATIC_MANGLING` and `0` otherwise, the same pass/fail
+  convention as a linter) so a gate round can run it as a real command
+  against real files instead of hand-writing the `CodeBlock` plumbing
+  inline every time. 4 new checks, all real subprocess calls against
+  real fixture files on disk — the real systematic case, a real clean
+  case, and a real `--min-occurrences-for-systematic` override that
+  flips the Dockerfile's own 4-occurrences-in-one-block result from
+  systematic to isolated (18/18 total, up from 14). No bug found,
+  stated plainly rather than manufactured. **Checked whether this
+  project could actually edit `ruthless-gate`'s own skill definition
+  before assuming it could**: tried `Read`/would-be `Edit` against the
+  skill's own documented path and confirmed it reports as not existing
+  in this session's filesystem — it's served from outside this
+  session's writable filesystem (a synced/plugin skill, not a file in
+  this repo), so the earlier-recorded precedent of editing that file
+  directly (the `--stop-ink` colour fix) describes something that
+  happened in a different environment, not something reproducible from
+  here. Stated plainly rather than silently skipped or faked: the real
+  wiring that *is* achievable from this sandbox is a standing addition
+  written into this file's own TECHNIQUES section (see "Deep-analysis-
+  and-ship loop" above) — since every session in this project reads
+  `CLAUDE.md` first, the next `ruthless-gate` round run from this repo
+  picks up the dash-mangling check as a real Level-2 step even though
+  the skill file itself was never touched. Documented in full,
+  including the verdict-to-finding mapping, in `/builds/
+  cli-flag-mangling-check/README.md`'s new "Wired into ruthless-gate"
+  section.
 
 ---
 
@@ -11243,6 +11273,23 @@ behind its own explicit trigger phrase) — this is the lighter-weight
 default this project has actually been running the whole time, now
 written down so a cold session doesn't have to reconstruct it from
 reading every prior status-log entry.
+
+**A standing addition to `ruthless-gate`'s own Level 2 ("Run everything
+that is runnable"), for this repo**: whenever a gate source supplies
+shell/CLI code blocks (a Dockerfile, a CI pipeline file, any command
+line showing long `--flag` options), run
+`/builds/cli-flag-mangling-check/mangling_check.py --json <file> [<file>
+...]` against every such block before reading the commands for meaning
+— it catches a real, previously-found transcription artifact that
+silently turns `--flag` into `- flag`, readable by eye but not parsed
+by anything real. `ruthless-gate`'s own skill definition is served from
+outside this session's writable filesystem (a synced/plugin skill, not
+a file in this repo), so it cannot be edited directly from here — this
+note is the effective equivalent: every session reads `CLAUDE.md`
+first, so the next gate round run in this repo picks up the step even
+though the skill file itself was never touched. Full mechanism, CLI
+usage, and the verdict-to-finding mapping: `/builds/
+cli-flag-mangling-check/README.md`'s "Wired into ruthless-gate" section.
 
 ---
 
