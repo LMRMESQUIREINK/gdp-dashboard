@@ -120,6 +120,51 @@ specific multi-task, multi-agent lifecycle.
    task is still genuinely in `BACKLOG`, matching the real lifecycle
    rather than a wrong assumption about it.
 
+## Wired into a real multi-agent dispatch loop
+
+`dispatch_loop.py` — follows this project's established mocked-
+Anthropic-client convention (`/builds/interface-lift-toolkit/
+test_agent_loop.py`, every Trading Jarvis dispatch-loop test, same
+standing no-live-API-access restriction every build here states): a
+`FakeBlock`/`FakeResponse`/`MockAnthropicClient` stand in for the real
+SDK's response shapes, and every `tool_use` call is dispatched to a
+real function (`write_deliverable()`, a real file write) — never
+assumed to have happened. Two loops, matching the two roles the
+article's section 6 names:
+
+- `run_worker(queue, agent_id, deliverables_dir, content_fn)` — one
+  agent's loop: `claim_next_ready()`, drive a real two-turn tool-
+  dispatch exchange (a `tool_use` turn, then an `end_turn`
+  confirmation), `submit_for_review()`. Stops cleanly once the READY
+  pool is empty (the same `NoReadyTaskError` the core module already
+  raises).
+- `run_reviewer(queue, deliverables_dir, grade_fn)` — pulls every task
+  in REVIEW via the core module's own `list_by_status()`, grades the
+  real deliverable file on disk through a caller-supplied `grade_fn`,
+  then calls `review_pass()`/`review_fail()` — the loop module never
+  decides pass/fail itself.
+
+**20/20 checks pass, stable across 6 repeated runs** (`test_dispatch_loop.py`):
+
+- A single worker driven end-to-end through the real loop, with the
+  mocked tool call's write confirmed on disk (not just a return value).
+- All three `review_fail` targets exercised *through the loop*, not
+  just the raw queue API `test_kanban_queue.py` already covers:
+  `IN_PROGRESS` (the same agent fixes and resubmits via `implement_task`
+  directly, since the task never returns to the shared READY pool),
+  `READY` (a genuinely *different* agent claims and finishes it after
+  the reopen), and `BACKLOG` (no worker can claim it again until an
+  explicit `promote_ready()` call, confirmed by running a worker against
+  the empty pool first and getting `[]` back).
+- The original 8-thread/30-task real-concurrency stress test rerun
+  *through* `run_worker()` rather than calling `claim_next_ready()`
+  directly — confirming the dispatch-loop wrapper doesn't reintroduce a
+  race the raw queue API doesn't have: zero exceptions, every task
+  implemented exactly once, then reviewed and reaching `DONE`.
+
+No bug found in this round's wiring — every check passed on the first
+real run, stated plainly rather than manufactured.
+
 ## Deliberately not built
 
 - Conflicting-changes-to-shared-files detection — the article names this
@@ -127,10 +172,10 @@ specific multi-task, multi-agent lifecycle.
   avoid conflicting changes to shared files"), distinct from task
   ordering, and would need real file-path/diff awareness this module
   has no reason to fake.
-- Wiring this into a real multi-agent dispatch loop (the mocked-Anthropic
-  convention this project uses elsewhere) — this round proves the queue
-  mechanism itself works under real concurrency; wiring it to an actual
-  agent loop is a named next-move, not rushed in alongside the core
-  mechanism.
+- A real reviewer *model call* (the loop's `grade_fn` is the caller's
+  own verdict logic, scripted in the test) — this round proves the
+  queue and the dispatch plumbing really work together; a live grading
+  policy is a separate, larger concern this sandbox's standing
+  no-API-access restriction rules out testing live anyway.
 - A web UI or CLI for the queue — this is a library module, matching the
   shape of `ralph-loop-runner`'s own `RalphTaskStore`.

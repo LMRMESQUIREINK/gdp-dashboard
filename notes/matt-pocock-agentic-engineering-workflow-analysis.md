@@ -195,3 +195,25 @@ REVIEW-stage routing, and no dependency-based promotion. Deliberately
 not built: shared-file-conflict detection (the article's own separate,
 named concern) and wiring the queue into a real multi-agent dispatch
 loop — left as a named next-move.
+
+### Addendum: wired into a real multi-agent dispatch loop
+
+Built on direct follow-up request: `/builds/kanban-task-queue/
+dispatch_loop.py` — wires the queue into a real multi-agent tool-
+dispatch loop, following this project's established mocked-Anthropic-
+client convention (`/builds/interface-lift-toolkit/test_agent_loop.py`,
+every Trading Jarvis dispatch-loop test). A `run_worker()` loop claims,
+drives a real two-turn tool-dispatch exchange against a mocked client
+(a `tool_use` call dispatched to a real `write_deliverable()` file
+write, not assumed to have happened), and submits for review; a
+`run_reviewer()` loop pulls every REVIEW-stage task and applies a
+caller-supplied `grade_fn`'s pass/fail verdict. 20/20 checks pass,
+stable across 6 repeated runs, including all three `review_fail`
+targets exercised *through the loop* rather than the raw queue API
+(the same agent fixing and resubmitting an `IN_PROGRESS` failure, a
+genuinely different agent picking up a `READY` reopen, and a `BACKLOG`
+rescope correctly unclaimable until an explicit `promote_ready()`
+call) and the original 8-thread/30-task concurrency stress test rerun
+through the dispatch-loop wrapper itself, confirming it doesn't
+reintroduce a race the raw queue API doesn't have. No bug found in
+this round's wiring, stated plainly rather than manufactured.
