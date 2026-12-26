@@ -137,6 +137,39 @@ class TestRealOssAgentStackArticleTitleCount(unittest.TestCase):
         self.assertEqual(r.gap, 1)
 
 
+class TestRealDevopsLearningHubGuideCount(unittest.TestCase):
+    """A fourth real-world use: "The Complete DevOps Learning Hub --
+    200+ Practical Guides for Cloud, Infrastructure, Automation &
+    Databases" (devopslesson.com, Medium, Aug 15 2026) headlines "200+
+    Practical Guides," but a direct count of every unique
+    devopslesson.com/tutorials/... link in the complete pasted article
+    text -- the actual guide pages the hub itself distinguishes from
+    its separate, smaller "Cheat Sheets" section -- finds 128 unique
+    pages (133 if the 5 cheat sheets are folded in too). Both are well
+    short of 200. The full article was pasted and saved, not excerpted,
+    so `is_partial=False` is a fact about the evidence, not a default,
+    same as the OSS Agent Stack case above."""
+
+    def test_the_200_plus_headline_is_contradicted_by_the_full_body(self):
+        r = check_count_claim(
+            claimed_count=200,
+            confirmed_count=128,
+            capture=CaptureEvidence(is_partial=False),
+        )
+        self.assertEqual(r.verdict, Verdict.CONTRADICTED)
+        self.assertEqual(r.gap, 72)
+
+    def test_still_contradicted_even_counting_the_cheat_sheets_too(self):
+        """The more generous reading (every devopslesson.com page, not
+        just /tutorials/... guides) still falls short of the headline."""
+        r = check_count_claim(
+            claimed_count=200,
+            confirmed_count=133,
+            capture=CaptureEvidence(is_partial=False),
+        )
+        self.assertEqual(r.verdict, Verdict.CONTRADICTED)
+
+
 class TestCLI(unittest.TestCase):
     def _run(self, *args):
         return subprocess.run(

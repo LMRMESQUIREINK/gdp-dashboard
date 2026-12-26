@@ -10963,6 +10963,83 @@ yourself every time.
   dispatch-loop wrapper itself, confirming it doesn't reintroduce a
   race the raw queue API doesn't have. No bug found in this round's
   wiring, stated plainly rather than manufactured.
+- **Deep analysis + new build from a pasted Medium article: "The
+  Complete DevOps Learning Hub — 200+ Practical Guides for Cloud,
+  Infrastructure, Automation & Databases"** (devopslesson.com) — a
+  master index of ~130 of the author's own tutorial pages across 15
+  topic sections, plus cheat sheets, interview-prep links, certs, and
+  five real infrastructure-code snippets. Full write-up in
+  `/notes/devops-learning-hub-analysis.md`. Measured first: saved the
+  complete pasted text and counted directly rather than trusting the
+  article's own framing — 233 total links, 140 to devopslesson.com,
+  with 128 unique `/tutorials/...` guide pages (133 including the
+  separate 5-page Cheat Sheets section) after deduplicating 7
+  deliberate cross-section repeats. **The central finding**: the
+  article's own headline claims "200+ Practical Guides," but the full,
+  non-excerpted body enumerates only 128-133 — run through the
+  existing `/builds/partial-capture-count-check/check_count_claim()`
+  with `is_partial=False` (the complete text was captured, nothing left
+  uncaptured), a clean `CONTRADICTED` with zero code changes needed (a
+  fourth real case for that build). A second, more cautiously-reported
+  finding: `devopslesson.com` is fully blocked from this sandbox
+  (confirmed via direct `curl`, 403 `connect_rejected`, and a dedicated
+  `web-fetch` agent dispatch, `getaddrinfo ENOTFOUND`, extending the
+  blocked-domain list), so the site's own current homepage figure
+  ("250+ in-depth guides," per web search only) is reported as a
+  web-search summary, not independently fetched — a real 50-count
+  spread against this article's dated "200+," run through
+  `self-pitch-fact-check/check_cross_surface_counts()` (a ninth real
+  case, zero code changes), more plausibly explained by ordinary site
+  growth since publication than by fabrication, the same "the site
+  outgrew the article's snapshot" pattern already found for
+  `bytedance/deer-flow`/`morluto/rea`. A third figure from the same
+  search (the site's own `/tutorials` index reportedly showing "8
+  tutorials · 6 in progress") was deliberately excluded from that
+  comparison — a different content type (a structured course-series
+  count), not the same metric, and forcing the comparison would misuse
+  the tool. **A third finding, genuinely new and built from scratch**:
+  the article's own multi-stage Dockerfile and `.gitlab-ci.yml`
+  snippets, as received, show the identical corruption six times across
+  two code blocks and three unrelated commands — `COPY --from=build`/
+  `HEALTHCHECK --interval=30s --timeout=3s`/`trivy image --exit-code 1
+  --severity HIGH,CRITICAL` all render with a space where the second
+  hyphen belongs, confirmed by actually parsing the text with
+  `dockerfile-parse` (showing `COPY - from=build` tokenizes as a plain
+  COPY with literal source paths `-`/`from=build`, never a `--from`
+  flag) rather than eyeballed. The article's correctly-formed snippets
+  were credited too: the bash script passes `bash -n` and follows real
+  best practice, the K8s manifest and the rest of the `.gitlab-ci.yml`
+  parse as valid YAML, and the Terraform snippet parses as valid HCL2
+  and correctly avoids hardcoding `var.region` inside a `backend "s3"`
+  block (which cannot interpolate variables). Attribution handled
+  carefully: this sandbox's Docker daemon couldn't be started (`ulimit:
+  error setting limit (Operation not permitted)`, a sandbox restriction)
+  so no live build error text could be captured, and `medium.com` is
+  already on this project's blocked-domain list, so whether the live,
+  rendered article shows the same corruption is unconfirmed — reported
+  as a finding about the text as received, not a claim about the live
+  page. **Built**: `/builds/cli-flag-mangling-check/` — checked
+  `/builds/` first (nothing matched "dash"/"mangl"/"flag") —
+  `check_dash_mangling()` scans caller-supplied code blocks (never raw
+  prose, which uses " - " as an ordinary dash constantly) for a long
+  flag rendered as `- word` instead of `--word`, requiring a real
+  3+-letter lowercase word so a genuine short flag or a capitalized
+  comment divider never false-positives, with three verdicts distinguishing
+  an isolated occurrence from one spread across 2+ blocks (stronger
+  evidence than the same count confined to one block). 14/14 tests
+  pass, including the real as-received snippets (6 occurrences,
+  correctly systematic) against the same commands with real flags
+  restored (zero occurrences) and the article's own clean bash script
+  and comment dividers as negative controls. **One real bug found and
+  fixed on the first test run, in this round's own test fixtures, not
+  the module**: two discrimination tests used a 2-letter stand-in flag
+  name, below the regex's deliberate 3-letter minimum — fixed by using
+  a realistic flag name instead of loosening the regex. Deliberately
+  not built: a live fetch of either blocked domain to independently
+  confirm the code-rendering or current-guide-count questions, and a
+  general detector for every kind of markdown smart-typography
+  substitution beyond the specific shape this round actually found and
+  demonstrated with real parsers.
 
 ---
 

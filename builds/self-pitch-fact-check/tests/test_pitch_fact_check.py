@@ -553,6 +553,46 @@ class TestCrossSurfaceCountsRestructureAddendum2(unittest.TestCase):
         self.assertIn("unreconciled", report.explanation)
 
 
+class TestCrossSurfaceCountsDevopsLearningHub(unittest.TestCase):
+    """A real cross-surface spread found in "The Complete DevOps
+    Learning Hub" round (/notes/devops-learning-hub-analysis.md):
+    this Medium article itself headlines "200+ Practical Guides" (Aug
+    15, 2026, dated) while the real devopslesson.com homepage is
+    reported (via a web-search summary, not an independently fetched
+    primary page -- the domain itself is blocked from this sandbox,
+    403 connect_rejected, confirmed both by direct curl and a
+    dedicated WebFetch agent dispatch that failed with
+    getaddrinfo ENOTFOUND) to state "250+ in-depth guides," undated.
+    Deliberately excludes a third figure the same search surfaced (the
+    site's own /tutorials index page showing "8 tutorials - 6 in
+    progress") -- that reads as a different content type (a
+    structured course/tutorial-series count, not the flat guide-count
+    this article and the homepage both describe), and forcing a
+    metric mismatch into this check would misuse it; the caller's own
+    judgment that two claims describe the same thing is what this
+    module relies on."""
+
+    def test_this_articles_200_plus_vs_the_sites_own_250_plus(self):
+        claims = [
+            SurfaceClaim(
+                "this Medium article (Aug 15, 2026, dated)", 200,
+                "headline: '200+ Practical Guides'",
+            ),
+            SurfaceClaim(
+                "devopslesson.com homepage (undated)", 250,
+                "web-search summary: site lists 'free tutorials 250+ "
+                "in-depth guides'",
+            ),
+        ]
+        report = check_cross_surface_counts(claims)
+        self.assertFalse(report.all_agree)
+        self.assertEqual(report.min_count, 200)
+        self.assertEqual(report.max_count, 250)
+        self.assertEqual(report.spread, 50)
+        self.assertFalse(report.any_cross_referenced)
+        self.assertIn("unreconciled", report.explanation)
+
+
 class TestDiffRoadmapSnapshots(unittest.TestCase):
     """Proves diff_roadmap_snapshots distinguishes all three change
     kinds, using this round's real m1 snapshot as "older" against a

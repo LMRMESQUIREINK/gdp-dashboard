@@ -110,6 +110,21 @@ own enumerated items, not just against an external capture. 29/29 tests
 pass in this build overall (up from 22), including 6 new tests across
 both real findings. No bug found in this extension's own first draft.
 
+## Extended: a fourth real case, reproduced with zero code changes
+
+"The Complete DevOps Learning Hub" (devopslesson.com, Medium, Aug 15
+2026) headlines "200+ Practical Guides," but a direct count of every
+unique `devopslesson.com/tutorials/...` link in the complete pasted
+article text — the actual guide pages, as the hub's own section
+headings distinguish them from its separate "Cheat Sheets" section —
+finds 128 unique pages (133 with the 5 cheat sheets folded in too).
+Both readings are well short of 200, and the full article was pasted
+and saved, not excerpted, so `is_partial=False` is a fact about the
+evidence, same as the OSS Agent Stack case above. `check_count_claim`
+correctly returns `CONTRADICTED` for both readings with zero
+modification needed. See `/notes/devops-learning-hub-analysis.md`.
+31/31 tests pass (up from 29).
+
 ## Deliberately not built
 
 Automatic cutoff detection from a raw image or PDF (e.g. comparing a

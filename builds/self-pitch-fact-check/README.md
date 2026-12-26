@@ -162,6 +162,23 @@ already-cloned open-source repo it shares branding and domain with
    can show real product movement over time rather than only another
    isolated comparison against the original claim.
 
+9. **A ninth real case, `check_cross_surface_counts` again, zero code
+   changes needed** — "The Complete DevOps Learning Hub"
+   (devopslesson.com, Medium, Aug 15 2026, see
+   `/notes/devops-learning-hub-analysis.md`) headlines "200+ Practical
+   Guides," dated. A web-search summary (the domain itself is blocked
+   from this sandbox — 403 `connect_rejected` via direct `curl`, and a
+   dedicated `web-fetch` agent dispatch failed with
+   `getaddrinfo ENOTFOUND`) reports the site's own current homepage
+   states "250+ in-depth guides," undated — a real, unreconciled
+   50-count spread between the article's own dated snapshot and the
+   live site. Deliberately excludes a third figure the same search
+   surfaced (the site's `/tutorials` index page showing "8 tutorials —
+   6 in progress"), since that reads as a different content type (a
+   structured course-series count, not the flat guide count the
+   article and homepage both describe) — forcing a metric mismatch
+   into this check would misuse it.
+
 Each check compares a pitch's claim against a **named, authoritative
 source's own documented facts** — never against web opinion, inference,
 or a guess at what "should" be true. The caller supplies the
@@ -245,13 +262,14 @@ the module never guesses" discipline this project applies elsewhere
 
 ## Tests
 
-36/36 pass (up from 31), including the real reproduction of all eight
+37/37 pass (up from 36), including the real reproduction of all nine
 findings (`TestArchitectureClaimRealCase`, `TestCompletenessClaimsRealCase`,
 `TestCompletenessClaimsDeepSeekR1RewardFunctions`,
 `TestCompletenessClaimsGitHubCopilotPlans`,
 `TestCompletenessClaimsRestructureRoadmapRealCase`,
 `TestCrossSurfaceCountsRealCase`,
 `TestCrossSurfaceCountsRestructureAddendum2`,
+`TestCrossSurfaceCountsDevopsLearningHub`,
 `TestModuleDescriptionOverlapRealCase`, `TestDiffRoadmapSnapshots`)
 plus discrimination tests proving each check stays quiet on clean
 input: a claim never made isn't flagged, a claim corroborated by the
