@@ -11070,6 +11070,47 @@ yourself every time.
   including the verdict-to-finding mapping, in `/builds/
   cli-flag-mangling-check/README.md`'s new "Wired into ruthless-gate"
   section.
+- **Deep analysis + new build from a pasted Medium article: "What Is an
+  MCP Server? Build Your First One in 15 Minutes"** (beyond-localhost)
+  — a getting-started MCP tutorial, the first beginner-level MCP source
+  this project has analyzed (distinct from `/builds/prop-firm-mcp-server/`,
+  which is a real, already-shipped MCP server, not a tutorial about
+  building one). Full write-up in `/notes/mcp-beginner-guide-analysis.md`.
+  **A clean verification round** — every specific, checkable claim held
+  up: Anthropic's own current docs really do call MCP "a USB-C port for
+  AI applications," confirmed via web search; the real Claude Desktop
+  config path and log path/filenames (`~/Library/Logs/Claude/mcp*.log`
+  on macOS, `%APPDATA%\Claude\logs\mcp*.log` on Windows) matched
+  `modelcontextprotocol.io`'s own debugging docs exactly, with one real
+  caveat the article omits (a GitHub issue reports Windows MSIX's "Edit
+  Config" can open a different file than the one actually read); and
+  the weather-code table matched the real WMO present-weather scheme
+  via independent secondary sources, since Open-Meteo itself is blocked
+  from this sandbox (the same standing egress restriction as dozens of
+  other domains here). The article's own linked companion piece
+  couldn't be located by web search and `medium.com` is also blocked —
+  reported as unconfirmed, not disputed. **Built**: checked `/builds/`
+  first (grepped for `stdio`/`@mcp.tool`/`FastMCP` across every
+  existing build — nothing checks another server's source for the
+  article's own two named beginner mistakes) — `/builds/
+  mcp-server-quality-check/`: an `ast`-based checker for (1) a stray
+  `print()` corrupting stdio transport — the article's own stated
+  gotcha, checked even when `transport=` is never set explicitly,
+  since stdio is the real documented SDK default — and (2) a vague
+  `@mcp.tool()` docstring, reusing `/builds/skill-md-validator/`'s
+  `TRIGGER_WORDS` list (adapted, not cross-imported, since a decorated
+  function's docstring is a different artifact from a YAML
+  `description:` field). 20/20 tests pass, including the real article's
+  own `server.py` (reconstructed from its code blocks) reading
+  completely clean, its own named fix (`print(..., file=sys.stderr)`)
+  never flagged, and a non-stdio transport correctly making the
+  identical stray `print()` harmless. **One real bug found and fixed on
+  the first run**: `_find_run_transport()`'s own docstring claimed a
+  file with zero `.run()` calls would still default to stdio, but the
+  code only implemented that for a `.run()` call found with no
+  `transport=` keyword — fixed, with a new `transport_observed` field
+  added so the report states honestly when stdio is assumed rather than
+  read off a real call.
 
 ---
 
