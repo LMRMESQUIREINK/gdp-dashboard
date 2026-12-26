@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""
+CLI for iceberg_interop_gap_checker.py.
+
+Usage:
+    gap_cli.py stats --columns col_a,col_b,... [--property-override N] [--filter-columns col_x,col_y]
+    gap_cli.py irc --inbound true|false|unknown --outbound true|false|unknown
+                    [--vended-produced true|false] [--vended-consumed true|false]
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from iceberg_interop_gap_checker import (
+    COLUMN_STATS_PROPERTY_KEY,
+    check_column_stats_coverage,
+    check_irc_bidirectional_compliance,
+)
+
+
+def _parse_tristate(value: str):
+    v = value.strip().lower()
+    if v in ("true", "yes", "1"):
+        return True
+    if v in ("false", "no", "0"):
+        return False
+    if v in ("unknown", "undocumented", "none", ""):
+        return None
+    raise ValueError(f"expected true/false/unknown, got {value!r}")
+
+
+def _cmd_stats(args: argparse.Namespace) -> int:
+    columns = [c for c in args.columns.split(",") if c]
+    filter_columns = [c for c in args.filter_columns.split(",") if c] if args.filter_columns else None
+    properties = {}
+    if args.property_override is not None:
+        properties[COLUMN_STATS_PROPERTY_KEY] = args.property_override
+
+    report = check_column_stats_coverage(columns, properties, filter_columns=filter_columns)
+
+    print(f"total_columns: {report.total_columns}")
+    print(f"effective_limit: {report.effective_limit}")
+    print(f"limit_explicitly_set: {report.limit_explicitly_set}")
+    print(f"columns_without_stats ({len(report.columns_without_stats)}): {', '.join(report.columns_without_stats) or '(none)'}")
+    if filter_columns is not None:
+        print(f"at_risk_filter_columns: {', '.join(report.at_risk_filter_columns) or '(none)'}")
+    return 1 if report.filter_columns_at_risk else 0
+
+
+def _cmd_irc(args: argparse.Namespace) -> int:
+    report = check_irc_bidirectional_compliance(
+        inbound=_parse_tristate(args.inbound),
+        outbound=_parse_tristate(args.outbound),
+        vended_credentials_produced=_parse_tristate(args.vended_produced) if args.vended_produced else None,
+        vended_credentials_consumed=_parse_tristate(args.vended_consumed) if args.vended_consumed else None,
+    )
+    print(f"verdict: {report.verdict.value}")
+    print(f"gap_description: {report.gap_description}")
+    if report.credential_vending_gap:
+        print(f"credential_vending_gap: {report.credential_vending_gap}")
+    return 0
+
+
+def _main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Iceberg multi-engine interoperability gap checks")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    stats = sub.add_parser("stats", help="check column-statistics coverage")
+    stats.add_argument("--columns", required=True, help="comma-separated column names in schema order")
+    stats.add_argument("--filter-columns", default=None, help="comma-separated columns you actually filter on")
+    stats.add_argument("--property-override", type=int, default=None, help="explicit write.metadata.metrics.max-inferred-column-defaults value")
+    stats.set_defaults(func=_cmd_stats)
+
+    irc = sub.add_parser("irc", help="check IRC bidirectional compliance")
+    irc.add_argument("--inbound", required=True, help="true/false/unknown")
+    irc.add_argument("--outbound", required=True, help="true/false/unknown")
+    irc.add_argument("--vended-produced", default=None, help="true/false")
+    irc.add_argument("--vended-consumed", default=None, help="true/false")
+    irc.set_defaults(func=_cmd_irc)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main(sys.argv[1:]))

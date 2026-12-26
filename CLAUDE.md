@@ -11111,6 +11111,70 @@ yourself every time.
   `transport=` keyword — fixed, with a new `transport_observed` field
   added so the report states honestly when stdio is assumed rather than
   read off a real call.
+- **Deep analysis + new build from a bare PDF upload: "An Architect's Guide
+  to Multi-Engine Lakehouses: What's Solved and What Isn't"** (Snowflake,
+  Jason Hughes/Jim Lebonitte, dated 2026-08-28) — a real, substantial,
+  62-page vendor ebook on Apache Iceberg multi-engine lakehouse
+  interoperability (data, business-logic, governance pillars), not a pure
+  sales pitch: every chapter states what's solved, what has workarounds and
+  what's genuinely unsolved, with named open proposals/PR numbers/mailing-
+  list references throughout, and Snowflake's own products presented as one
+  option among several real alternatives. Full write-up in
+  `/notes/multi-engine-lakehouse-analysis.md`. Verified several of the
+  book's most specific claims directly rather than taken on faith: the
+  Databricks/Tabular acquisition's "up to a reported nearly $2 billion"
+  figure is correctly hedged (the official figure is "over $1 billion,"
+  Bloomberg separately reported "nearly $2 billion"); Apache Polaris's real
+  ASF Top-Level Project graduation (Feb 18, 2026, 27 +1 votes, confirmed via
+  the project's own blog); Apache Ossie (incubating), formerly Open
+  Semantic Interchange, confirmed real and accurately described (donated to
+  the ASF ~July 2026, "50+ orgs in working group" matching independent
+  coverage); Iceberg's real `write.metadata.metrics.max-inferred-column-
+  defaults` property confirmed to default to exactly 100 against Apache
+  Iceberg's own `configuration.md`, independent of the book's own claim;
+  Iceberg v3's one-way-door upgrade (no downgrade) and mandatory row
+  lineage corroborated via independent secondary sources; and the book's
+  own "25 integration points → 10 with IRC" arithmetic (Figure 2)
+  recomputed directly and found exactly right (5 engines × 5 backends = 25
+  without a shared standard; 5 + 5 = 10 with one). **One claim flagged as
+  unconfirmed rather than disputed**: a cited Slack Iceberg Summit 2025 talk
+  claiming a dev table accumulated "12.5 TB of manifest files" over six
+  unmaintained months — the real talk (Lawrence Weikum/Fenil Doshi) and the
+  general shape of the claim (Kafka Connect orphan-file bloat) are both
+  independently corroborated, but the specific "12.5 TB" figure couldn't be
+  located in any source this sandbox's web search reached. Checked
+  `/builds/` first (`grep` for "iceberg"/"lakehouse"/"multi-engine"/
+  "interoperab" — nothing relevant, a genuinely new domain). **Built**:
+  `/builds/iceberg-interop-gap-checker/` — two standalone, dependency-free
+  checks for the book's own named gaps that are genuinely mechanical and
+  checkable from plain facts a caller already has, with no live Iceberg
+  cluster or network access needed: column-statistics coverage (given a
+  schema's column list and its real properties dict, computes which
+  columns fall beyond the effective 100-column limit and would silently
+  lose statistics, with the book's own specific actionable framing — a
+  *filter column* beyond position 100 is the real risk, not merely "the
+  table is wide") and IRC bidirectional compliance (given an
+  `(inbound, outbound)` capability pair, each independently True/False/
+  undocumented, computes a verdict correctly distinguishing "confirmed
+  unsupported" from "simply undocumented" — reproduced against all four of
+  the book's own named real-world examples: Databricks Unity Catalog
+  inbound-only, AWS Glue fully bidirectional, AWS S3 Tables inbound-
+  confirmed-outbound-undocumented, Snowflake's own claimed full
+  bidirectional support plus vended-credential production and
+  consumption). 36/36 tests pass on the real run. **One real bug found and
+  fixed on the first run, in this round's own test assertion, not the
+  module**: the first draft expected the CLI's `stats` subcommand to exit 0
+  for a case where two named filter columns genuinely were at risk, but
+  the CLI deliberately follows this project's established linter-exit-code
+  convention (nonzero when a real problem is found) — fixed by asserting
+  the correct exit code for the at-risk case, plus a new paired clean-case
+  test confirming the nonzero code is a real finding, not a bare crash.
+  Deliberately not built: real Iceberg `metadata.json`/manifest-file (Avro)
+  parsing (a materially larger scope than either named gap calls for), the
+  absolute-paths/cross-region-replication problem (needs a real replicated
+  bucket or binary manifest-path rewriting), and the five FGAC approaches/
+  full business-logic chapter (judgment-call architecture decisions, not
+  facts a deterministic checker could evaluate).
 
 ---
 
