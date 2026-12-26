@@ -10,6 +10,14 @@ Usage:
                      [--check-write-path]
     gap_cli.py stats-from-metadata --metadata-file path/to/metadata.json
                      [--filter-columns col_x,col_y]
+    gap_cli.py governance --source-exclusive true|false|unknown
+                     --consumer-exclusive true|false|unknown
+                     [--needs-fgac] [--single-engine-acceptable]
+                     [--data-size small|large] [--write-frequency low|high]
+                     [--untrusted-engine-count N]
+                     [--scan-plan-sdk-confirmed true|false|unknown]
+                     [--needs-enforcement-now] [--latency-budget-allows-redirection]
+                     [--has-policy-tooling] [--needs-audit-grade-certainty]
 """
 
 from __future__ import annotations
@@ -24,6 +32,7 @@ from iceberg_interop_gap_checker import (
     check_spec_feature_coverage,
 )
 from metadata_reader import MetadataParseError, check_column_stats_coverage_from_metadata_file
+from governance_fgac_selector import FgacRequirements, evaluate_governance_mechanism
 
 
 def _parse_tristate(value: str):
@@ -119,6 +128,48 @@ def _cmd_stats_from_metadata(args: argparse.Namespace) -> int:
     return 1 if report.filter_columns_at_risk else 0
 
 
+def _cmd_governance(args: argparse.Namespace) -> int:
+    fgac_requirements = FgacRequirements(
+        single_engine_acceptable=args.single_engine_acceptable,
+        data_size=args.data_size,
+        write_frequency=args.write_frequency,
+        untrusted_engine_count=args.untrusted_engine_count,
+        scan_plan_api_support_confirmed=_parse_tristate(args.scan_plan_sdk_confirmed),
+        needs_enforcement_now=args.needs_enforcement_now,
+        latency_budget_allows_redirection=args.latency_budget_allows_redirection,
+        has_existing_policy_tooling_investment=args.has_policy_tooling,
+        needs_audit_grade_certainty=args.needs_audit_grade_certainty,
+    )
+    decision = evaluate_governance_mechanism(
+        needs_row_or_column_policy=args.needs_fgac,
+        exclusive_as_source_of_truth=_parse_tristate(args.source_exclusive),
+        exclusive_as_consumer=_parse_tristate(args.consumer_exclusive),
+        fgac_requirements=fgac_requirements,
+    )
+
+    cv = decision.credential_vending
+    print(f"credential_vending.source_of_truth: {cv.source_of_truth_verdict.value}")
+    print(f"credential_vending.consumer: {cv.consumer_verdict.value}")
+    print(f"credential_vending.fully_compliant: {cv.fully_compliant}")
+    print(f"credential_vending.any_confirmed_bypass: {cv.any_confirmed_bypass}")
+
+    found_problem = cv.any_confirmed_bypass
+
+    if decision.needs_row_or_column_policy:
+        selection = decision.fgac_selection
+        if selection.reject_short_circuited:
+            print("fgac_selection: REJECT (single-engine access accepted -- the other approaches don't apply)")
+        else:
+            names = ", ".join(c.approach.value for c in selection.candidates) or "(none)"
+            print(f"fgac_selection.candidates: {names}")
+            print(f"fgac_selection.no_candidate_matched: {selection.no_candidate_matched}")
+            found_problem = found_problem or selection.no_candidate_matched
+    else:
+        print("fgac_selection: not evaluated (no row/column policy needed)")
+
+    return 1 if found_problem else 0
+
+
 def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Iceberg multi-engine interoperability gap checks")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -156,6 +207,23 @@ def _main(argv=None) -> int:
     stats_from_metadata.add_argument("--metadata-file", required=True, help="path to a real Iceberg table metadata.json")
     stats_from_metadata.add_argument("--filter-columns", default=None, help="comma-separated columns you actually filter on")
     stats_from_metadata.set_defaults(func=_cmd_stats_from_metadata)
+
+    governance = sub.add_parser(
+        "governance", help="check credential-vending discipline and select a real FGAC approach"
+    )
+    governance.add_argument("--source-exclusive", required=True, help="true/false/unknown -- exclusive catalog-vended creds as source-of-truth")
+    governance.add_argument("--consumer-exclusive", required=True, help="true/false/unknown -- exclusive catalog-vended creds as a consumer")
+    governance.add_argument("--needs-fgac", action="store_true", help="row/column-level policies are actually needed (not just object-level access)")
+    governance.add_argument("--single-engine-acceptable", action="store_true")
+    governance.add_argument("--data-size", choices=["small", "large"], default="small")
+    governance.add_argument("--write-frequency", choices=["low", "high"], default="low")
+    governance.add_argument("--untrusted-engine-count", type=int, default=1)
+    governance.add_argument("--scan-plan-sdk-confirmed", default="unknown", help="true/false/unknown")
+    governance.add_argument("--needs-enforcement-now", action="store_true")
+    governance.add_argument("--latency-budget-allows-redirection", action="store_true")
+    governance.add_argument("--has-policy-tooling", action="store_true")
+    governance.add_argument("--needs-audit-grade-certainty", action="store_true")
+    governance.set_defaults(func=_cmd_governance)
 
     args = parser.parse_args(argv)
     return args.func(args)

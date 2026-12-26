@@ -205,12 +205,42 @@ including one real bug found and fixed in this round's own test assertion
    `stats-from-metadata` subcommand to `gap_cli.py` and 26 new test
    assertions (84/84 total across the whole build, up from 58). Full
    writeup in the build's own README.
-3. **2-3 weeks (advanced)** — a credential-vending-aware extension of
+3. **2-3 weeks (advanced) — done.** Built `governance_fgac_selector.py` in
+   `/builds/iceberg-interop-gap-checker/`: (1)
+   `check_credential_vending_discipline()`, operationalizing the book's
+   own governance-chapter headline claim ("the catalog-vended, temporary
+   scoped credential pattern... works well and is broadly supported") and
+   its Chapter 1 pressure-test question (a real bidirectional check —
+   exclusively catalog-vended, short-lived credentials, or a long-lived
+   bypass, checked separately as source-of-truth and as consumer) with
+   this build's existing three-state discipline (confirmed-exclusive /
+   confirmed-bypass / undocumented); (2) `select_fgac_approaches()`, a
+   real decision table over the book's own Figure 3/5 "Multi-Engine FGAC
+   Approaches" table (Reject, Scan Plan API, Redirection, Organization-
+   orchestrated materialization, FGAC policy replication, plus a sixth,
+   "trusted engines," which the book states plainly isn't viable today),
+   every Pros/Cons/Best-for string quoted verbatim from the real table
+   text (pulled fresh from the original PDF, not reconstructed from this
+   note's own earlier summary). The decision rules use the same `Rule`/
+   condition-over-a-full-facts-dict shape as this project's existing
+   `orchestration-decision-engine`, but deliberately depart from its
+   first-match-wins semantics: the book states plainly that different
+   approaches fit different situations, so the selector returns *every*
+   matching approach rather than forcing one winner, with Reject kept as
+   a separate short-circuiting gate (restricting access to one engine
+   makes the other four approaches moot) and an honest `no_candidate_
+   matched` state when nothing fits — never a fabricated recommendation.
+   Deliberately built in this same build rather than bolted onto
    `/builds/security-trimmed-index/` or `/builds/policy-control-plane/`
-   egress-gateway logic, modeling the book's governance-chapter claim that
-   catalog-vended short-lived credentials are the one object-level-access
-   mechanism that's "in reasonably good shape" — tested against the
-   book's own named approaches (reject, scan-plan API, redirection,
-   organization-orchestrated materialization, FGAC policy replication) as a
-   policy-selection decision table, the same shape as this project's
-   existing `orchestration-decision-engine`.
+   egress-gateway logic as originally suggested: both are real, but on a
+   different axis (which rows a query may see; which network destination
+   a call may reach) from which *governance architecture* to adopt for
+   row/column policies — forcing the fit would have been strained, and
+   staying in this build let the credential-vending check reuse this
+   build's own existing three-state discipline more naturally. 60/60 new
+   tests pass (144/144 total across the whole build, up from 84),
+   including one fixture per row of the book's own table, a real multi-
+   match case proving the selector doesn't force a single winner, an
+   honest no-match case, and real CLI subprocess round trips through a new
+   `gap_cli.py governance` subcommand. No bug found in this round's build.
+   Full writeup in the build's own README.

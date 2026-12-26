@@ -11233,6 +11233,50 @@ yourself every time.
   assertions (84/84 total across the whole build, up from 58). README
   and `/notes/multi-engine-lakehouse-analysis.md` both updated to mark
   this next-move done and record the mechanism.
+- **The last suggested next-move on `/builds/iceberg-interop-gap-checker/`
+  done**: `governance_fgac_selector.py` builds the two mechanisms from the
+  same book's governance chapter, read directly from the original PDF
+  rather than reconstructed from this project's own earlier summary.
+  (1) `check_credential_vending_discipline()` operationalizes the book's
+  own headline claim ("the catalog-vended, temporary scoped credential
+  pattern... works well and is broadly supported") and its Chapter 1
+  pressure-test question — a real bidirectional check (exclusively
+  catalog-vended short-lived credentials, or a long-lived bypass, checked
+  separately as source-of-truth and as consumer) with this build's
+  existing three-state discipline (confirmed-exclusive / confirmed-bypass
+  / undocumented), deliberately distinct from `check_irc_bidirectional_
+  compliance()`'s own `vended_credentials_produced`/`_consumed` fields,
+  which ask whether a catalog supports the vending *protocol* at all, not
+  whether an engine's real access pattern stays exclusive to it. (2)
+  `select_fgac_approaches()` encodes the book's own real Figure 3/5
+  "Multi-Engine FGAC Approaches" table — Reject, Scan Plan API,
+  Redirection, Organization-orchestrated materialization, FGAC policy
+  replication, plus a sixth, "trusted engines," which the book states
+  plainly isn't viable today — every Pros/Cons/Best-for string quoted
+  verbatim. Uses the same `Rule`/condition-over-a-full-facts-dict shape as
+  this project's existing `orchestration-decision-engine`, but
+  deliberately departs from its first-match-wins semantics: the book
+  states plainly that different approaches fit different situations, so
+  the selector returns every matching approach rather than forcing one
+  winner, with Reject kept as a separate short-circuiting gate (choosing
+  it makes the other four approaches moot) and an honest `no_candidate_
+  matched` state when nothing fits, never a fabricated recommendation.
+  **Deliberately built in this same build rather than bolted onto
+  `/builds/security-trimmed-index/` or `/builds/policy-control-plane/`
+  egress-gateway logic**, as the original suggested next-move named: both
+  are real mechanisms, but on a different axis (which rows a query may
+  see; which network destination a call may reach) from which governance
+  architecture an organization should adopt for row/column policies —
+  forcing the fit would have been strained, and staying in this build let
+  the credential-vending check reuse this build's own existing three-state
+  discipline more naturally. 60/60 new tests pass (144/144 total across
+  the whole build, up from 84), including one fixture per row of the
+  book's own table, a real multi-match case proving the selector doesn't
+  force a single winner, an honest no-match case, and real CLI subprocess
+  round trips through a new `gap_cli.py governance` subcommand. No bug
+  found in this round's build, stated plainly rather than manufactured.
+  README and `/notes/multi-engine-lakehouse-analysis.md` both updated —
+  all three suggested next-moves from that analysis are now done.
 
 ---
 
