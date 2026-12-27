@@ -11323,6 +11323,48 @@ yourself every time.
   undertaking than extracting the mechanism those numbers rest on),
   the four shipped Claude Code skills' content in depth, and the
   `fa-proof` crate (measured — 18 files, 10,997 lines — but not read).
+- **A fifth round on REA, from a genuinely newer bare zip upload
+  (version 7.1.0, dated 2026-12-09)**. Full write-up in
+  `/notes/rea-agent-budget-analysis.md`. Measured first, per the "diff a
+  repeat upload" rule, before reading anything for meaning: real,
+  substantial growth over the last recorded snapshot (`.ts` files
+  6,905→9,307, `.test.ts` files 3,735→4,730, two major version bumps).
+  7.0.0's and 7.1.0's own changelog "Highlights" both lead with the same
+  mechanism — "Large analyses stay usable in agent sessions" / "Large
+  results fit what the agent can read" — so this round read it directly
+  rather than from the prose: `src/domain/agentResultBudget.ts`,
+  `src/domain/budget.ts`, `src/server/retainedEvidenceResource.ts`.
+  Three real, checkable properties confirmed from the actual TypeScript:
+  (1) a result is checked against TWO distinct limits — a configured
+  byte budget and the JS engine's own hard UTF-16 string-length ceiling
+  — reported with different, non-interchangeable guidance, since only
+  the byte budget is fixed by raising a setting; (2) a never-truncate
+  rule — an oversized result is always either delivered complete or
+  entirely withheld with a bounded summary and an exact recovery path,
+  with a structurally distinct outcome for the case where even the
+  summary couldn't be retained; (3) four typed recovery kinds
+  (`session`/`evidence-file`/`cache-file`/`not-retained`), where only
+  `not-retained` gives the agent exact rerun argument arrays instead of
+  a page operation, since nothing was saved anywhere to page. Checked
+  `/builds/` first: `managed-session-log` curates context across turns
+  (a different axis), `blocking-background-handoff` solves a TIME
+  problem not a SIZE one, `command-inbox` is unrelated admission/dedup
+  — confirmed genuinely new. **Built**:
+  `/builds/agent-result-budget-delivery/` — a standalone Python
+  reimplementation of the dual-limit check, the generic `Budget`
+  allocator (all six real methods, including `charge_evicting`'s
+  evict-until-it-fits logic), the budget-source precedence (runtime >
+  setting > default), and the four typed recovery kinds with their
+  structurally distinct next-step shapes — plus a real LRU+size-cap
+  cache built on `charge_evicting`, proving it genuinely evicts the
+  least-recently-used entry first and refuses outright (never evicts
+  into) an entry too large to ever fit. 66/66 checks pass on the real
+  run. No bug found in this build's own first draft, stated plainly
+  rather than manufactured. Deliberately not built: REA's own MCP
+  protocol wiring, its Node-event-loop-specific cooperative byte
+  measurement, any of 7.0.0/7.1.0's new domain-specific readers, and
+  the `retry_class` taxonomy (7.1.0's structured per-failure retry
+  guidance) — left as a named next-move.
 
 ---
 
