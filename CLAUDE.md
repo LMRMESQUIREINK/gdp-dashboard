@@ -11507,6 +11507,24 @@ written down.
 
 ---
 
+## Agent skills
+
+### Issue tracker
+
+GitHub (`LMRMESQUIREINK/gdp-dashboard`), via the `gh` CLI. See
+`docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: this repo is a multi-build workspace (dozens of
+independent, unrelated projects under `/builds/`, each documenting its
+own decisions in its own README) rather than one evolving product, so a
+root `GLOSSARY.md` + `docs/adr/` tracks this project's own meta-process
+vocabulary rather than per-build product terms. See
+`docs/agents/domain.md`.
+
+---
+
 ## STRATEGIST MODE — HOW TO ADVISE
 
 - Assume no business background. No jargon like "TAM," "positioning," or
