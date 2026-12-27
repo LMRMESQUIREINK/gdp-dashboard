@@ -14,6 +14,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "to-spec": {
+      "commit": "c00d7366b32ef2322bdf338c32962d7599c189d9",
+      "computedHash": "eb934b5eda9523c7853a2741544bd4721ee1bea471f5a04f8397827f67bdbdda",
+      "skillPath": "skills/engineering/to-spec/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "triage": {
       "commit": "c00d7366b32ef2322bdf338c32962d7599c189d9",
       "computedHash": "4342a07c9ebe0696713ec93a883c46e56503a587a34d824fabab5ca61e3bdfbb",
