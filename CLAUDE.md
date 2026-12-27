@@ -11514,6 +11514,12 @@ written down.
 GitHub (`LMRMESQUIREINK/gdp-dashboard`), via the `gh` CLI. See
 `docs/agents/issue-tracker.md`.
 
+### Triage labels
+
+The five default canonical labels, kept as-is (`needs-triage`,
+`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See
+`docs/agents/triage-labels.md`.
+
 ### Domain docs
 
 Single-context: this repo is a multi-build workspace (dozens of
