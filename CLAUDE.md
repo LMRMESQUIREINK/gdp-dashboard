@@ -11365,6 +11365,54 @@ yourself every time.
   measurement, any of 7.0.0/7.1.0's new domain-specific readers, and
   the `retry_class` taxonomy (7.1.0's structured per-failure retry
   guidance) — left as a named next-move.
+- **Deep analysis + extended build from a pasted article: "I Reverse
+  Engineered a $60K MRR AI Startup with NotebookLM and Claude Code"**
+  (learnwithmeai.com) — a content-marketing/lead-magnet post pitching a
+  downloadable Claude Code skill ("Reverse Engineer"). The skill file
+  itself wasn't provided (a Substack attachment this conversation never
+  received), so nothing from it was vendored or audited. Full write-up
+  in `/notes/reverse-engineer-startup-notebooklm-analysis.md`.
+  `learnwithmeai.com` confirmed blocked from this sandbox (extending the
+  blocked-domain list), so every claim was checked via web search.
+  Confirmed real: TrustMRR (a genuine Stripe-verified revenue directory)
+  and SEOBOT/seobotai.com (a real AI SEO product, $49/month); the
+  claimed $60,098 MRR/807 subscriptions/$1.7M all-time figures are a
+  real historical TrustMRR reading, not fabricated. Credited: the
+  article's own "Not the full product. The engine." framing is honest —
+  its shown build is a bare chat interface, with no overclaiming about
+  scope. **Two real findings**: (1) the article's own title, as indexed
+  by search engines, reads "$50K" MRR while the body consistently says
+  "$60K" throughout — two numbers for the same fact in one artifact,
+  the same class of finding this project has flagged repeatedly
+  elsewhere; (2) the article gives no "as of" date for its TrustMRR
+  screenshot, and re-checking the real, live profile found MRR at
+  $26,319 as of a Dec 22, 2026 sync — a real 56% drop from the claimed
+  $60,098, just five days before this analysis — making the piece's
+  central "I verified this with real numbers" credibility pitch rest on
+  a figure that's badly stale by the time a reader can check it.
+  Checked `/builds/` first for both findings: finding 1 reused
+  `/builds/partial-capture-count-check/`'s pre-existing, unmodified
+  `check_metric_value_consistency()` with zero code changes (a clean
+  fourth real-world application); finding 2 is genuinely new — distinct
+  from `/builds/listicle-integrity-checker/`'s star-count-decrease check
+  (where a decrease is itself the anomaly, since stars never legitimately
+  drop) since MRR legitimately rises and falls, so the real risk isn't
+  the direction of drift but citing a volatile number as current
+  evidence with no snapshot date at all. **Built**:
+  `/builds/volatile-citation-staleness-check/` — `check_staleness()`,
+  returning one of five distinct verdicts
+  (`CURRENT`/`DRIFTED_UNDATED`/`DRIFTED_DISCLOSED`/`IMPROVED_UNDATED`/
+  `NOT_ASSESSABLE`) with direction always stated explicitly. 19/19
+  checks pass, including the real SEOBOT numbers reproduced exactly
+  (drift ≈ -56.2%) and a discrimination control showing the identical
+  drift with a disclosed snapshot date reaching a different verdict.
+  **One real bug found and fixed, in this build's own first test draft,
+  not the module**: a tolerance-sensitivity test used a value increase
+  and wrongly expected the drop-only verdict — caught by the suite's
+  first run, fixed by testing a drop instead. Deliberately not built: a
+  clone of the pipeline itself (this project's own CLAUDE.md already
+  documents a structurally similar technique) and live automated
+  re-polling of TrustMRR.
 
 ---
 
