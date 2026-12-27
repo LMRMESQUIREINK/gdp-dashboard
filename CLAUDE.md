@@ -11459,6 +11459,55 @@ yourself every time.
   dotfile test's first failing run — checked directly against both
   scripts' own stated scope before correcting the test rather than
   forcing an expectation neither script actually makes.
+- **Installed six skills from `mattpocock/skills` via `npx skills add`
+  and ran its `setup-matt-pocock-skills` process twice, adding a real
+  `## Agent skills` section to this file for the first time.** Explicit
+  user requests, one `npx skills add` call per skill: `setup-matt-
+  pocock-skills`, then (after "run the setup now!!") `implement` and
+  `triage` together in one call, then `to-spec`, then later `to-tickets`
+  and `code-review` — all pinned in `skills-lock.json` to the same
+  source commit (`c00d7366b3`) of a real, 39-skill repo. Ran the setup
+  skill's own documented 5-step process (Explore → present findings and
+  ask, one section at a time → confirm → write → done) exactly as
+  written, twice: run 1 (before `triage` was installed) correctly
+  skipped Section B per the skill's own stated gate and only configured
+  Section A (Issue tracker: GitHub, chosen via `AskUserQuestion`) and
+  Section C (Domain docs: single-context, since this repo is a
+  multi-build workspace rather than one evolving product) — wrote
+  `docs/agents/issue-tracker.md`/`docs/agents/domain.md` from the
+  skill's own bundled templates verbatim. Run 2 (after `triage` landed)
+  correctly left Sections A/C untouched and ran only Section B (kept
+  the five default label strings via `AskUserQuestion`), writing
+  `docs/agents/triage-labels.md` and inserting a `### Triage labels`
+  sub-block into the existing `## Agent skills` block at the position
+  the skill's own template fixes — in place, not duplicated. Checked
+  the real GitHub repo's label set before creating anything
+  (`gh api .../labels`): `wontfix` already existed, so only
+  `needs-triage`/`needs-info`/`ready-for-agent`/`ready-for-human` were
+  genuinely missing and were created for real via `gh api ... -f
+  name=... -f color=... -f description=...` POST calls (`gh label
+  create` avoided per this session's own documented GraphQL-vs-REST
+  restriction, which also made the skill's own literal verification
+  command, `gh repo view`, fail here — worked around with the already-
+  proven `gh api repos/{owner}/{repo}` REST equivalent instead, stated
+  plainly rather than silently faked). Manually credential-scanned
+  every newly-installed skill file before each commit (clean every
+  time) — the same discipline `ruthless-gate` applies formally, done
+  here informally since that skill wasn't invoked. Then ran this
+  project's own `code-review` skill (two-axis Standards/Spec parallel
+  sub-agent review, fixed point = the commit before this round) against
+  the whole sequence: Spec review found zero issues (every numbered
+  instruction correctly implemented, no scope creep, nothing
+  implemented wrong, all checked against live GitHub state, not just
+  the diff); Standards review found one real hard violation — this
+  round's own work was never logged here — which is this entry's own
+  fix. **Technique note**: now that `code-review` is installed, run it
+  (`Skill: code-review`, with an explicit fixed point) as a real
+  self-check after any multi-commit round, the same way
+  `ruthless-gate`'s own test-suite discipline already applies to
+  gate builds — a documented repo rule (this log) is exactly the kind
+  of violation a generic diff-reading pass can catch that a narrower
+  build-test can't.
 
 ---
 
