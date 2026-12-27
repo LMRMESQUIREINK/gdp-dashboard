@@ -11277,6 +11277,52 @@ yourself every time.
   found in this round's build, stated plainly rather than manufactured.
   README and `/notes/multi-engine-lakehouse-analysis.md` both updated —
   all three suggested next-moves from that analysis are now done.
+- **Deep analysis + new build from a bare zip upload: "Fast Anything
+  V4"** (`EL4CTEO/fast-anything`) — a real, substantial, actively-
+  developed hybrid Rust/TypeScript CLI performance-profiling tool.
+  Full write-up in `/notes/fast-anything-analysis.md`. Confirmed real
+  via `git ls-remote` (real refs, several active branches) and the npm
+  registry's own JSON (`dist-tags.latest == "4.0.1"`, a real version
+  history), matching the uploaded `package.json` exactly;
+  `crates.io`'s API returned 403, a likely sandbox restriction, left
+  `source-is-silent`. Read `crates/fa-stats/` in full (the smallest of
+  11 Rust crates, and the one whose filenames most directly back the
+  README's benchmark-methodology claim): a real, well-engineered
+  **noise-adaptive significance gate** (`decide()`, gating a
+  percentile-bootstrap ratio-of-medians against a threshold computed
+  LIVE from a same-session A/A control comparison, not a fixed
+  boundary — backed by a real 500-seed Monte Carlo false-alarm-rate
+  check across three noise shapes confirming <5% false positives, and
+  a real statistical-power check finding a genuine 15% gain in ≥150/200
+  trials) and a **counterbalanced interleaving scheduler**
+  (`interleave()`/`interleave_seeded()`, a six-permutation table built
+  from pairwise reversals so every side sits in every slot exactly
+  twice over a full block, defeating both cold-start and monotonic-
+  drift bias, with a seeded variant rotating who goes first across
+  sessions). Checked `/builds/paired-bootstrap-ratchet/` first (built
+  from an unrelated source): that gate is a PAIRED bootstrap of
+  per-item deltas against a FIXED zero boundary; this one is an
+  INDEPENDENT two-sample bootstrap of a ratio against a boundary that
+  MOVES with live machine noise — confirmed genuinely distinct, not a
+  duplicate. **Built**: `/builds/noise-adaptive-speedup-gate/` — a
+  standalone, dependency-free Python reimplementation of both
+  mechanisms, reproducing the real source's own documented properties
+  directly: the exact pinned six-round pattern string
+  (`"ABCCBABCAACBCABBAC"`), every named `decide()` scenario from the
+  real Rust test suite reconstructed as a real numeric assertion
+  (identical samples, a clear 2× speedup, a 2% difference under 5%
+  noise, a minimum-gain floor the WHOLE interval must clear, a wild
+  run not flipping a same-code verdict, a broken side never asking for
+  more runs), and the real 500-seed false-alarm-rate and 15%-gain
+  power checks reproduced against this independent implementation.
+  2751/2751 checks pass on the real run. No bug found in this build's
+  own first draft, stated plainly rather than manufactured.
+  Deliberately not verified/built this round: the repo's own four-row
+  benchmark table and its `evidence:verify` reproducibility claim
+  (would need running the real named workloads, a materially larger
+  undertaking than extracting the mechanism those numbers rest on),
+  the four shipped Claude Code skills' content in depth, and the
+  `fa-proof` crate (measured — 18 files, 10,997 lines — but not read).
 
 ---
 
