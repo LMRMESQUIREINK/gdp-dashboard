@@ -11413,6 +11413,52 @@ yourself every time.
   clone of the pipeline itself (this project's own CLAUDE.md already
   documents a structurally similar technique) and live automated
   re-polling of TrustMRR.
+- **A third visit to `mattpocock/skills`, this time a bare repo link
+  with no article attached.** Per the "diff a repeat upload" rule,
+  re-cloned fresh rather than assumed unchanged — found real, substantial
+  growth since the last recorded snapshot (commit `4ae2317`, 27 skills):
+  commit `c00d7366b3`, dated the day of this check, still package version
+  `1.3.2`, now **39 skills**, reorganized into `engineering/`/
+  `in-progress/`/`misc/`/`productivity/`. Most of the 12 new skills are
+  prose/methodology files already covered in kind by the original
+  analysis; one shipped real executable code worth checking directly —
+  `skills/misc/git-guardrails-claude-code`, a `PreToolUse` hook blocking
+  destructive git commands, the exact problem this project's own
+  `/builds/claude-code-mods/blast-radius` mod already solves. **A real,
+  reproduced bug**: the script's own README says it blocks
+  `git checkout .` / `git restore .`, but its actual patterns have no end
+  anchor, so `git checkout .env`/`git restore .eslintrc.js` (safe,
+  narrow single-dotfile operations) get blocked by the same rule, with
+  the hook telling Claude it lacks authority to run them — confirmed
+  directly with the real `grep -qE` command the script itself uses, not
+  inferred from the regex. `blast-radius`'s own equivalent patterns
+  anchor the dot at the end of the string and were already correct, no
+  fix needed. Also found, and deliberately not scored as a bug either
+  way: two honest scope/design differences (git-guardrails only catches
+  the bare-dot form, not the double-dash/`--worktree` variants
+  blast-radius explicitly tests for; git-guardrails blocks every
+  `git push` where blast-radius only blocks a forced one) — neither
+  script's own stated intent resolves these as right or wrong. **Built**:
+  checked `/builds/` first — nothing reusable for testing a blocklist
+  script's own discrimination — `/builds/blocklist-discrimination-check/`:
+  a `BlocklistRule`/`run_blocklist` reimplementation of the real
+  first-match-wins loop both scripts use, and a `DiscriminationCase`/
+  `run_discrimination`/`summarize` harness taking a ruleset plus commands
+  the caller already knows the correct answer for (same "caller supplies
+  what it already knows" discipline as `pitch_cost_disclosure_check`).
+  Proven against both real rulesets, reproduced verbatim with
+  attribution: `git-guardrails`' real rules, run against 16 shared
+  discrimination cases, produce exactly the three dotfile false
+  positives and zero false negatives; `blast-radius`'s real git-related
+  rules, run against the identical 16 cases, make zero mistakes — the
+  discrimination proof the harness isn't just a checker that always
+  reports a problem. 9/9 checks pass. **One real test-authoring mistake
+  caught and fixed on the first run, not a module bug**: an early draft
+  wrongly assumed both real rulesets would agree on
+  `git checkout -- .`/`git restore --worktree .`, contradicted by the
+  dotfile test's first failing run — checked directly against both
+  scripts' own stated scope before correcting the test rather than
+  forcing an expectation neither script actually makes.
 
 ---
 

@@ -115,3 +115,85 @@ didn't literally contain a "use when" phrase the trigger-condition
 check looks for, fixed by rewording without changing the actual trigger
 condition. Clean run afterward: all 12 skills in this project, retro
 included, pass with zero errors and zero warnings.
+
+## Addendum 1 — a third visit, bare repo link, real growth found
+
+A later round pasted a bare link to this same repo with no accompanying
+article this time. Per this project's "diff a repeat upload before
+touching anything" rule, re-cloned fresh rather than assumed unchanged.
+
+Real, substantial growth since the last recorded snapshot (commit
+`4ae2317`, 27 skills): **commit `c00d7366b3`, dated the day of this
+check, still package version `1.3.2`, now 39 skills**, reorganized into
+four categories (`engineering/`, `in-progress/`, `misc/`,
+`productivity/`). The six skills named in the original analysis above
+(`grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `code-review`,
+`retro`) are all still present unchanged in `engineering/`.
+
+Of the 12 genuinely new skills, most are prose/methodology files (a
+glossary for designing a multi-agent "software factory," still
+`in-progress/` and unshipped; `wayfinder`, a shared-map-of-decision-
+tickets planning method; `wizard`, a generator for interactive bash
+setup scripts) — the same kind of conceptual content the original
+analysis above already covers for other skills in this repo, so none of
+these got a separate deep read.
+
+One genuinely new skill shipped **real executable code** worth checking
+directly: `skills/misc/git-guardrails-claude-code`, a Claude Code
+`PreToolUse` hook that blocks destructive git commands before Claude
+runs them — the exact same problem this project's own, already-shipped
+`/builds/claude-code-mods/blast-radius` mod solves. Read its real
+`scripts/block-dangerous-git.sh` (25 lines) directly rather than taken
+on its own README's word.
+
+**A real, reproduced bug**: the script's own README says it blocks
+`git checkout .` / `git restore .` (the "discard everything in the
+working tree" operation), but its actual patterns (`git checkout \.`,
+`git restore \.`) have no end anchor, so they match any command sharing
+that literal text as a substring. Confirmed directly with the real
+`grep -qE` command the script itself uses, not inferred from reading the
+regex: `git checkout .env` and `git restore .eslintrc.js` — both safe,
+narrow operations on a single dotfile, nothing like the dangerous "wipe
+everything" form — are blocked by the same rule, with the hook telling
+Claude it "does not have authority" to run them. `blast-radius`'s own
+equivalent patterns anchor the dot at the end of the string (`\.\s*$`)
+and don't have this problem — confirmed this was already true before
+this round, no fix needed there.
+
+Also found, and deliberately **not** scored as a bug either way: two
+real, honest scope/design differences between the two scripts.
+`git-guardrails` only catches the bare-dot form of checkout/restore —
+`git checkout -- .` and `git restore --worktree .` (both explicitly
+caught by `blast-radius`, named in its own test file) fall outside its
+own stated scope, not something it claimed and got wrong. Separately,
+`git-guardrails` blocks **every** `git push`, including a plain one with
+no force flag, where `blast-radius` only blocks a forced push — a
+difference in risk tolerance, not a correctness question either script's
+own stated intent resolves.
+
+**Built**: checked `/builds/` first — nothing in this project is a
+reusable test harness for shell-command blocklist scripts specifically
+(`agent-write-scope-guard` is itself a hook, not a tool for testing other
+hooks) — `/builds/blocklist-discrimination-check/`, generalizing the
+finding: a `BlocklistRule`/`run_blocklist` reimplementation of the real
+first-match-wins loop both scripts use, and a `DiscriminationCase`/
+`run_discrimination`/`summarize` harness that takes a ruleset plus a list
+of commands the caller already knows the correct answer for (the same
+"caller supplies what it already knows" discipline as
+`pitch_cost_disclosure_check`'s feature keyword — there's no way to infer
+intended scope from a bare regex alone) and reports which cases are false
+positives or false negatives. Proven against both real rulesets,
+reproduced verbatim with attribution: run against 16 shared
+discrimination cases, `git-guardrails`' real rules produce exactly the
+three dotfile false positives above and zero false negatives;
+`blast-radius`'s real git-related rules, run against the identical 16
+cases, make zero mistakes — the discrimination proof that the harness
+isn't just a checker that always reports a problem regardless of input.
+9/9 checks pass. No bug found in this build's own code — one real test
+assumption of this round's own was caught and fixed on the first test
+run, not a module bug: an early draft wrongly expected both real
+rulesets to agree on `git checkout -- .`/`git restore --worktree .`,
+which the dotfile-false-positive test run disagreed with — checked
+directly against both scripts' own stated scope before correcting the
+test rather than forcing a shared expectation neither script actually
+makes.
