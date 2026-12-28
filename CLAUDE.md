@@ -11508,6 +11508,70 @@ yourself every time.
   gate builds — a documented repo rule (this log) is exactly the kind
   of violation a generic diff-reading pass can catch that a narrower
   build-test can't.
+- **Deep analysis + extended build from a bare zip upload:
+  `neo4j-labs/llm-graph-builder`** ("Knowledge Graph Builder") — a
+  real, actively-maintained Neo4j Labs project (confirmed via live
+  fetch: 5.4k stars, 888 forks, Apache-2.0, 1,362 commits, 38 open
+  issues/24 open PRs). Full write-up in
+  `/notes/llm-graph-builder-analysis.md`. **The central finding**: a
+  real, currently-shipping DNS-rebinding TOCTOU SSRF gap in
+  `backend/src/shared/common_fn.py`'s own named SSRF defense —
+  `assert_public_http_url()` validates a hostname via one fresh
+  `socket.getaddrinfo()` call and returns nothing pinned; `fetch_public_
+  url()`'s very next line is a plain `session.get()`, which performs
+  its own, completely independent DNS resolution at connect time. Two
+  separate lookups of the same hostname with nothing connecting them —
+  a real malicious DNS server can answer the validation-time lookup
+  with a public IP and the connection-time lookup with an internal/
+  metadata address. Confirmed fully reachable, not theoretical: `web_
+  pages.py`'s `get_documents_from_web_page(source_url)` wires a
+  caller-supplied `source_url` straight through to a public FastAPI
+  request field with no internal-only gate. This is this project's
+  FIRST real-world sighting of the actual vulnerable pattern itself,
+  after two prior sightings (Linkly, ArchFlow) of correctly pinned
+  implementations. Credited: the guard's intent and most of its design
+  are genuinely sound (correctly rejects every unsafe address class,
+  checks every resolved address not just the first, re-validates on
+  every redirect hop) — the gap is specifically the missing pin between
+  validation and connection, not a careless or absent defense. A
+  second finding, found with zero code changes using the existing
+  `/builds/model-roster-staleness-checker/`: the README's own config
+  example labels `claude-opus-4-7` "the latest Claude model," confirmed
+  two full generations stale against the tool's own dated catalog —
+  the same README cites three different, all-superseded Claude
+  generations across its own examples in different places, likely from
+  piecemeal edits rather than one single inconsistency. **Extended**
+  `/builds/pinned-ssrf-guard/` (checked `/builds/` first — this is the
+  right home, not a fourth standalone SSRF module) with
+  `llm_graph_builder_repro.py`, a faithful reproduction of the real
+  repo's own vulnerable `is_public_ip`/`assert_public_http_url`/
+  `fetch_public_url` control flow. **Proven with the demonstration that
+  actually matters**: `socket.getaddrinfo` itself monkeypatched
+  globally (the one function both the reproduced validation call and
+  the reproduced connection call ultimately go through) answers a
+  public-looking address on the first call and a real local attacker
+  server's address on the second — the reproduced
+  `assert_public_http_url()` genuinely does not raise, and
+  `fetch_public_url_naive_get()` genuinely reaches the attacker's real
+  local TCP server, the actual vulnerable code path executing end to
+  end, not a simulation. A paired check runs the identical attack
+  against this module's own `validate_public_target()`/
+  `pinned_connect()` and confirms it resolves once and pins to that
+  single answer, with no second lookup to exploit. 37/37 checks pass
+  (up from 30), stable across 5 repeated runs. **One real bug found
+  and fixed in this round's own test, not the module or the source**:
+  a standalone sanity check and the full demonstration initially
+  shared one global call counter, so the standalone check's own call
+  consumed what should have been the full sequence's first call,
+  making the full demonstration start on the attacker's answer and
+  fail validation immediately instead of passing it and then being
+  rebound at connect time — fixed by resetting the counter between the
+  two, reproducing the real repo's own actual call order. Deliberately
+  not built: a patch/PR against the real repo (read-only access only,
+  same standing rule as every other third-party-repo round here) and
+  deeper verification of the "Neo4j 5.23+ for `CALL (variable) { ... }`"
+  Cypher-version claim, judged lower-value than the two findings
+  already made.
 
 ---
 

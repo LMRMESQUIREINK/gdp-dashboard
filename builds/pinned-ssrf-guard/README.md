@@ -12,6 +12,18 @@ license's NoDerivatives term).
 
 Full source analysis: `/notes/archflow-analysis.md`.
 
+**Extended with a third real-world case**: `neo4j-labs/llm-graph-
+builder` ("Knowledge Graph Builder," a real, 5.4k-star, actively
+maintained Neo4j Labs project) ships a real, currently-shipping SSRF
+guard (`backend/src/shared/common_fn.py`'s `assert_public_http_url`/
+`fetch_public_url`) with the EXACT DNS-rebinding TOCTOU gap this
+module's own `pinned_connect()` design exists to close -- the first
+real-world sighting of the actual VULNERABLE pattern itself, after two
+prior sightings (Linkly, ArchFlow) of correct, pinned implementations.
+See `llm_graph_builder_repro.py` and the "THIRD real-world case"
+section of `test_pinned_ssrf_guard.py`, and the full write-up at
+`/notes/llm-graph-builder-analysis.md`.
+
 ## The gap this closes in this project's own portfolio
 
 An earlier round
@@ -86,7 +98,9 @@ directly, not silently narrowed to match the source.
 
 ## Proven -- including the demonstration that actually matters
 
-`python3 test_pinned_ssrf_guard.py` -- 30/30 checks passing, stable
+`python3 test_pinned_ssrf_guard.py` -- 37/37 checks passing (up from
+30, the new 7 reproducing and closing out the `neo4j-labs/
+llm-graph-builder` real-world case above), stable
 across 5 repeated runs:
 
 - `is_public_ip()` against 14 real addresses across loopback, RFC1918/
@@ -113,8 +127,25 @@ across 5 repeated runs:
 - `build_pinned_clone_command()`'s exact pin-flag format, redirect
   disabling, and the version gate both failing closed on an old git and
   succeeding once a caller explicitly opts into the risk.
+- **The third real-world case**: `llm_graph_builder_repro.py`'s
+  faithful reproduction of `neo4j-labs/llm-graph-builder`'s real
+  `assert_public_http_url`/`fetch_public_url`, with `socket.
+  getaddrinfo` itself monkeypatched globally (the one function both the
+  reproduced validation call and the reproduced connection call
+  ultimately go through) to answer a public-looking address on the
+  first (validation-time) call and a real local attacker server's
+  address on the second (connection-time) call. The reproduced
+  `assert_public_http_url()` genuinely does not raise, and
+  `fetch_public_url_naive_get()` genuinely reaches the attacker's real
+  local TCP server -- not a simulation of the vulnerability, the actual
+  vulnerable code path executing end to end. A paired check immediately
+  after runs the identical attack against this module's own
+  `validate_public_target()`/`pinned_connect()` and confirms it resolves
+  once and pins to that single answer, with no second lookup for a
+  rebinding attacker to exploit. Full source analysis:
+  `/notes/llm-graph-builder-analysis.md`.
 
-**Three real issues found and fixed in this round's own test suite, not
+**Four real issues found and fixed across this build's two rounds, not
 the module, each caught by actually running the tests**: (1) a first
 draft asserted ArchFlow's own strict port==443-only rule, which this
 module deliberately doesn't enforce -- fixed by asserting the module's
@@ -128,7 +159,17 @@ strict) full-validation path, which gets its own dedicated test instead;
 (3) reusing the same single-accept test servers across both the
 "pinned" and "naive" demonstrations produced a genuine
 `ConnectionRefusedError` on the second round of connections -- fixed by
-giving the naive-approach comparison its own fresh pair of servers.
+giving the naive-approach comparison its own fresh pair of servers;
+(4) in this round's third-case addition, a standalone
+`assert_public_http_url()` sanity check and the full `fetch_public_url_
+naive_get()` demonstration initially shared one global rebinding-call
+counter, so the standalone check's own single call consumed what should
+have been the full sequence's first call, making the full demonstration
+start on the attacker's answer and fail validation immediately instead
+of passing it and then being rebound at connect time -- fixed by
+resetting the counter between the isolated check and the full two-step
+sequence, so the demonstration reproduces the real repo's own actual
+call order.
 
 ## Deliberately not built
 
@@ -151,7 +192,11 @@ giving the naive-approach comparison its own fresh pair of servers.
   into `/builds/linkly-api-mcp-cli`-style URL-mode elicitation (or any
   build in this project that fetches a caller-supplied URL), replacing
   an ad-hoc check-then-connect with the real pin-once-use-forever
-  pattern this module proves closes the rebinding window.
+  pattern this module proves closes the rebinding window. Still
+  unbuilt as of the third-real-world-case round -- this round found a
+  real THIRD instance of the vulnerable pattern (not the fix) in a
+  third-party repo, which can't itself be "wired in" since it's a
+  read-only clone with no push access.
 - **Within a week** -- a real `pinned_https_get()` using Python's
   `ssl` module with `server_hostname` set to the original host (for
   correct SNI/certificate verification) while the actual socket

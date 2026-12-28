@@ -207,6 +207,114 @@ def main() -> None:
     check("the same old version succeeds once the caller explicitly accepts the rebinding risk",
           old_but_allowed[0] == "git")
 
+    print("\n=== THIRD real-world case: neo4j-labs/llm-graph-builder's real, "
+          "currently-shipping fetch_public_url/assert_public_http_url ===")
+    # This section patches the real socket.getaddrinfo (not a fake resolver
+    # parameter the real repo's own functions don't have) so BOTH the
+    # reproduced assert_public_http_url's validation-time lookup AND
+    # fetch_public_url_naive_get's connect-time lookup go through the
+    # identical single choke point the real repo's own code — and
+    # requests/urllib3's own internal connection path — actually use.
+    import llm_graph_builder_repro as lgb
+
+    real_getaddrinfo = socket.getaddrinfo
+    rebind_attacker_addr = "127.0.0.3"
+    rebind_calls: list[int] = []
+
+    def real_server(bind_addr: str, body: bytes):
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind((bind_addr, 0))
+        srv.listen(5)
+        port = srv.getsockname()[1]
+
+        def serve_one():
+            try:
+                srv.settimeout(5.0)
+                conn, _ = srv.accept()
+                conn.recv(65536)
+                resp = b"HTTP/1.1 200 OK\r\nContent-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body
+                conn.sendall(resp)
+                conn.close()
+            except OSError:
+                pass
+            finally:
+                srv.close()
+
+        th = threading.Thread(target=serve_one, daemon=True)
+        th.start()
+        return port, th
+
+    attacker_port, attacker_thread = real_server(rebind_attacker_addr, b"ATTACKER-INTERNAL-SERVICE")
+
+    def rebinding_getaddrinfo(host, port, *args, **kwargs):
+        rebind_calls.append(1)
+        if len(rebind_calls) == 1:
+            # the FIRST lookup — this is assert_public_http_url's own
+            # validation-time socket.getaddrinfo(hostname, None) call.
+            # A real attacker's DNS server answers truthfully here with
+            # a genuine public address, so the real repo's check passes.
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 0))]
+        # the SECOND lookup — triggered by fetch_public_url_naive_get's
+        # own connect step (socket.create_connection), standing in for
+        # the real repo's session.get(current_url) call reaching into
+        # requests -> urllib3 -> socket.create_connection -> a fresh
+        # getaddrinfo. A rebinding attacker now answers with an address
+        # that routes to something the validation step never saw.
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (rebind_attacker_addr, attacker_port))]
+
+    socket.getaddrinfo = rebinding_getaddrinfo
+    try:
+        # assert_public_http_url alone — the REAL repo's own validation
+        # function, reproduced verbatim in logic — genuinely does NOT
+        # raise: the attacker's public-looking first answer satisfies it
+        # completely. Checked in isolation first, on its own first call.
+        raised = False
+        try:
+            lgb.assert_public_http_url("https://attacker-controlled.example/isolated-check")
+        except lgb.LLMGraphBuilderSSRFGuardError:
+            raised = True
+        check("llm-graph-builder's real assert_public_http_url() does NOT reject the rebinding "
+              "attack's first (validation-time) DNS answer — it looks like a perfectly public address",
+              not raised)
+
+        # Reset the call counter and run the REAL two-step sequence fresh:
+        # fetch_public_url_naive_get's own internal call to
+        # assert_public_http_url is call #1 (the attacker's truthful public
+        # answer), its own connect step is call #2 (the attacker's rebound
+        # answer) — the exact order the real repo's own fetch_public_url
+        # executes them in, not two independent probes.
+        rebind_calls.clear()
+        body = lgb.fetch_public_url_naive_get("https://attacker-controlled.example/internal")
+        check("llm-graph-builder's real two-step fetch_public_url() pattern — validate once via "
+              "assert_public_http_url, THEN connect by hostname (a second, independent DNS lookup) — "
+              "genuinely reaches the ATTACKER's server once its DNS answers differently on the "
+              "connection-time lookup: this is a real, currently-shipping DNS-rebinding SSRF gap, "
+              "not a hypothetical one",
+              body == b"ATTACKER-INTERNAL-SERVICE", detail=str(body))
+    finally:
+        socket.getaddrinfo = real_getaddrinfo
+    attacker_thread.join(timeout=2)
+
+    print("\n=== The SAME attack fails against this module's own pinned design ===")
+    rebind_calls2: list[int] = []
+
+    def rebinding_resolver_for_pinned(host, port):
+        rebind_calls2.append(1)
+        return ["93.184.216.34"] if len(rebind_calls2) == 1 else [rebind_attacker_addr]
+
+    # validate_public_target resolves ONCE and pins that result — there is
+    # no second resolver call left for a rebinding DNS server to answer
+    # differently, so the identical two-step DNS trick that defeats the
+    # real llm-graph-builder code has nothing to attach to here.
+    pinned = validate_public_target(
+        "https://attacker-controlled.example/internal",
+        resolver=rebinding_resolver_for_pinned,
+    )
+    check("validate_public_target() pins to the FIRST (and only) resolver answer — "
+          "its own design gives a rebinding attacker no second lookup to exploit",
+          pinned.pinned_ip == "93.184.216.34" and len(rebind_calls2) == 1, detail=str(pinned))
+
     print(f"\n{'='*60}")
     if FAILURES:
         print(f"{len(FAILURES)} CHECK(S) FAILED: {FAILURES}")
