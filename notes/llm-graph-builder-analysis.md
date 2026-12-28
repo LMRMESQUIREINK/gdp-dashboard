@@ -201,26 +201,57 @@ after confirms the identical attack, run against this module's own
 exactly once and pins to that single answer — the rebinding attacker
 has no second lookup to exploit.
 
-37/37 checks pass, stable across 5 repeated runs. One real bug found
+**The fix itself is wired in, not just proven**: `fetch_public_url_
+fixed()` is a real, drop-in replacement for the real repo's vulnerable
+`fetch_public_url` — built on `validate_public_target()`/
+`pinned_http_get()`, re-validating and re-pinning fresh on every
+redirect hop (matching the real function's own correct per-hop
+re-check, credited above) rather than inheriting one pin across hops.
+Run against the identical rebinding `socket.getaddrinfo` stub that
+defeats the naive reproduction, it reaches the legit server every time,
+making exactly one hostname lookup per hop.
+
+39/39 checks pass, stable across 5 repeated runs. Three real bugs found
 and fixed in this round's own test — not the module, not the source —
-caught by the first real run: a standalone `assert_public_http_url()`
-sanity check and the full `fetch_public_url_naive_get()` demonstration
-initially shared one global call counter, so the standalone check's own
-single call consumed what should have been the full sequence's "call
-#1," making the full demonstration start on "call #2" (the attacker
-answer) and fail validation immediately instead of passing it and then
-being rebound at connect time. Fixed by resetting the counter between
-the isolated check and the full two-step sequence, so the full
-demonstration reproduces the real repo's own actual call order:
-validate first (legit answer), connect second (attacker answer).
+each caught by actually running it: (1) a standalone `assert_public_
+http_url()` sanity check and the full `fetch_public_url_naive_get()`
+demonstration initially shared one global call counter, so the
+standalone check's own single call consumed what should have been the
+full sequence's "call #1," making the full demonstration start on "call
+#2" (the attacker answer) and fail validation immediately instead of
+passing it and then being rebound at connect time — fixed by resetting
+the counter between the isolated check and the full two-step sequence;
+(2) proving `fetch_public_url_fixed()` resists the attack first landed
+on the ATTACKER server and made TWO getaddrinfo calls, not one — not a
+module bug, a test-mock bug: `pinned_connect()`'s own `socket.
+create_connection((target.pinned_ip, target.port), ...)` call still
+technically invokes `socket.getaddrinfo()` on the already-pinned,
+literal numeric IP (CPython does this even for numeric addresses), and
+the test's global monkeypatch counted that call the same as a real,
+exploitable hostname lookup — fixed by making the mock host-aware: a
+literal IP passes straight through to the real resolver (answered
+instantly and locally, with no attacker DNS server ever consulted,
+exactly as in a real deployment), and only a genuine hostname lookup
+advances the rebinding sequence; (3) fixing (2) surfaced that a
+`PinnedTarget`'s port always comes from the URL/scheme default, never
+from whatever port a resolver's answer happens to carry (DNS resolves
+addresses, not ports) — the test's two servers were each bound to their
+own random ephemeral port, so even a correctly-rebound connection would
+have hit the wrong port and failed with a plain
+`ConnectionRefusedError` — fixed by binding both servers to the SAME
+port on their own different loopback addresses (matching how a real
+rebinding attack only ever varies the resolved address) and naming that
+port explicitly in the request URL.
 
 Full writeup and next moves: `/builds/pinned-ssrf-guard/README.md`.
 
 ## Deliberately not built this round
 
-- A patch or PR against the real repo — read-only clone/zip access
-  only, consistent with this project's standing rule never to take
-  that action unless explicitly asked.
+- A patch or PR against the REAL upstream repo — read-only clone/zip
+  access only, consistent with this project's standing rule never to
+  take that action unless explicitly asked. The fix itself is real and
+  wired in (above), just not applied to the upstream file or
+  submitted anywhere.
 - A reimplementation of the token-usage-tracking or chat-mode features
   — both real and substantial, but neither has a checkable gap the
   README's own claims don't already accurately describe.

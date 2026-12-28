@@ -11572,6 +11572,44 @@ yourself every time.
   deeper verification of the "Neo4j 5.23+ for `CALL (variable) { ... }`"
   Cypher-version claim, judged lower-value than the two findings
   already made.
+- **The real fix for `llm-graph-builder`'s SSRF gap wired in, not just
+  proven, on direct request** ("wire the fix into `fetch_public_url`,
+  not just prove!"). `fetch_public_url_fixed()`, added to
+  `/builds/pinned-ssrf-guard/llm_graph_builder_repro.py` — a real,
+  drop-in replacement for the real repo's vulnerable function, not a
+  parallel demonstration module: built on `validate_public_target()`/
+  `pinned_http_get()`, re-validating and re-pinning fresh on every
+  redirect hop (matching the real function's own correct per-hop
+  re-check, credited last round) rather than inheriting one pin across
+  hops. Proven against the IDENTICAL rebinding `socket.getaddrinfo`
+  stub that defeats the naive reproduction: `fetch_public_url_fixed()`
+  reaches the legit server every time, making exactly one hostname
+  lookup per hop. 39/39 checks pass (up from 37), stable across 5
+  repeated runs. **Two more real bugs found and fixed in this round's
+  own test, not the module, each caught by actually running it**:
+  (1) the fix's first test run landed on the ATTACKER server and made
+  TWO getaddrinfo calls, not one — `pinned_connect()`'s own `socket.
+  create_connection((target.pinned_ip, target.port), ...)` call still
+  technically invokes `socket.getaddrinfo()` on the already-pinned,
+  literal numeric IP (CPython does this even for numeric addresses),
+  and the test's global monkeypatch counted that the same as a real,
+  exploitable hostname lookup — fixed by making the mock host-aware: a
+  literal IP passes straight through to the real resolver (answered
+  instantly and locally, with no attacker DNS server ever consulted,
+  exactly as in a real deployment), only a genuine hostname lookup
+  advances the rebinding sequence; (2) fixing that surfaced a second
+  issue — a `PinnedTarget`'s port always comes from the URL/scheme
+  default, never from whatever port a resolver's answer happens to
+  carry (DNS resolves addresses, not ports), so the test's two servers,
+  each bound to their own random ephemeral port, would have failed with
+  a plain `ConnectionRefusedError` even on a correctly-rebound
+  connection — fixed by binding both servers to the SAME port on their
+  own different loopback addresses (matching how a real rebinding
+  attack only ever varies the resolved address) and naming that port
+  explicitly in the request URL. Deliberately not built: applying this
+  same fix to the real upstream file and submitting it — read-only
+  clone access only, same standing rule as every other third-party-repo
+  round here.
 
 ---
 

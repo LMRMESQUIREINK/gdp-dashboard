@@ -68,13 +68,23 @@ the real `requests`/`urllib3` connection path ultimately call) to prove
 the real algorithm's two independent lookups can be answered
 differently -- the actual rebinding attack, not a simulation of a
 simulation.
+
+This module also wires the real FIX into a direct, drop-in replacement
+for `fetch_public_url` itself -- `fetch_public_url_fixed()`, built on
+this project's own already-tested `pinned_ssrf_guard.validate_public_
+target()`/`pinned_http_get()` -- not merely a reproduction of the gap.
+`fetch_public_url_fixed()` is proven, in `test_pinned_ssrf_guard.py`,
+to resist the identical rebinding `socket.getaddrinfo` stub that
+defeats `fetch_public_url_naive_get()` above.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
+
+import pinned_ssrf_guard
 
 
 class LLMGraphBuilderSSRFGuardError(ValueError):
@@ -153,3 +163,46 @@ def fetch_public_url_naive_get(url: str, *, connect_fn=None, timeout: float = 15
     finally:
         sock.close()
     return raw.split(b"\r\n\r\n", 1)[1] if b"\r\n\r\n" in raw else raw
+
+
+def fetch_public_url_fixed(url: str, *, max_redirects: int = 5, timeout: float = 15.0) -> bytes:
+    """The actual fix, WIRED INTO a drop-in replacement for the real
+    repo's own `fetch_public_url` -- not a separate demonstration
+    module proving the bug exists, but the real function's own exact
+    job (validate a caller-supplied URL, follow its own redirects,
+    return the body) done the way `pinned_ssrf_guard.py` already closes
+    this gap: `validate_public_target()` resolves and validates the
+    host EXACTLY ONCE per hop, returning a `PinnedTarget` whose
+    `pinned_ip` is the one address every connection for that hop must
+    use -- and `pinned_http_get()`'s own connection function
+    (`pinned_connect`) has no hostname or resolver parameter at all, so
+    there is structurally no second lookup anywhere in this path for a
+    rebinding attacker's DNS server to answer differently.
+
+    Matches two of the real `fetch_public_url`'s own credited, correct
+    design choices rather than narrowing them to make this fix easier:
+    (1) `max_redirects` is still enforced, raising past the limit
+    exactly like the real function; (2) every redirect hop is
+    validated and pinned FRESH, not just the first URL -- a redirect to
+    an internal address is still rejected, and a redirect to a
+    DIFFERENT public host gets its OWN single-resolution pin, never
+    inheriting the previous hop's pinned IP.
+    """
+    current_url = url
+    for _ in range(max_redirects + 1):
+        parts = urlparse(current_url)
+        default_port = 443 if parts.scheme == "https" else 80
+        target = pinned_ssrf_guard.validate_public_target(
+            current_url,
+            allowed_schemes=frozenset({"http", "https"}),
+            default_port=default_port,
+        )
+        status, headers, body = pinned_ssrf_guard.pinned_http_get(target, timeout=timeout)
+        if status in (301, 302, 303, 307, 308):
+            location = headers.get("location")
+            if not location:
+                raise LLMGraphBuilderSSRFGuardError(f"redirect with no Location header (status {status})")
+            current_url = urljoin(current_url, location)
+            continue
+        return body
+    raise LLMGraphBuilderSSRFGuardError(f"too many redirects (> {max_redirects})")

@@ -10,11 +10,13 @@ Run with:
 """
 from __future__ import annotations
 
+import ipaddress
 import socket
 import sys
 import threading
 import time
 
+import pinned_ssrf_guard
 from pinned_ssrf_guard import (
     PinnedTarget,
     SSRFGuardError,
@@ -221,10 +223,10 @@ def main() -> None:
     rebind_attacker_addr = "127.0.0.3"
     rebind_calls: list[int] = []
 
-    def real_server(bind_addr: str, body: bytes):
+    def real_server(bind_addr: str, body: bytes, port: int = 0):
         srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        srv.bind((bind_addr, 0))
+        srv.bind((bind_addr, port))
         srv.listen(5)
         port = srv.getsockname()[1]
 
@@ -314,6 +316,85 @@ def main() -> None:
     check("validate_public_target() pins to the FIRST (and only) resolver answer — "
           "its own design gives a rebinding attacker no second lookup to exploit",
           pinned.pinned_ip == "93.184.216.34" and len(rebind_calls2) == 1, detail=str(pinned))
+
+    print("\n=== The real FIX, wired into fetch_public_url_fixed(), resists the "
+          "IDENTICAL rebinding stub end to end ===")
+    # Not a hand-picked resolver this time -- the SAME choke point as the
+    # "THIRD real-world case" section above: socket.getaddrinfo itself is
+    # patched, so fetch_public_url_fixed() goes through exactly the real
+    # code path (validate_public_target -> default_resolver ->
+    # socket.getaddrinfo) a genuine deployment would. is_public_ip is also
+    # patched for this one demonstration ONLY, the same way the top-level
+    # "real demonstration" section had to construct a PinnedTarget
+    # directly to use loopback test servers: validate_public_target
+    # correctly refuses a loopback address no matter what story it's
+    # told, so there is no way to prove an end-to-end CONNECT against a
+    # real local server without first telling it these two test
+    # addresses count as "public" for this one check.
+    fixed_legit_addr = "127.0.0.5"
+    fixed_attacker_addr = "127.0.0.6"
+    fixed_legit_port, fixed_legit_thread = real_server(fixed_legit_addr, b"FIXED-LEGIT-SERVER")
+    # The "attacker" server binds to the SAME port, on its own different
+    # loopback address -- a real DNS-rebinding attack varies only which
+    # IP a hostname resolves to; the PORT comes from the URL/scheme and
+    # never changes. validate_public_target() takes the port from the
+    # URL too (DNS resolves addresses, not ports), so the URL below
+    # names fixed_legit_port explicitly -- found the hard way, by a
+    # genuine ConnectionRefusedError on this test's first real run,
+    # tracing to exactly this: a PinnedTarget's port always comes from
+    # the URL/default, never from whatever port a resolver answer
+    # happens to carry.
+    fixed_attacker_port, fixed_attacker_thread = real_server(
+        fixed_attacker_addr, b"FIXED-ATTACKER-SERVICE", port=fixed_legit_port)
+
+    fixed_rebind_calls: list[int] = []
+
+    def fixed_rebinding_getaddrinfo(host, port, *args, **kwargs):
+        # A LITERAL numeric IP resolves instantly and LOCALLY — there is
+        # no real network DNS round-trip for a rebinding attacker to
+        # intercept. pinned_connect()'s own socket.create_connection(
+        # (target.pinned_ip, target.port), ...) call still technically
+        # invokes socket.getaddrinfo() on that literal IP (confirmed by
+        # this very test failing without this check, on its first real
+        # run — a genuine bug in THIS test's mock, not in the module: a
+        # host-agnostic call counter can't tell "a real hostname lookup
+        # a rebinding attacker could answer" from "the OS trivially
+        # re-parsing a numeric address nobody ever queried a nameserver
+        # for"), but that call is never attacker-exploitable, which is
+        # exactly WHY pinning closes the gap — only the HOSTNAME lookup
+        # is where a rebinding attacker's DNS server gets a real say.
+        try:
+            ipaddress.ip_address(host)
+            return real_getaddrinfo(host, port, *args, **kwargs)
+        except ValueError:
+            pass
+        fixed_rebind_calls.append(1)
+        if len(fixed_rebind_calls) == 1:
+            # the validation-time lookup — the ONLY HOSTNAME lookup
+            # fetch_public_url_fixed() will ever make for this hop.
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (fixed_legit_addr, fixed_legit_port))]
+        # a rebinding attacker's second answer — fetch_public_url_fixed()
+        # has no second HOSTNAME resolver call to ever receive this.
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (fixed_attacker_addr, fixed_attacker_port))]
+
+    real_is_public_ip = pinned_ssrf_guard.is_public_ip
+    socket.getaddrinfo = fixed_rebinding_getaddrinfo
+    pinned_ssrf_guard.is_public_ip = lambda ip: ip in (fixed_legit_addr, fixed_attacker_addr)
+    try:
+        fixed_body = lgb.fetch_public_url_fixed(
+            f"https://attacker-controlled.example:{fixed_legit_port}/internal")
+        check("fetch_public_url_fixed() reaches the LEGIT server, not the attacker's, under the "
+              "EXACT SAME rebinding DNS stub that defeated fetch_public_url_naive_get() above",
+              fixed_body == b"FIXED-LEGIT-SERVER", detail=str(fixed_body))
+        check("fetch_public_url_fixed() made exactly ONE getaddrinfo call for this hop — the fix is "
+              "wired into the real request path, not a separate check that still leaves a second "
+              "lookup for a rebinding attacker to answer",
+              len(fixed_rebind_calls) == 1, detail=str(len(fixed_rebind_calls)))
+    finally:
+        socket.getaddrinfo = real_getaddrinfo
+        pinned_ssrf_guard.is_public_ip = real_is_public_ip
+    fixed_legit_thread.join(timeout=2)
+    fixed_attacker_thread.join(timeout=2)
 
     print(f"\n{'='*60}")
     if FAILURES:
