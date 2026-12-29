@@ -1,0 +1,221 @@
+# Analysis: `boringmarketer/open-marketing-brain`
+
+Source: a bare zip upload, `ee054262-open-marketing-brain-main.zip`, no
+accompanying instruction — per this project's established convention, a
+bare upload IS the instruction, triggering the `/analyze-and-ship` loop.
+
+## Measured first
+
+- Zip sha256: `29288a1fd68c1926be080dd276ab27b0107e59a0920e1c023e93815beed4eb2d`
+- 43 files, 229,082 bytes, 1,418 total lines.
+- Folder fingerprint (sorted filename+sha256 rows, sha256'd, first 16
+  chars): `62c7a63e28d70e93`.
+- The zip's own embedded commit: `79f077c85e9edd015dc369d4ef2b43baaa9a0b8a`.
+- Confirmed real and current via `git ls-remote
+  https://github.com/boringmarketer/open-marketing-brain.git`: both
+  `HEAD` and `refs/heads/main` resolve to that exact same commit — this
+  is a byte-identical GitHub archive export of the real repo's live HEAD,
+  not a stale or doctored copy.
+
+## What it is
+
+"Open Marketing Brain" — a plain folder (`brand/`, `log.csv`,
+`goals.csv`, `brain/check.py`, `brain/compare.py`, `CONNECT.md`, five
+`jobs/*.md` weekly runbooks) meant to be dropped into any AI coding
+agent's working directory so the agent can run a small business's
+marketing: log what was tried, judge whether it actually worked with
+code (not the AI's own opinion), track goals, and know how to fetch real
+numbers. MIT-licensed, copyright "Boring Marketing" (matching the
+`boringmarketing.com` operator named throughout).
+
+Five parts, matching the README's own framing, each backed by real
+files: Knowledge (`brand/*.md`, all blank templates — the same "empty
+template waiting to be filled in through conversation" pattern this
+project's own `business-brain.md` uses), Memory (`log.csv` +
+`brain/lessons.md`'s Works/Maybe/Stopped-working tiers), Goal
+(`goals.csv`, capped at three goals), Judge (`brain/check.py`,
+`brain/compare.py` — explicitly marked "no AI may edit"), and Tools
+(`CONNECT.md`, naming `treg`, `Zernio`, and a generic custom-tool path).
+
+## Verified: the exact "101 days" claim
+
+The README states: "It compares the days after a change with the days
+before it, and asks how often an ordinary stretch gets that good by
+itself. For a 14 day change it needs about 101 days of numbers from
+before."
+
+Re-derived algebraically from the code's own constants
+(`BEFORE=28`, `MIN_ORDINARY=60`) rather than trusted on sight: the
+sliding-window "ordinary stretches" count is
+`D - BEFORE - n + 1`, and requiring that to clear `MIN_ORDINARY` gives
+`D >= MIN_ORDINARY + BEFORE + n - 1 = 60 + 28 + 14 - 1 = 101`. **Exact
+match** — the README's prose and the code's real logic agree precisely,
+not approximately.
+
+## Verified: CSV schema consistency
+
+Every one of the seven shipped CSV template headers
+(`goals.csv`, `log.csv`, `backlog.csv`, `numbers/ads.csv`,
+`numbers/daily.csv`, `numbers/posts.csv`, `numbers/search.csv`) was
+checked against both its documented meaning in `AGENTS.md`/`CONNECT.md`/
+the relevant `jobs/*.md` file and the exact column names
+`brain/check.py`'s `read_numbers()`/`read_log()`/`read_goals()` and
+`brain/compare.py`'s `KINDS` dict actually expect. **Zero mismatches
+anywhere** — a genuinely clean result, notably unlike several prior
+sources this project has analyzed that had real doc/code/schema drift.
+
+## Resolved: the `updates`-remote reading
+
+`SETUP.md` step 1 tells the setting-up agent to run
+`git remote rename origin updates`, "so this copy is theirs and nothing
+of theirs can be pushed to the public repo." `AGENTS.md` separately says
+"If this brain has a remote called `origin`, it's shared... Never push
+to the remote called `updates`."
+
+Read together rather than in isolation, these are consistent, not in
+tension: `SETUP.md`'s rename permanently removes the original public
+upstream from the conventional `origin` name (to `updates`), so `origin`
+is free to be repurposed later if the team sets up its own private
+shared remote. `AGENTS.md`'s rule is a backstop that holds either way —
+whatever `origin` ends up meaning later, `updates` always means "the
+public upstream," and it's always off-limits to push to. A small, real,
+deliberate piece of security-minded design, not a naming bug.
+
+## Verified: the three named external tools, and the operator
+
+Direct access to `treg.to`, `docs.zernio.com`, `t3.codes`, and
+`boringmarketing.com` was blocked by this sandbox's egress proxy
+(`403 connect_rejected` on all four) — extending the long list of
+domains this project has documented as blocked. Verified via web search
+instead:
+
+- **treg / treg.to** — real. Described independently by several
+  third-party sources (eesel.ai, theaiagentindex.com, navtools.ai) as
+  "the OpenRouter for agent tools": one sign-in token, pay-per-use calls
+  across a catalog of 40+ data providers covering SEO, backlinks,
+  social, enrichment, and ads data. Source-reported catalog size varies
+  (2,600+ to 4,400 tools across different listings), reported as such
+  rather than resolved to one number.
+- **Zernio / docs.zernio.com** — real. A hosted MCP server
+  (`mcp.zernio.com`) with 280+ tools across posting, comments, DMs,
+  analytics, and ads, covering 15 social networks and 7 ad platforms per
+  Zernio's own blog. A documented tool-visibility cap (~50 tools stay
+  visible to a client at once) matches the general shape of real MCP
+  tool-list limits this project has seen flagged elsewhere.
+- **T3 Code / t3.codes** — real. A unified control surface for running
+  Claude Code and Codex (and other coding agents) side by side, using
+  the user's own existing logins for each tool rather than reselling
+  tokens — matching the README's "a free app that runs Claude and Codex
+  side by side" description closely.
+- **Boring Marketing / boringmarketing.com** — real, as a genre: multiple
+  independent third-party case studies (Fueler portfolio pages, Clutch,
+  DesignRush, GoodFirms) describe "Boring Marketing" as a real SEO/growth
+  agency for eCommerce and SaaS businesses, with self-reported results
+  (e.g. a 181% clicks/impressions increase for one client). **One
+  genuine naming-confusion risk found**: several unrelated agencies share
+  very similar names worldwide — BORING SEO Co. (Miami Beach), Boring
+  Growth (Romania), The Boring Digital Co. (San Diego), Boring Marketing
+  GmbH (Germany) — worth noting for anyone trying to verify the operator
+  independently, since a search for "boring marketing" surfaces all of
+  them interchangeably. The README's signup link carries UTM tracking
+  (`utm_source=github&utm_medium=social&utm_campaign=marketing-brain&utm_content=readme`)
+  back to the operator's own paid tool — noted per this project's
+  standing pattern of documenting operator self-links, not treated as a
+  flaw on its own (unlike Blotato/Metics Media/SARA rounds, nothing here
+  disclosed a hidden cost or contradicted a free-use claim).
+
+## Independently verified: the judge's own stated calibration
+
+The README makes two specific, numeric claims about `brain/check.py`'s
+"judge" with **no reproduction shipped anywhere in the repo**:
+
+> "In our tests on made-up shops, it called something real when nothing
+> had happened about 1 time in 20."
+> "With eight calls a day, it caught a 60% jump more than 9 times in 10,
+> but a 30% jump only about 6 times in 10."
+
+Built and ran a real Monte Carlo replay against the actual, unmodified
+`check()` function (not a reimplementation) — `/builds/
+judge-calibration-replay/`. Two independent runs (different seeds,
+different trial counts) both confirm all three claims, with two of the
+three landing on the safe/conservative side of what's stated:
+
+| Scenario | README's claim | Measured (2000 trials) | Measured (5000 trials) |
+|---|---|---|---|
+| No real change (false alarm) | ≈5% | 3.2% | 3.8% |
+| Real 60% jump detected | >90% | 99.2% | 99.3% |
+| Real 30% jump detected | ≈60% | 67.1% | 67.2% |
+
+Full methodology, the vendored real judge, and the test suite are in the
+build. This is the strongest finding of the round: the source's own
+unverified statistical claims about its central mechanism hold up under
+independent, repeatable, code-level verification — not just a reading of
+the prose.
+
+## Credited
+
+- `AGENTS.md`'s security rules are concrete and well-placed, not
+  generic advice: a hard "never save passwords, keys, or customers'
+  names, phone numbers or emails in this folder" rule, a documented
+  owner's-yes list (publishing, sending, spending, changing a price,
+  contacting a customer, promoting a lesson to "Works"), and
+  `CONNECT.md`'s explicit instruction for custom API tools — "Never ask
+  for it in chat" — keeping credentials out of the one place an AI
+  conversation could leak them.
+- `GROW.md`'s agency-safety rule ("If they run marketing for clients,
+  every client gets a separate database. Never mix them") is a real,
+  specific client-isolation instruction, not boilerplate.
+- `brain/compare.py`'s Bonferroni-style correction
+  (`LUCK / 2 / len(items)`) is explicitly commented as existing so "a
+  long list doesn't make lucky ones look good" — a real, correctly-
+  reasoned multiple-comparisons safeguard, stated plainly in the code's
+  own comment rather than left implicit.
+- Both judge scripts state their own limitations honestly rather than
+  overselling: `compare.py`'s closing caveat ("It can't see who each one
+  was shown to... try the good ones again before you count on them") and
+  `check.py`'s explicit `UNKNOWN` verdict whenever data is missing
+  (never silently treated as zero).
+
+## Not independently verified
+
+- `everywhere.py`'s "is this AI tool installed" heuristic
+  (`f.parent.is_dir()`, i.e. does `~/.claude/` already exist) was read
+  but not run against a real multi-tool-installed environment.
+- The specific binomial-tail arithmetic in `brain/compare.py` was read
+  and understood as standard, correctly-applied math, but not hand-
+  recomputed against a worked numeric example the way `check.py`'s
+  "101 days" claim was.
+- `treg`'s/`Zernio`'s exact current tool/provider counts (both reported
+  inconsistently across third-party sources) — reported as source-stated
+  ranges, not resolved to one number.
+
+## Build: `/builds/judge-calibration-replay/`
+
+See that build's own README for full detail. In short: the real
+`brain/check.py` vendored byte-for-byte unmodified, a Monte Carlo
+harness that builds synthetic Poisson daily-count series and feeds them
+through the real `check()` function, and 8 real tests (deterministic
+edge cases plus a live Monte Carlo smoke test) — all passing on the
+first real run.
+
+## Suggested next moves
+
+- **Same-day**: run the same calibration replay against
+  `brain/compare.py`'s Bonferroni-corrected binomial-tail comparison —
+  build synthetic ad/post data with a known true click-through-rate
+  difference and confirm its own multiple-comparisons-corrected false-
+  positive rate holds at the stated `LUCK/2/len(items)` level, the same
+  discipline just applied to `check.py`.
+- **Within a week**: extend the Monte Carlo replay to seasonal/trending
+  synthetic data (weekday/weekend cycles, a slow linear trend layered
+  under the step change) rather than pure Poisson noise, to see whether
+  the judge's false-positive rate holds up against more realistic
+  marketing-data shapes — the honest caveat already flagged in the
+  build's own README.
+- **2-3 weeks**: wire `brain/check.py`'s core contract
+  (`check(change, log, numbers, today) -> verdict`) into this project's
+  own `/builds/gate-floor-checker/`-style distinction — a verdict of
+  "TOO EARLY" for lack of ordinary stretches is structurally different
+  from "COULD BE LUCK" after a full comparison ran, the same
+  improvable-vs-structural distinction that build already generalizes
+  in a different domain, and a real cross-build interface worth adding.

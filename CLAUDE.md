@@ -11610,6 +11610,52 @@ yourself every time.
   same fix to the real upstream file and submitting it — read-only
   clone access only, same standing rule as every other third-party-repo
   round here.
+- **Deep analysis + new build from a bare zip upload:
+  `boringmarketer/open-marketing-brain`** — a real, current, MIT-
+  licensed "marketing brain" folder meant to be dropped into any AI
+  coding agent's working directory: `brand/*.md` knowledge templates
+  (matching this project's own `business-brain.md` "empty template"
+  pattern), `log.csv`/`goals.csv` memory and goal tracking, and a
+  stdlib-only, explicitly AI-can't-edit "judge" (`brain/check.py`) that
+  decides whether a logged change actually moved a metric using real
+  statistics (a sliding-window "ordinary stretches" comparison with an
+  empirical p-value), not an LLM's opinion. Full write-up in
+  `/notes/open-marketing-brain-analysis.md`. Confirmed real via
+  `git ls-remote` (the zip is byte-identical to the repo's live HEAD).
+  Independently re-derived the README's own "for a 14 day change it
+  needs about 101 days of numbers from before" claim straight from
+  `check.py`'s real constants (`BEFORE=28`, `MIN_ORDINARY=60`) and got
+  an **exact** match. Checked all seven shipped CSV template headers
+  against both their documented meaning and the real code's expected
+  column names — zero mismatches anywhere, a clean result unlike many
+  prior sources here. Resolved a real-looking naming tension between
+  `SETUP.md` (renames the original public-upstream remote from `origin`
+  to `updates`) and `AGENTS.md` ("never push to the remote called
+  `updates`") by reading both together: consistent, not contradictory —
+  a deliberate backstop that holds however `origin` gets reused later.
+  Verified the three named external tools (`treg`, real pay-per-use
+  "OpenRouter for agent tools"; `Zernio`, a real hosted social-posting
+  MCP server; `T3 Code`, a real unified Claude-Code/Codex control
+  surface) and the operator ("Boring Marketing," a real SEO/growth
+  agency per several independent third-party case studies, though
+  several unrelated agencies share very similar names worldwide) via
+  web search, since direct access to all four named domains was
+  blocked by this sandbox's egress proxy. **Built**:
+  `/builds/judge-calibration-replay/` — independently verifying, via a
+  real Monte Carlo replay against the actual, byte-for-byte unmodified
+  `check()` function (not a reimplementation), the README's own two
+  specific empirical claims that ship with no reproduction anywhere in
+  the repo ("called something real when nothing had happened about 1
+  time in 20"; "caught a 60% jump more than 9 times in 10, but a 30%
+  jump only about 6 times in 10"). Two independent runs (different
+  seeds, different trial counts) both confirm all three claims, two of
+  them landing on the conservative side of what's stated: measured
+  false-alarm rate 3.2%/3.8% (claimed ≈5%), measured 60%-jump detection
+  99.2%/99.3% (claimed >90%), measured 30%-jump detection 67.1%/67.2%
+  (claimed ≈60%). 8/8 tests pass on the first real run, including the
+  vendored file's sha256, three deterministic `check()` edge cases, and
+  a live Monte Carlo smoke test — no bug found, stated plainly rather
+  than manufactured.
 
 ---
 
