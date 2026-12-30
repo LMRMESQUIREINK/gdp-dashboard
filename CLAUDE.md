@@ -11656,6 +11656,31 @@ yourself every time.
   vendored file's sha256, three deterministic `check()` edge cases, and
   a live Monte Carlo smoke test — no bug found, stated plainly rather
   than manufactured.
+- **Same-day next-move done: `brain/compare.py`'s own calibration
+  replayed too, and a real crash bug found while doing it.** Extended
+  `/builds/judge-calibration-replay/` with `compare_calibration_replay.py`,
+  vendoring `compare.py` unmodified alongside `check.py`. Verified the
+  code's own stated reason for dividing `LUCK` by `len(items)` ("so a
+  long list doesn't make lucky ones look good" — a Bonferroni correction
+  controlling the family-wise false-positive rate): measured directly
+  against the real, unmodified `compare()` function with synthetic null
+  data, the family-wise false-positive rate stays flat at ~3-4% across
+  list sizes of 3, 10, and 30 items, rather than climbing the way an
+  uncorrected test would — exactly the claimed property. Detection power
+  when one item's true rate really is elevated: 93.4%/99.4%/89.7% across
+  three tested scenarios. **Found and reproduced a real crash bug in the
+  vendored source while building this**: `tails()` computes the exact
+  central binomial coefficient `math.comb(n, n // 2)` as a Python
+  integer, then multiplies it by a float — once the total count exceeds
+  1,029 (confirmed by binary search, independent of `share`), that
+  integer is too large to convert to a float, and `tails()` raises a
+  raw, unhandled `OverflowError` at a total count of 1,030 — a
+  practically reachable limitation (a quarter's worth of post clicks, or
+  a longer-running ad comparison, could easily cross 1,000 combined),
+  not a contrived edge case. Reproduced as a permanent regression test.
+  8/8 tests pass in the new suite (16/16 across both suites in the
+  build) — the crash bug was found in the real source, not in this
+  build's own code.
 
 ---
 

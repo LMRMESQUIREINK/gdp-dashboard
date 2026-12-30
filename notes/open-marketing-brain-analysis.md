@@ -198,6 +198,41 @@ through the real `check()` function, and 8 real tests (deterministic
 edge cases plus a live Monte Carlo smoke test) — all passing on the
 first real run.
 
+## Addendum 1: `brain/compare.py`'s own calibration, and a real crash bug
+
+Same-day follow-up, per the suggested next-move below. Extended
+`/builds/judge-calibration-replay/` with `compare_calibration_replay.py`
+and `test_compare_calibration_replay.py`, vendoring `brain/compare.py`
+unmodified alongside `check.py` (sha256
+`6d6c30166698b9ac59fc6f4a67f749fd253f38d1b46e2e9d11a2cee5341b1976`).
+
+**Verified the Bonferroni correction's own stated purpose**: `compare()`'s
+code comment says `LUCK` is divided by `len(items)` "so a long list
+doesn't make lucky ones look good" — i.e. the family-wise false-positive
+rate (the chance at least one item is falsely flagged when nothing is
+really different) should stay near 5% regardless of list length, rather
+than climbing the way an uncorrected test would. Measured directly against
+the real, unmodified `compare()` function with synthetic null data (every
+item's true conversion rate set equal to its per-dollar/per-view share):
+4.2% at 3 items, 3.3% at 10 items, 3.3% at 30 items — flat, not climbing.
+The correction works exactly as claimed. Detection power when one item's
+true rate really is elevated: 93.4% at 10 items with a 2x true lift, 99.4%
+at 10 items with a 3x lift, and 89.7% at 30 items with a 3x lift.
+
+**Found a real, reproducible crash bug while building this**:
+`tails()` computes the exact central binomial coefficient
+`math.comb(n, n // 2)` as a Python integer, then multiplies it by a
+float. Once the total count exceeds **1,029** (confirmed by binary
+search, independent of `share`), that integer is too large to convert
+to a float, and `tails()` raises a raw, unhandled `OverflowError` at a
+total count of **1,030** — before the mathematically tiny real
+probability is ever computed. This is practically reachable: a
+quarter's worth of post clicks or a longer-running ad comparison could
+easily cross 1,000 in combined total, at which point `compare.py`
+crashes outright rather than reporting any graceful result. Reproduced
+as a permanent regression test. Full detail, including the exact
+measured boundary, in `/builds/judge-calibration-replay/README.md`.
+
 ## Suggested next moves
 
 - **Same-day**: run the same calibration replay against
@@ -205,7 +240,7 @@ first real run.
   build synthetic ad/post data with a known true click-through-rate
   difference and confirm its own multiple-comparisons-corrected false-
   positive rate holds at the stated `LUCK/2/len(items)` level, the same
-  discipline just applied to `check.py`.
+  discipline just applied to `check.py`. **Done — see Addendum 1.**
 - **Within a week**: extend the Monte Carlo replay to seasonal/trending
   synthetic data (weekday/weekend cycles, a slow linear trend layered
   under the step change) rather than pure Poisson noise, to see whether

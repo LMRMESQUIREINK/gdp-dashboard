@@ -24,8 +24,9 @@ reimplementation of it.
 
 ## What's here
 
-- `vendor/check.py` — the real `brain/check.py`, copied unmodified
-  (`vendor/ATTRIBUTION.md` has the exact commit and sha256).
+- `vendor/check.py`, `vendor/compare.py` — the real `brain/check.py` and
+  `brain/compare.py`, copied unmodified (`vendor/ATTRIBUTION.md` has the
+  exact commit and sha256 for both).
 - `calibration_replay.py` — builds synthetic "made-up shop" daily-count
   series (Poisson noise around a baseline rate, matching the README's own
   "eight calls a day") and feeds them through the real, imported
@@ -35,6 +36,17 @@ reimplementation of it.
   `TOO SMALL`), the Poisson sampler's own sample mean, and a live Monte
   Carlo smoke test proving a real 60% jump is detected far more often than
   no change at all, through the real judge.
+- `compare_calibration_replay.py` — builds synthetic ad/post lists where
+  every item's true conversion rate equals its per-dollar (or per-view)
+  share of the total (the exact null `compare()`'s own binomial-tail test
+  is built to clear), feeds them through the real, imported
+  `judge.compare()` function, and measures the family-wise false-positive
+  rate across list sizes — testing the code's own stated reason for
+  dividing `LUCK` by `len(items)`: "so a long list doesn't make lucky
+  ones look good."
+- `test_compare_calibration_replay.py` — 8 real assertions, including the
+  vendored file's sha256, deterministic edge cases, a direct reproduction
+  of the real overflow bug found below, and a live Monte Carlo smoke test.
 
 ## Measured results (real runs, not estimated)
 
@@ -65,11 +77,77 @@ The measured figures are a calibration check on the judge's own stated
 math and its real code — they are not a claim that real shop data will
 behave identically to Poisson noise.
 
+## `compare.py`'s own calibration — measured results
+
+`compare()`'s code comment states plainly why `LUCK` is divided by
+`len(items)`: "shared between everything on the list, so a long list
+doesn't make lucky ones look good." That's a Bonferroni correction, and
+its whole point is to hold the **family-wise** false-positive rate
+(the chance at least one item gets falsely flagged when nothing is
+actually different) near `LUCK` (5%) regardless of list length — rather
+than letting it climb the way an uncorrected per-item 5% test would
+(e.g. ~40% family-wise error across 10 uncorrected tests). Measured
+directly against the real, unmodified `compare()`:
+
+| List size | Family-wise false-positive rate (null, no real differences) |
+|---|---|
+| 3 items | 4.2% |
+| 10 items | 3.3% |
+| 30 items | 3.3% |
+
+**The correction holds**: the false-positive rate does not climb with
+list length — it's flat to slightly conservative across 3x to 30x more
+items, exactly the property the code's own comment claims.
+
+Detection power, when one item's true rate really is elevated:
+
+| Scenario | Detected "MORE THAN THE REST" |
+|---|---|
+| 10 items, 2x true lift (2000 trials) | 93.4% |
+| 10 items, 3x true lift (500 trials) | 99.4% |
+| 30 items, 3x true lift (300 trials) | 89.7% |
+
+(The two 3x-lift runs used a smaller trial count than the others —
+`tails()`'s own exact binomial-PMF computation gets slow at larger
+`n`/list sizes, so a full 2000-trial run was traded for a faster,
+still-real run at a smaller trial count rather than waiting arbitrarily
+long for an identical number.)
+
+## A real bug found while building this: `tails()` overflows on large totals
+
+`tails()` computes the **exact** central binomial coefficient
+`math.comb(n, n // 2)` as a plain Python integer, then multiplies it by
+a float (`share ** i`). Once the total count `n` is large enough that
+`comb(n, n // 2)` exceeds the largest representable `float`
+(`~1.8e308`, just under `2**1024`), converting that integer to a float
+for the multiplication raises a raw, unhandled `OverflowError` —
+**before** the mathematically tiny final probability is ever computed.
+
+Measured precisely by binary search against the real, unmodified
+function:
+
+- **Works**: total count up to **1,029**.
+- **Crashes**: total count of **1,030** and above — `OverflowError`,
+  with no caught exception anywhere in `compare.py` or `run()`.
+- **Independent of `share`**: confirmed identical at share values of
+  0.05, 0.1, 0.3, and 0.5 — this is a property of the total count alone,
+  since the overflow happens before `share` is ever multiplied in.
+
+This is a real, practically reachable limitation, not a contrived edge
+case: a marketing operation comparing a quarter's worth of posts by
+website clicks, or a longer-running set of ads by calls, could easily
+have a combined total above 1,000 — at which point `compare.py` would
+crash outright rather than report `CAN'T TELL YET` or any other graceful
+result. Reproduced as a permanent regression test in
+`test_compare_calibration_replay.py` (test 5).
+
 ## Run it yourself
 
 ```
 python3 calibration_replay.py --trials 2000 --seed 1
 python3 test_calibration_replay.py
+python3 compare_calibration_replay.py --trials 2000 --seed 1
+python3 test_compare_calibration_replay.py
 ```
 
 No dependencies beyond Python 3's standard library — matching the
@@ -77,10 +155,11 @@ original project's own "needs Python 3 and nothing else" design.
 
 ## Scope
 
-Deliberately narrow: this verifies the judge's calibration against
-synthetic data with a single abrupt step change, which is exactly the
-shape of claim the README makes and exactly the shape `check()`'s own
-sliding-window "ordinary stretches" logic is built to detect. It does not
-attempt to reproduce `brain/compare.py`'s separate binomial-tail ad/post
-comparison (a different mechanism, with no comparable unverified claim
-attached to it in the README).
+Deliberately narrow: this verifies both judges' own calibration claims
+against synthetic data shaped exactly like the claims they make —
+`check.py`'s single abrupt step change, and `compare.py`'s multi-item
+binomial-tail comparison. It stops short of a full fix for the
+`tails()` overflow bug above (this build vendors the real source
+unmodified rather than patching it) and of testing `compare.py` against
+seasonal/correlated real-world marketing data rather than the simpler
+multinomial null model used here.
