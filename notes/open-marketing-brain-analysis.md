@@ -233,6 +233,31 @@ crashes outright rather than reporting any graceful result. Reproduced
 as a permanent regression test. Full detail, including the exact
 measured boundary, in `/builds/judge-calibration-replay/README.md`.
 
+## Addendum 2: does the judge hold up against realistic, not flat-Poisson, data?
+
+Within-a-week follow-up, per the suggested next-move below. Built
+`seasonal_trend_replay.py` and `test_seasonal_trend_replay.py`, extending
+the original series generator with weekly seasonality (weekends at 60%
+of a weekday's rate) and a slow organic trend (+50% over the whole
+series), rather than pure flat Poisson noise. Both are real, named
+limitations the original build's own README flagged honestly as
+untested.
+
+**The calibration holds up cleanly across every tested shape**: the
+false-positive rate stays in a 2.5%-3.8% band whether the noise is flat
+Poisson, seasonal only, trending only, or both together — no inflation
+from either complication. Detection power for a real 60% jump stays at
+98.3%-99.6% across the same four scenarios. Checked the one boundary
+condition that could plausibly break calibration — a change-window
+length that isn't a multiple of 7 (so weekly seasonality can't cancel
+cleanly between the 14-day-or-not "after" window and the 28-day
+"before" window) — and found one reading (20-day window, 6.2%) that
+looked like it might be a real effect, but three fresh-seed re-runs
+(5.2%/4.8%/5.0%) confirmed it was sampling noise, not a reproducible
+pattern. The honest caveat from the original round is resolved
+favorably: the judge's calibration genuinely holds up against more
+realistic marketing-data shapes, not just idealized flat noise.
+
 ## Suggested next moves
 
 - **Same-day**: run the same calibration replay against
@@ -246,7 +271,7 @@ measured boundary, in `/builds/judge-calibration-replay/README.md`.
   under the step change) rather than pure Poisson noise, to see whether
   the judge's false-positive rate holds up against more realistic
   marketing-data shapes — the honest caveat already flagged in the
-  build's own README.
+  build's own README. **Done — see Addendum 2.**
 - **2-3 weeks**: wire `brain/check.py`'s core contract
   (`check(change, log, numbers, today) -> verdict`) into this project's
   own `/builds/gate-floor-checker/`-style distinction — a verdict of

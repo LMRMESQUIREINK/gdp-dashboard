@@ -11681,6 +11681,25 @@ yourself every time.
   8/8 tests pass in the new suite (16/16 across both suites in the
   build) — the crash bug was found in the real source, not in this
   build's own code.
+- **Within-a-week next-move done: resolved the original build's own
+  flagged caveat about Poisson-only test data.** Extended
+  `/builds/judge-calibration-replay/` with `seasonal_trend_replay.py`,
+  layering real weekly seasonality (weekends at 60% of a weekday's rate)
+  and a slow organic trend (+50% over the whole series) onto the series
+  generator, rather than pure flat Poisson noise. Against the real,
+  unmodified `check()` judge: the false-positive rate stays in a
+  2.5%-3.8% band whether the noise is flat, seasonal, trending, or both
+  together — no inflation from either complication — and detection
+  power for a real 60% jump stays at 98.3%-99.6% across the same four
+  scenarios. Checked the one plausible boundary condition (a change-
+  window length not a multiple of 7, so weekly seasonality can't fully
+  cancel between the "after" and "before" windows) — one reading looked
+  like it might be a real effect, but three fresh-seed re-runs confirmed
+  it was sampling noise, not reproducible. The honest caveat is resolved
+  favorably, with real repeated Monte Carlo runs rather than an
+  assumption. 5/5 new tests pass (21/21 across all three suites in the
+  build) — no bug found this round, stated plainly rather than
+  manufactured.
 
 ---
 

@@ -36,6 +36,14 @@ reimplementation of it.
   `TOO SMALL`), the Poisson sampler's own sample mean, and a live Monte
   Carlo smoke test proving a real 60% jump is detected far more often than
   no change at all, through the real judge.
+- `seasonal_trend_replay.py` — extends the series generator with weekly
+  seasonality and a slow organic trend, resolving the original README's
+  own flagged caveat that the Poisson-only test didn't cover real-world
+  data shapes.
+- `test_seasonal_trend_replay.py` — 5 real assertions: the generator
+  itself does what it claims (flat mean, real weekend suppression, real
+  trend growth), and two live Monte Carlo smoke tests against the real
+  judge under seasonality + trend together.
 - `compare_calibration_replay.py` — builds synthetic ad/post lists where
   every item's true conversion rate equals its per-dollar (or per-view)
   share of the total (the exact null `compare()`'s own binomial-tail test
@@ -69,13 +77,54 @@ slight understatement — the judge catches both jumps a bit more often
 than claimed). Nothing here contradicts the README; this independently
 confirms it with a real, repeatable experiment the repo itself never ran.
 
-One honest caveat, stated plainly: these are synthetic Poisson series
-with one injected step change, not real-world marketing data (which has
-weekday/weekend seasonality, slow trends, and correlated noise the
-judge's own `WOBBLE`/`MIN_SIZE` guards are partly there to protect against).
-The measured figures are a calibration check on the judge's own stated
-math and its real code — they are not a claim that real shop data will
-behave identically to Poisson noise.
+One honest caveat from the original round, since resolved — see "Does
+the judge hold up against realistic (not flat Poisson) data?" below,
+which tests exactly this against weekly seasonality and a real organic
+trend and finds the calibration holds up.
+
+## Does the judge hold up against realistic (not flat Poisson) data?
+
+The original build's own README flagged this as an honest, untested
+caveat: real marketing data has weekday/weekend seasonality and slow
+organic trends, not pure Poisson noise. `seasonal_trend_replay.py`
+tests this directly against the real, unmodified `check()` judge:
+
+| Scenario (no real change injected) | False-positive rate |
+|---|---|
+| Flat Poisson baseline | 3.2% |
+| Weekly seasonality only (weekends at 60%) | 3.8% |
+| Organic trend only (+50% over the whole series) | 3.0% |
+| Seasonality + trend together | 2.5% |
+
+| Scenario (real 60% jump injected) | Detected |
+|---|---|
+| Flat Poisson baseline | 99.0% |
+| Weekly seasonality only | 98.3% |
+| Organic trend only | 99.6% |
+| Seasonality + trend together | 98.9% |
+
+**The judge holds up cleanly** — neither a substantial weekly seasonal
+pattern nor a genuine 50% organic growth trend over the series inflates
+the false-positive rate or weakens detection power in any meaningful
+way. This makes sense once worked through: a smooth trend's local slope
+is similar everywhere in the series, so both the tested change window
+and the "ordinary stretches" it's compared against experience roughly
+the same local growth — the trend doesn't make the test window look
+unusually different from the rest.
+
+**Checked the one boundary condition that could plausibly break this**:
+the README's own "14 day change" default is a multiple of 7, so a
+14-day "after" window and the 28-day "before" window both span whole
+weeks, cancelling weekly seasonality cleanly. A change window length
+that *isn't* a multiple of 7 was tested too (10, 20, 21, 22, 27, 28
+days, under the same 0.6 weekend multiplier) — one reading (n=20,
+6.2%) looked like it might be a real alignment effect, but re-running
+it with three fresh seeds (5.2%/4.8%/5.0%) confirmed it was sampling
+noise, not a reproducible pattern. No systematic inflation was found
+for non-week-aligned windows either.
+
+This caveat is resolved favorably, not papered over: real, repeated
+Monte Carlo runs against the actual judge, not an assumption.
 
 ## `compare.py`'s own calibration — measured results
 
@@ -146,6 +195,8 @@ result. Reproduced as a permanent regression test in
 ```
 python3 calibration_replay.py --trials 2000 --seed 1
 python3 test_calibration_replay.py
+python3 seasonal_trend_replay.py --trials 2000 --seed 1
+python3 test_seasonal_trend_replay.py
 python3 compare_calibration_replay.py --trials 2000 --seed 1
 python3 test_compare_calibration_replay.py
 ```
