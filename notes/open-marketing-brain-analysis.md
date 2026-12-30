@@ -279,3 +279,45 @@ realistic marketing-data shapes, not just idealized flat noise.
   from "COULD BE LUCK" after a full comparison ran, the same
   improvable-vs-structural distinction that build already generalizes
   in a different domain, and a real cross-build interface worth adding.
+  **Done — see Addendum 3.**
+
+## Addendum 3: wiring `check.py` into `gate-floor-checker`'s improvable-vs-structural distinction
+
+`gate_bridge.py` maps AGENTS.md's own "require the judge's verdict
+twice before promotion to Works" rule onto `gate-floor-checker`'s
+`CaseTrials`/`check_gate_floor` model concretely: one trial per weekly
+re-check, "blocked" unless the verdict is `LOOKS REAL`, and
+`known_structural` set only from four real architectural facts
+confirmed directly from the data — a metric never logged at all, a
+metric long-stopped (reusing `check.py`'s own `run()` arithmetic), a
+metric whose best-ever recorded window still falls short of
+`MIN_COUNT` (so no window of this length could ever clear `TOO SMALL`),
+or a `SHARED` verdict where both overlapping changes' windows are
+already fully in the past.
+
+**A real finding, surfaced by feeding realistic cases through the real,
+unmodified `gate-floor-checker` rather than a contrived always-clean
+demo**: with the real, low trial counts `check.py`'s weekly-recheck
+cadence actually produces (2 per case in the test scenario), a
+genuinely improvable change that simply hasn't cleared `LOOKS REAL`
+*yet* — reading `COULD BE LUCK` both times, by ordinary bad luck, at
+the project's own previously-measured ~3-4% false-positive rate —
+reads EMPIRICALLY IDENTICAL, under `gate-floor-checker`'s own
+`never_cleared` rule, to a change confirmed never-promotable. Its
+`excluding_never_cleared` sub-report excludes both, reporting a false
+`PASS` where a real, still-open problem remains. This is exactly the
+"three trials is few, per-case SD reaches 0.95" risk that build's own
+README already names — now reproduced concretely with `check.py`'s own
+real verdicts, not a hypothetical.
+
+`check_gate_floor_confirmed_structural_only()` is the fix: the same
+verdict logic, with "structural" meaning only the explicit
+`known_structural` fact, never inferred from trial history alone. Run
+on the same three cases, it correctly excludes only the confirmed-
+never-logged metric, leaving the genuinely-still-unresolved case
+visible as `FAIL_IMPROVABLE` rather than silently dropped into a false
+`PASS`. 25/25 new assertions pass in `test_gate_bridge.py`; all 46
+tests across the whole build (prior rounds plus this one) remain
+green, and `gate-floor-checker`'s own original 30/30 suite at its
+source build is untouched. Full writeup:
+`/builds/judge-calibration-replay/README.md`.

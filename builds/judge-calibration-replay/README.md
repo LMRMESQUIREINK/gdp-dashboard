@@ -55,6 +55,18 @@ reimplementation of it.
 - `test_compare_calibration_replay.py` — 8 real assertions, including the
   vendored file's sha256, deterministic edge cases, a direct reproduction
   of the real overflow bug found below, and a live Monte Carlo smoke test.
+- `gate_floor_checker.py` — copied in unmodified from `/builds/
+  gate-floor-checker/` (this project's own standard cross-build
+  "copy the file verbatim, don't reimplement it" convention — same as
+  `prop_firm_*.py` into `trading-jarvis/`). Its own 30/30 test suite
+  lives at the origin build and is untouched here.
+- `gate_bridge.py` — wires `check.py`'s own 8-verdict contract into
+  `gate-floor-checker`'s improvable-vs-structural distinction (see
+  "A real cross-build interface: is a logged change's promotion
+  structurally stuck, or just not confirmed yet?" below).
+- `test_gate_bridge.py` — 25 real assertions, including a real, honest
+  finding about the low trial counts this domain realistically produces
+  (see below) rather than a contrived demo that always comes out clean.
 
 ## Measured results (real runs, not estimated)
 
@@ -190,6 +202,74 @@ crash outright rather than report `CAN'T TELL YET` or any other graceful
 result. Reproduced as a permanent regression test in
 `test_compare_calibration_replay.py` (test 5).
 
+## A real cross-build interface: is a logged change's promotion structurally stuck, or just not confirmed yet?
+
+AGENTS.md's own rule requires `check()`'s verdict **twice** (successive
+weekly brain runs) before a lesson gets promoted to `brain/lessons.md`'s
+"Works" tier. That means each logged change builds up a real trial
+history over time — one trial per weekly re-check — exactly the shape
+`/builds/gate-floor-checker/` already generalizes for a different
+source (a release gate that fails absolutely while any blocking case
+survives, whether that's because the candidate needs more work, or
+because one case can never be satisfied by any run).
+
+`gate_bridge.py` maps the two domains onto each other concretely:
+
+- A **trial** is one weekly `check()` re-run of a specific logged
+  change. It "blocks" (in `gate-floor-checker`'s sense) unless the
+  verdict is `LOOKS REAL` — every other verdict (`UNKNOWN`,
+  `TOO EARLY`, `TOO SMALL`, `COULD BE LUCK`, `SHARED`) means "not yet
+  confirmed."
+- `detect_structural_reasons()` confirms four real, **architectural**
+  facts from the data itself — never inferred from trial history alone,
+  the same discipline `gate-floor-checker`'s own `known_structural` flag
+  requires:
+  1. the change's metric has **never once been logged** in
+     `numbers/daily.csv` — no re-check can ever change that;
+  2. the metric has been **stopped** (reusing `check.py`'s own `run()`
+     arithmetic, `(today - max(s)).days - 1`) for well past an ordinary
+     gap — tracking has genuinely ended;
+  3. the metric's own **best-ever recorded window**, anywhere in its
+     whole history, still falls short of `MIN_COUNT` — its real event
+     rate is too low for this change's window length to ever clear
+     `TOO SMALL`, however long you wait;
+  4. a `SHARED` verdict where **both** overlapping changes' own windows
+     are already entirely in the past — a permanent, already-fixed fact
+     of two already-dated `log.csv` rows, not something future data
+     could resolve.
+- `build_case_trials()` runs the real, unmodified `judge.check()` once
+  per weekly snapshot and produces a `gate-floor-checker`-ready
+  `CaseTrials`, with `known_structural` set from the architectural
+  check above, not from the trial outcomes.
+
+**A real finding, not a clean demo built to look good**: feeding three
+realistic cases — a change with a genuine 60% lift (confirms `LOOKS
+REAL` by the second weekly check), a change on a metric that was never
+logged (confirmed structural), and a change with no real effect at all
+(correctly reads `COULD BE LUCK` both times, matching the project's own
+measured ~3-4% false-positive rate) — through `gate-floor-checker`'s
+own `check_gate_floor()` surfaces a real interaction its own README
+already half-predicts: **at only 2 trials, `gate-floor-checker`'s
+built-in `never_cleared` signal (every recorded trial blocked) cannot
+tell the merely-unlucky-so-far case apart from the confirmed-structural
+one** — both show up in `never_cleared_case_ids`, and its own
+`excluding_never_cleared` sub-report drops BOTH, reporting a false
+`PASS` instead of the correct "one real, still-improvable problem
+remains." This is exactly the "three trials is few, per-case SD
+reaches 0.95" risk `gate-floor-checker`'s own README already names —
+now concretely reproduced with `check.py`'s own real verdicts, at the
+low trial counts its weekly-re-check cadence realistically produces.
+
+`check_gate_floor_confirmed_structural_only()` is the bridge's own
+correction: it reproduces `check_gate_floor`'s verdict logic exactly,
+except "structural" means **only** `known_structural` — never inferred
+from a case's own trial history. Run on the same three cases, it
+correctly names only the never-logged metric as confirmed structural,
+and excluding just that one case correctly leaves the no-real-effect
+case visible as `FAIL_IMPROVABLE` — a real, still-open problem that
+more time or a stronger effect could resolve, not a false "nothing
+left to fix."
+
 ## Run it yourself
 
 ```
@@ -199,6 +279,7 @@ python3 seasonal_trend_replay.py --trials 2000 --seed 1
 python3 test_seasonal_trend_replay.py
 python3 compare_calibration_replay.py --trials 2000 --seed 1
 python3 test_compare_calibration_replay.py
+python3 test_gate_bridge.py
 ```
 
 No dependencies beyond Python 3's standard library — matching the
@@ -214,3 +295,12 @@ binomial-tail comparison. It stops short of a full fix for the
 unmodified rather than patching it) and of testing `compare.py` against
 seasonal/correlated real-world marketing data rather than the simpler
 multinomial null model used here.
+
+The gate-bridge work doesn't touch `compare.py` or run against the
+real `open-marketing-brain` folder structure (`log.csv`/
+`numbers/daily.csv` on disk) — `build_case_trials()` takes `change`/
+`log`/`numbers` dicts directly, the same shape `check()` itself takes,
+with no file I/O or CSV parsing added. A real integration would need a
+small script reading the real folder and calling `build_case_trials()`
+per logged change across its actual re-check history — left as a
+further next-move, not built here.
