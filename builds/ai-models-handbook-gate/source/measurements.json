@@ -1,0 +1,167 @@
+{
+  "pdf": {
+    "sha256": "abd9ed14c987d0c4100795afd793d92a4e98901ed0983ff311a271b317e743cb",
+    "sha256HexLength": 64,
+    "fileSizeBytes": 5589648,
+    "pages": 600,
+    "pdfVersion": "1.4",
+    "producer": "ReportLab PDF Library - (opensource)",
+    "author": "Vijayasekhar Deepak",
+    "title": "The AI Models Handbook for Developers",
+    "creationDateUtc": "2026-08-16T08:48:25Z",
+    "modDateUtc": "2026-08-16T08:48:25Z",
+    "folderFingerprint": "6f0564ab746ae758",
+    "folderFingerprintMethod": "sha256 over the sorted 'filename sha256' row for source.pdf (the single supplied file), first 16 chars",
+    "extractedText": { "lines": 32740, "words": 91562, "chars": 760106 }
+  },
+
+  "chapters": {
+    "count": 15,
+    "parts": 3,
+    "lineBoundaries": [41, 904, 1758, 2694, 3540, 4466, 6617, 9324, 12114, 15001, 17738, 20589, 23447, 26514, 29601, 32740],
+    "lastReviewedStatedInBook": "2026-08-12"
+  },
+
+  "benchmarkMentionCheck": {
+    "namedBenchmarksSearched": ["SWE-bench", "MMLU", "HumanEval", "GPQA", "AIME", "LMArena", "Chatbot Arena", "ARC-AGI", "Terminal-Bench"],
+    "namedBenchmarkHits": 0,
+    "wordBenchmarkOccurrences": 109,
+    "allNumericModelComparisonsAreLabeledHypotheticals": true,
+    "hypotheticalExamplesChecked": [
+      { "location": "ch7 line 8907", "label": "Suppose Model A costs / Model B costs" },
+      { "location": "ch10 line 16371", "label": "Imagine the model scores (99% train / 72% test)" },
+      { "location": "ch10 line 16713", "label": "Suppose you're building an AI support classifier" },
+      { "location": "ch13 line 26216", "label": "Suppose: Agent A / Agent B" },
+      { "location": "ch15 line 29958", "label": "Suppose: Model A / Model B" },
+      { "location": "ch15 line 32317", "label": "Let's make this concrete: System A / System B" }
+    ]
+  },
+
+  "scorecardWeights": {
+    "criteria": [
+      { "name": "Task quality", "weight": 30 },
+      { "name": "Reliability", "weight": 20 },
+      { "name": "Cost", "weight": 15 },
+      { "name": "Latency", "weight": 10 },
+      { "name": "Tool / agent capability", "weight": 10 },
+      { "name": "Privacy / deployment", "weight": 10 },
+      { "name": "Ecosystem fit", "weight": 5 }
+    ],
+    "statedSum": 100,
+    "location": "ch15 line 30430-30453"
+  },
+
+  "costPerSuccessExamples": [
+    {
+      "id": "ch7-image-gen",
+      "location": "ch7 line 8907",
+      "a": { "label": "Model A", "pricePerUnit": 0.10, "units": 100, "usableOutputs": 10 },
+      "b": { "label": "Model B", "pricePerUnit": 0.05, "units": 100, "usableOutputs": 5 },
+      "metric": "total cost / usable outputs",
+      "bookNarrative": "You might assume Model B is cheaper... Now the economics look different.",
+      "note": "both compute to an exact tie, not a reversal"
+    },
+    {
+      "id": "ch13-agents",
+      "location": "ch13 line 26216",
+      "a": { "label": "Agent A", "pricePerTask": 0.20, "successRate": 0.85 },
+      "b": { "label": "Agent B", "pricePerTask": 0.10, "successRate": 0.60 },
+      "metric": "price per task / success rate",
+      "bookNarrative": "At first glance B looks cheaper. But if failed tasks require human intervention... the real cost may be much higher.",
+      "note": "B remains cheaper per success under the book's own stated metric; no retry-cost figure is ever given"
+    },
+    {
+      "id": "ch15-model-selection",
+      "location": "ch15 line 29958",
+      "a": { "label": "Model A", "pricePerTask": 1.00, "successRate": 0.95 },
+      "b": { "label": "Model B", "pricePerTask": 0.30, "successRate": 0.70 },
+      "metric": "price per task / success rate",
+      "bookNarrative": "Model B looks cheaper. But if the user needs three retries or human intervention... The real economics change.",
+      "note": "B remains over 2x cheaper per success under the book's own stated metric; no retry-cost figure is ever given"
+    },
+    {
+      "id": "ch15-systems",
+      "location": "ch15 line 32317",
+      "a": { "label": "System A", "pricePerTask": 0.10, "successRate": 0.70 },
+      "b": { "label": "System B", "pricePerTask": 0.25, "successRate": 0.95 },
+      "metric": "price per request / success rate",
+      "bookNarrative": "System A looks cheaper. But if failed requests require retries... Or worse, human intervention... The cheaper model may actually be more expensive.",
+      "note": "A remains cheaper per success by nearly half; the retry/intervention cost per A-failure would need to exceed roughly $0.28 for the book's implied reversal to hold -- a number the book never supplies"
+    }
+  ],
+
+  "modelRosterStalenessCheck": {
+    "toolPath": "/builds/model-roster-staleness-checker/model_roster_checker.py",
+    "bugFoundAndFixed": {
+      "description": "The Kimi extraction regex (\\bKimi\\s+K(\\d+)\\b) truncated 'Kimi K2.7' to 'K2', discarding the decimal, because a literal '.' is a valid word-boundary transition right after a digit.",
+      "reproSentence": "The Best AI Coding Models Explained (2026): Kimi K2.7 Code, Devstral, LongCat & More",
+      "fixedRegex": "\\bKimi\\s+K(\\d+)(?:\\.(\\d+))?(?:\\s+(Code))?\\b",
+      "regressionTestsAdded": 4,
+      "suiteCountBeforeAfter": [16, 20]
+    },
+    "rawSupersededFindingsTotal": 13,
+    "explainedByCatalogPostdatingHandbook": 10,
+    "genuinePrePublicationMissWithinTool": 1,
+    "sameDayCoincidence": 1,
+    "appleToOrangesProductMismatch": 1,
+    "genuineMissWithinTool": {
+      "mention": "GLM 5.2",
+      "handbookMentionCount": 10,
+      "realNewerVersion": "GLM 5.3",
+      "realNewerVersionReleaseDate": "2026-08-14",
+      "handbookPdfCreationDate": "2026-08-16",
+      "daysBeforeHandbookCreation": 2,
+      "handbookNeverMentions53": true
+    },
+    "secondGenuineMissOutsideTool": {
+      "mention": "Qwen 3 (bare)",
+      "note": "not matched by the tool's own regex (no decimal) -- found by direct web-search cross-check instead, so NOT counted among the 13 raw tool findings",
+      "realNewerVersion": "Qwen3.8",
+      "realNewerVersionReleaseDate": "2026-08-03",
+      "handbookPdfCreationDate": "2026-08-16",
+      "daysBeforeHandbookCreation": 13
+    },
+    "sameDayCase": {
+      "mention": "Grok 4.5",
+      "realNewerVersion": "Grok 4.6",
+      "realNewerVersionReleaseDate": "2026-08-12",
+      "handbookStatedLastReviewedDate": "2026-08-12"
+    },
+    "productMismatchCase": {
+      "mention": "Kimi K2.7 Code",
+      "trackedCatalogFamily": "kimi-k (general flagship)",
+      "catalogLatestVersion": "K3",
+      "k3LaunchDate": "2026-07-16",
+      "k3WeightsDate": "2026-07-27",
+      "handbookPdfCreationDate": "2026-08-16",
+      "note": "K3 predates the Handbook by over a month and is correctly used as the current general flagship; 'K2.7 Code' is the Handbook's own distinctly-branded coding-specialist product name (chapter 6 title), not simply an old flagship reference"
+    },
+    "notFaults_postdatesHandbook": [
+      { "mentions": ["Claude Opus 5", "Opus 5 (bare)"], "catalogVersion": "5.5", "catalogAsOf": "2026-11-03" },
+      { "mentions": ["Claude Fable 5", "Fable 5 (bare)"], "catalogVersion": "5.2", "catalogAsOf": "2026-11-03" },
+      { "mentions": ["Claude Sonnet 5"], "catalogVersion": "5.5", "catalogAsOf": "2026-11-03" },
+      { "mentions": ["GPT 5.6 Sol"], "catalogVersion": "6.1", "catalogAsOf": "2026-12-07" },
+      { "mentions": ["GPT 5.6 Luna"], "catalogVersion": "6.0", "catalogReleaseDate": "2026-09-22" },
+      { "mentions": ["DeepSeek V4 Flash", "DeepSeek V4 Pro", "DeepSeek V4 (bare)"], "catalogVersion": "4.1", "catalogReleaseDate": "2026-09-10" }
+    ]
+  },
+
+  "selfReferentialStalenessClaims": [
+    { "location": "line 62 (opening)", "quote": "Even some articles will be outdated in few weeks or days." },
+    { "location": "line 4401 (ch5, Mistake #5)", "quote": "Thinking today's best model will always remain the best. The AI industry changes incredibly quickly." },
+    { "location": "line 29994 (ch15, closing)", "quote": "Then benchmark it. Then measure it. Then replace it when a better option appears. Because the model is disposable." }
+  ],
+
+  "productNameRealityCheck": [
+    { "name": "Nano Banana", "vendor": "Google", "real": true, "note": "nickname for Gemini 2.5 Flash Image" },
+    { "name": "NVIDIA NeMoTron 3", "vendor": "NVIDIA", "real": true, "note": "confirmed real in an earlier, separate round of this project (NVIDIA Nemotron 3 Ultra 550B-A55B)" },
+    { "name": "LongCat 2.0", "vendor": "Meituan", "real": true, "note": "1.6T-parameter coding model" },
+    { "name": "MiMo V2.5", "vendor": "Xiaomi", "real": true }
+  ],
+
+  "selfPromotionCheck": {
+    "ctaPatternsSearched": ["subscribe", "newsletter (as a CTA)", "vijayasekhardeepak.com", "follow me", "sign up", "buy now", "purchase"],
+    "selfPromotionalHits": 0,
+    "priceOrPaywallHits": 0
+  }
+}

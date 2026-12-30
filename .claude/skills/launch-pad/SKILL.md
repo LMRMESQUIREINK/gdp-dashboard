@@ -58,6 +58,28 @@ palette/fonts/logo direction rather than letting a generic template
 drive the look — same "no invented substitute for the locked DNA" rule
 as everywhere else in Build Brain.
 
+If instead a real visual ad is built locally as a rendered HTML/CSS
+page (not a Canva handoff, not plain copy text) — the same situation
+`sales-page-engine` already covers for sales pages — run
+`/builds/design-system-guard/` against it before calling it done,
+exactly the same way:
+
+```python
+import sys; sys.path.insert(0, "/builds/design-system-guard")
+from design_system_guard import audit, overall_pass
+from brand_registry import get_brand
+findings = audit(html_text, css_text, get_brand("<brand-slug>"))
+overall_pass(findings)  # must be True before shipping
+```
+
+This genuinely doesn't apply to the common case — plain ad-copy text
+has no CSS, no fonts, no logo `<img>` to check against, so for every
+ad variant this stage has actually produced so far (all of them plain
+Markdown, never a rendered page), this checker has nothing to run
+against; the don't-say-list grep and `pitch-cost-disclosure-check`
+below remain the relevant checks there. Wire this in only for the one
+case it's actually built for.
+
 ## Launch plan — concrete enough to actually follow
 
 Not "post on social media and see what happens." A real launch plan
@@ -94,6 +116,11 @@ answers, in order:
   sales page/offer doesn't (a discount that isn't live, a feature
   that's still a TODO in the build prompt) creates a mismatch the first
   visitor will catch immediately.
+- **If a variant names a specific third-party integration the offer
+  depends on**, run `.claude/skills/pitch-cost-disclosure-check` before
+  calling it done — a "free"/"included" claim next to an undisclosed
+  real paid prerequisite is the exact gap
+  `/notes/contentskills-pitch-analysis.md` found in a real pitch.
 
 ## When this stage completes
 

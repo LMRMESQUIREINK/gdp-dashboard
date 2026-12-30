@@ -1,0 +1,79 @@
+{
+  "article": {
+    "title": "12 Open-Source Tools in the DeepSeek Harness Ecosystem",
+    "originalUrl": "https://www.nocobase.com/blog/github-dsh-plugin-open-source-projects/",
+    "publisher": "NocoBase (self-hosted blog, item #1 in its own survey)",
+    "lines": 275,
+    "words": 3755,
+    "chars": 28043,
+    "sha256": "9d47351a7eac51036c9c84a64121334e5ab3eb8ed35b945775e201da6da89a9b",
+    "folderFingerprint": "a61a98896374dc68",
+    "folderFingerprintMethod": "sha256('article.txt <sha256-of-article.txt>'), first 16 chars",
+    "imagePlaceholderCount": 21,
+    "imagePlaceholderText": "Press enter or click to view image in full size"
+  },
+
+  "repos": [
+    { "name": "NocoBase", "ghPath": "nocobase/nocobase", "claimedStars": 25000, "headRef": "8f206ff4cafb9d22f8c9e9b53aba2b24f1365df2", "license": "Apache-2.0 core + custom Commercial Edition agreement", "dshIntegration": "one named backend ('DeepSeek Harness') among 21 in packages/libs/acp-bridge/src/catalog.ts's generic coding-agent catalog; also 2 real CHANGELOG entries (PR #11314, #11726) about DSH support in the Agent Runner" },
+    { "name": "DSH Go", "ghPath": "ccch1mneyyy/dsh-go", "claimedStars": 33700, "headRef": "99185ce486ff4355028d2a95a45f3be674660885", "license": "AGPL-3.0", "dshIntegration": "DSH-exclusive third-party mobile client; README mentions DeepSeek Harness/DSH 32 times, other agent harnesses (Claude Code/Codex/Cursor/Copilot/Windsurf) only once combined" },
+    { "name": "DSH Desktop", "ghPath": "anywhere-labs/dsh-desktop", "claimedStars": 37000, "headRef": "5089e9c5da0d4a01834f79e603e37b5fd614d0f3", "license": "MIT", "dshIntegration": "DSH-exclusive third-party desktop client; README mentions DeepSeek Harness/DSH 65+ times, other agent harnesses only once combined" },
+    { "name": "Next AI Draw.io", "ghPath": "DayuanJiang/next-ai-draw-io", "claimedStars": 37200, "headRef": "de622acf32337e7310ad6c5503300d78efd125f1", "license": "Apache-2.0", "dshIntegration": "dedicated package packages/dsh-plugin/README.md ('@next-ai-drawio/dsh'), independently names the same DSH Desktop version '0.2.2-rc.5' as deeper-01's cross-check" },
+    { "name": "WeKnora", "ghPath": "Tencent/WeKnora", "claimedStars": 38400, "headRef": "e09481552bd15752d450ca08b167d09a75229f5f", "license": "unspecified (Tencent open-source notice header, not a standard SPDX license)", "dshIntegration": "dedicated npm package '@wxg-prc-cpg/dsh-weknora', named as 'official DeepSeek Harness plugin' in its own README table" },
+    { "name": "OpenViking", "ghPath": "volcengine/OpenViking", "claimedStars": 43000, "headRef": "69cfdc1d3f2d37791df9051e500a64a8beae72ee", "license": "AGPL-3.0", "dshIntegration": "DeepSeek Harness (DSH) named explicitly in its own plugin-installer compatibility list alongside 13 other named coding agents, with a dedicated docs page (docs.openviking.ai/en/agent-integrations/17-dsh)" },
+    { "name": "Hindsight", "ghPath": "vectorize-io/hindsight", "claimedStars": 64000, "headRef": "0f6f5c64c610a8e04bb2248c53fc28e038eb5f15", "license": "MIT", "dshIntegration": "DeepSeek Harness named once, as 1 of 12 supported coding agents in one sentence of its integrations list" },
+    { "name": "Last30Days", "ghPath": "mvanhorn/last30days-skill", "claimedStars": 76700, "headRef": "930df75c30e135cb812d0284cbf1a33d536b7f07", "license": "MIT", "dshIntegration": "dedicated '### DeepSeek Harness' section in its own README explaining DSH's skill-loading convention (~/.agents/skills)" },
+    { "name": "Ruflo", "ghPath": "ruvnet/ruflo", "claimedStars": 82600, "headRef": "9c032d260830b225d9c75e995d664b1a8cdfe625", "license": "MIT", "dshIntegration": "real, substantive plugin directory plugins/ruflo-deepseek-harness/ (skills/agents/scripts/commands subfolders), not a stub" },
+    { "name": "Archify", "ghPath": "tt-a1i/archify", "claimedStars": 101200, "headRef": "3383334ae2d443457af080e4f611e94c26cf12a6", "license": "Apache-2.0 (code) + MIT (Archify-authored portions)", "dshIntegration": "dedicated DSH section + companion package '@tt-a1i/archify-dsh', explicitly scoped to the developer-preview release '@deepseek-ai/dsh@0.2.2-rc.5' and labeled 'not an official DeepSeek product'" },
+    { "name": "Open Design", "ghPath": "nexu-io/open-design", "claimedStars": 110000, "headRef": "b7b1fc18b5e15c70f8fc50b183a04c4325bcea8b", "license": "Apache-2.0", "dshIntegration": "DeepSeek Harness listed as a 'first-class native runtime' among 26 named coding-agent CLIs/platforms in its own platform-compatibility table and image alt text" },
+    { "name": "REA", "ghPath": "morluto/rea", "claimedStars": 482000, "headRef": "8484551fbb1d00cafe77460425f727d003ccb4d3", "license": "MIT", "dshIntegration": "'DeepSeek Harness' is 1 of 20+ rows in docs/getting-started/installation.md's '## Supported agents' table (client id 'dsh'), with its own dedicated '### DeepSeek Harness' subsection and a real verify-deepseek-client.mjs test script" }
+  ],
+
+  "deepSeekHarnessRepo": {
+    "ghPath": "deepseek-ai/deepseek-harness",
+    "headRef": "5cbf6b8d614020bb10f4c1343b0f26c61a40767f",
+    "note": "Already analyzed in depth in an earlier round of this project (CLAUDE.md status log: 'Everything is a Plugin', real AGENTS.md, built /builds/subagent-admission-pool/). npm package @deepseek-ai/dsh was found at version 0.2.2-rc.5 (release) vs 0.2.3-alpha.4 (dev) in that round -- the exact 0.2.2-rc.5 figure independently reappears in two of this round's cloned repos (Archify, Next AI Draw.io)."
+  },
+
+  "preDshPreviewHedges": {
+    "note": "Every third-party DSH integration independently checked by this round explicitly hedges its own DSH support as unofficial/preview, in its own words",
+    "quotes": [
+      { "repo": "Archify", "language": "zh", "quote": "社区集成，面向开发者预览版 `@deepseek-ai/dsh@0.2.2-rc.5`...不是 DeepSeek 官方产品", "translation": "community integration, targeting the developer-preview release `@deepseek-ai/dsh@0.2.2-rc.5`...not an official DeepSeek product" },
+      { "repo": "Open Design", "quote": "DeepSeek Harness is a first-class native runtime through the official `dsh` CLI" , "note": "the one entry among the five checked that does NOT hedge -- calls it a 'first-class native runtime', the strongest framing found" },
+      { "repo": "WeKnora", "language": "zh", "quote": "官方 DeepSeek Harness 插件 `@wxg-prc-cpg/dsh-weknora`", "translation": "official DeepSeek Harness plugin `@wxg-prc-cpg/dsh-weknora`", "note": "WeKnora's own README calls its plugin 'official' -- a second entry that does not hedge" },
+      { "repo": "Last30Days", "language": "es", "quote": "[DeepSeek Harness] (DSH) carga skills desde `~/.agents/skills`...DSH lo detecta sin configuración adicional", "translation": "[DeepSeek Harness] (DSH) loads skills from `~/.agents/skills`...DSH detects it with no extra configuration" },
+      { "repo": "Ruflo", "quote": "ruflo-deepseek-harness | Agents, commands, and skills for DeepSeek-backed workflows" }
+    ],
+    "correctedClaim": "Of the 5 integrations with a clear hedging/officialness statement, 2 (Open Design, WeKnora) call themselves 'official'/'first-class' rather than hedging as community/preview-only. The 'every one hedges' framing originally drafted for this round's findings was too strong and is NOT used in the final findings below -- only Archify's own explicit preview-scoped version pin is cited as evidence DSH itself remains pre-1.0."
+  },
+
+  "peerHarnessCounts": {
+    "nocobaseAcpCatalog": { "namedBackends": 21, "source": "packages/libs/acp-bridge/src/catalog.ts, grep '^\\s*name:'" },
+    "openDesignPlatformTable": { "namedCodingAgentClis": 26, "source": "README.md image alt text: 'The 26 coding-agent CLIs OpenDesign supports'" },
+    "reaSupportedAgentsTable": { "namedClients": 20, "source": "docs/getting-started/installation.md '## Supported agents' table, counted rows (approximate -- table continues past the grepped excerpt)" }
+  },
+
+  "reaStarHistory": {
+    "note": "This project's own prior, independently-verified rounds (not re-derived this round, reused from already-shipped notes). The weekly rate here is recomputed DIRECTLY from the two snapshots stored below (Nov 16 -> Nov 25, 9 days) -- an EARLIER round's own separate Nov 12->Nov 16 measurement found a faster ~14,100/week rate over a different, shorter window; that figure is not reused here to avoid mixing two different measurement windows into one claimed rate.",
+    "snapshots": [
+      { "date": "2026-10-21", "value": 347802, "source": "this project's own 'stale-claims-recheck' round" },
+      { "date": "2026-11-16", "value": 462000, "source": "this project's own 'rea-gate' round (averaged across 3 independent trackers)" },
+      { "date": "2026-11-25", "value": 478000, "source": "this project's own 'rea-vibe-coding-guide' round (midpoint of a 477,000-479,000 range)" }
+    ],
+    "measuredWeeklyRate": 12444,
+    "extrapolatedToCheckDate": { "checkDate": "2026-12-14", "daysFromLastSnapshot": 19, "lowEstimate": 505000, "highEstimate": 515000 },
+    "articleClaimedValue": 482000,
+    "gapVsExtrapolatedLow": 23000,
+    "likelySnapshotDate": "shortly after 2026-11-25, not the article's unstated publish/check date"
+  },
+
+  "starCountOrdering": {
+    "claimedValuesInArticleOrder": [25000, 33700, 37000, 37200, 38400, 43000, 64000, 76700, 82600, 101200, 110000, 482000],
+    "isStrictlyAscending": true,
+    "nocobaseIsSmallestOfTwelve": true
+  },
+
+  "selfReferentialPublisher": {
+    "priorRoundNote": "/notes/nocobase-listicle-series-analysis.md -- this project's own earlier round found NocoBase ranks its own product in every one of its own 'Top N' open-source surveys it has published, including categories where it placed dead last (#11 of 11 in an admin-dashboards survey) and categories where it placed first (an AI-platform survey).",
+    "thisRoundsDshConnectionDepth": "thinnest of the 12 -- one named backend among 21 in a generic, multi-tool ACP catalog file, versus every other entry's dedicated DSH-specific package, doc section, or install command"
+  }
+}

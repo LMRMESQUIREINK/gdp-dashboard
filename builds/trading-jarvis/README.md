@@ -37,6 +37,14 @@ Full writeup, all three rounds: `/notes/trading-jarvis-analysis.md`.
 | `jarvis_orchestrator.py` | Claude API tool-calling front end — now includes a `swamp_decompose` tool plus the three prop-firm tools below |
 | `run_strategy.py` | CLI entry point — one-shot check, `--swamp` reasoning mode, live monitor, NL query, or position tracking |
 | `prop_firm_sizing.py`, `prop_firm_position_sizing.py`, `prop_pass_simulator.py` | Copied in from `/builds/prop-firm-sizing/` (same files, unmodified) — TPT funded-account sizing, wired into `jarvis_orchestrator.py` as three separate tools, see below |
+| `memory_layer.py`, `persistence.py` | Copied in from `/builds/agent-memory-layer/` (same files, unmodified) — real lifecycle/supersession/persistence mechanics, see below |
+| `jarvis_memory.py` | Thin single-trader wrapper giving `jarvis_orchestrator.py` a persistent standing-preference store (`jarvis_memory.sqlite3`) |
+| `okf_navigator.py` | Copied in from `/builds/okf-navigator/` (same file, unmodified) — real trust-tier/staleness/link-resolution rules |
+| `okf_knowledge/` | 15 real OKF concept files describing this build's own actual module dependency graph (not fictional data — built from grepping this repo's own imports) |
+| `jarvis_okf.py` | `check_module_impact` — a fourth tool category for "what depends on X" questions about this codebase itself, see below |
+| `jarvis_model_router.py` | Copied-in bandit/failure-classifier mechanics from `/builds/contextual-bandit-router/` (`bandit_router.py`, `failure_classifier.py`, unmodified), adapted for one shared Anthropic key across candidate models — a fifth, model-selection layer under `ask_jarvis()`'s one API call, see below |
+| `command_inbox.py` | Copied in unmodified from `/builds/command-inbox/` — idempotent command-admission inbox |
+| `jarvis_command_inbox.py` | Wires `command_inbox.py`'s admission in front of `_run_tool()`'s own dispatch, scoped to one `ask_jarvis()` conversation at a time, see below |
 
 ## What changed, across all three rounds
 
@@ -144,6 +152,294 @@ plain-English error (valid tiers/symbols listed, or the expected
 
 Full source-document analysis these were built and cross-checked
 against: `/notes/prop-firm-sizing-analysis.md`.
+
+## Session memory
+
+Three more tools — `remember_preference`, `recall_preferences`,
+`supersede_preference` — wire `/builds/agent-memory-layer/`'s real,
+already-tested `MemoryStore`/`SQLiteMemoryStore` into Jarvis as a third,
+separate flow from both the symbol-trading and prop-firm tools above. A
+trader who says "always size conservatively for NQ" or "I prefer EMA
+crossover signals" once has that persist in `jarvis_memory.sqlite3`
+across sessions, instead of needing to restate it on every query.
+
+- **`remember_preference`** — stores a new standing preference. Always
+  creates a new record; never auto-updates an existing one.
+- **`recall_preferences`** — lists every live standing preference, each
+  with its `memory_id`, ranked by `score_candidates()` (real min-max-
+  normalized recency+importance; relevance is a wash since this module
+  never computes embeddings — nothing in `trading-jarvis` calls an
+  embedding model).
+- **`supersede_preference`** — replaces one *named* prior preference
+  (by `memory_id`) with a new one. The old record is marked
+  `SUPERSEDED`, never deleted or silently merged.
+
+**Why there's no auto-supersede on topic match.** A new preference never
+automatically replaces an existing one just because they look related —
+there's no embedding or keyword-matching layer in this codebase to judge
+"same topic" honestly, and faking that judgment with a regex would be
+exactly the kind of fabricated-intelligence shortcut this project avoids
+elsewhere. Instead, `recall_preferences` surfaces every live preference
+with its `memory_id`, and the system prompt instructs Claude — which can
+actually read and compare the text — to call `supersede_preference`
+naming a *specific* `memory_id` when the trader's new statement clearly
+updates or contradicts something already on file.
+
+**Single-trader scope, by design.** Every memory is scoped to a fixed
+`subject_id`, matching `positions_store.py`'s own stated single-trader
+convention exactly — this codebase has no auth or per-user identity
+layer, so faking multi-tenancy on top of it would be worse than not
+having it.
+
+**What's proven, and what isn't re-proven.** `/builds/agent-memory-layer/`'s
+own test suite (57 assertions across `test_memory_layer.py` and
+`test_persistence.py`, including a real cross-process restart proof) is
+what proves the underlying lifecycle/supersession/persistence mechanics.
+This build's own `test_jarvis_memory.py` (16 assertions) proves only
+that *this wiring* calls those real functions correctly — including a
+real `ask_jarvis()` tool-dispatch-loop round trip against a mocked
+Anthropic client (same established convention as every other dispatch-
+loop test in this project), confirming a preference the mocked model
+asks to remember is actually, durably persisted, not just echoed back by
+the mock.
+
+## Codebase impact (OKF navigator)
+
+A fourth, independent tool — `check_module_impact` — wires
+`/builds/okf-navigator/`'s real trust-tier/staleness/link-resolution
+rules into Jarvis, over `okf_knowledge/`: an OKF-formatted knowledge
+bundle (13 concept files) describing **this build's own actual module
+dependency graph**. This is for a developer asking "what depends on
+`risk_manager.py`" about *this codebase*, never a trading question —
+the system prompt tells Claude not to mix the two, same separation
+already enforced between the symbol-trading/prop-firm/memory flows
+above.
+
+**Not fictional data.** Every concept file's links were written after
+directly grepping this repo's own real import statements (see
+`/notes/okf-rag-agentic-bundle-analysis.md` Addendum 2 for the full
+account) — e.g. `signal-generator.md` really does link to both
+`risk-manager.md` (which re-verifies the signal before sizing) and
+`jarvis-orchestrator.md` (the `check_signal` tool), because that's
+what the actual `import` lines in `risk_manager.py`/
+`jarvis_orchestrator.py` show. Every concept honestly reports the
+`machine-confirmed` trust tier, never `human-reviewed` — this
+session's own grep verified the graph; no human has reviewed it yet,
+and the system prompt tells Claude to say so plainly if asked.
+
+```python
+jarvis_okf.check_module_impact("risk_manager.py")
+# {"module": "risk-manager.md", "max_hops": 2, "report":
+#   "Impact report from 'risk-manager.md' (max 2 hop(s)):\n"
+#   "  [0] risk-manager.md -- type=Module trust=machine-confirmed lifecycle=fresh\n"
+#   "  [1] jarvis-orchestrator.md -- type=Module trust=machine-confirmed lifecycle=fresh (via risk-manager.md)"}
+```
+
+`okf_navigator.py` is copied in unmodified — same convention
+`memory_layer.py`/`persistence.py` already follow here. `jarvis_okf.py`
+resolves either a real filename (`"risk_manager.py"`) or the bundle's
+own concept-file name (`"risk-manager.md"`), and an unrecognized module
+returns a plain error dict naming all 13 known modules rather than
+raising a raw `KeyError`.
+
+**Proven**: `test_jarvis_okf.py` (19/19 assertions) — direct
+`check_module_impact()` calls reproducing the real import graph at
+different `max_hops` (including a genuinely 1-hop-vs-2-hop distinction:
+`persistence.py`'s own real consumer `jarvis_memory.py` is 1 hop,
+while `jarvis_orchestrator.py` is a real 2-hop consumer, only appearing
+once `max_hops` widens), dispatched-through-`_run_tool()` parity with a
+direct call, and the full `ask_jarvis()` mocked-Anthropic dispatch loop
+confirming a real `check_module_impact` result (not a stub) reaches the
+model. **One real test-assumption bug caught and fixed on the first
+run**: a first draft expected `memory_layer.py`'s consumer
+`jarvis_memory.py` to be 2 hops away, but the real, grepped import
+graph has `jarvis_memory.py` importing directly from *both*
+`memory_layer.py` and `persistence.py` — a genuine 1-hop relationship —
+so the test's wrong assumption was corrected to match the real graph,
+not the other way around.
+
+## Model-level fallback router
+
+`jarvis_model_router.py` wires `/builds/contextual-bandit-router/`'s
+real Thompson-sampling reliability scoring (`bandit_router.py`) and
+failure-classification dispatch table (`failure_classifier.py`) into
+`ask_jarvis()`'s single Anthropic API call. This is a FIFTH,
+independent layer — it governs *which model answers*, sitting under all
+four tool categories above, not a tool Claude calls itself. Both source
+files are copied in unmodified, same convention as every other
+cross-build interface here.
+
+**Why this isn't a literal port of freellmapi's own semantics.**
+`bandit_router.py`/`failure_classifier.py` were built for a router
+spreading requests across *many providers*, each with its *own
+multiple API keys*. This build has exactly one provider (Anthropic) and
+exactly one shared `ANTHROPIC_API_KEY` across every candidate model —
+which collapses some of the real table's distinctions, both stated
+plainly in `jarvis_model_router.py`'s own module docstring rather than
+silently assumed:
+
+- A failure whose real `skip_scope` is `KEY`, `PLATFORM`, or
+  `KEY_ALL_MODELS_ON_PLATFORM_AND_PLATFORM` (401 invalid key, 403
+  account suspended, 429 transient, 5xx/timeout/transport) is a failure
+  of the *one shared key or platform* — trying a different candidate
+  model wouldn't help, so this router re-raises immediately instead of
+  falling back, and doesn't penalize the attempted model's own
+  reliability score (it wasn't at fault).
+- Only `MODEL` and `MODEL_AND_KEY` scoped failures (403 model forbidden,
+  429 daily exhausted, context too large, response_format ignored) are
+  genuinely model-specific here, since Anthropic can restrict or retire
+  one model independently of the others under the same key — **only
+  those trigger a real fallback** to the next bandit-ranked candidate.
+- Anthropic's SDK gives no structural way to tell "daily quota
+  exhausted" from "transient rpm/tpm" apart from the real
+  `Retry-After` header's length — this build's own heuristic
+  (over 1 hour → daily-exhausted), not something sourced from either
+  repo.
+- Empty-completion tracking is adapted from per-*key* (the real table's
+  scope) to per-*model*, since every candidate shares the one key here
+  — a response truncated at `max_tokens` with no usable content is far
+  more plausibly the model's own behavior than the key's.
+- Ranking uses *only* the reliability axis (a Thompson-sampled Beta
+  posterior per model) — no fabricated throughput/TTFB/intelligence-
+  tier inputs, since no real telemetry for those axes exists for these
+  models in this build.
+
+**Default behavior is unchanged unless opted in.** With
+`JARVIS_MODEL_FALLBACKS` unset, the candidate list is exactly `[MODEL]`
+— the router always picks that one candidate and, on any classified
+failure, has nothing to fall back to, so it re-raises exactly as the
+unwrapped call already did. Set `JARVIS_MODEL_FALLBACKS` to a
+comma-separated list of additional model ids to get real fallback
+behavior. Reliability counts persist across separate process runs (a
+small JSON file next to `jarvis_model_router.py`) — but *only* when
+there are 2+ candidates to actually rank between; with the default
+single-candidate setup, persistence is skipped entirely rather than
+writing a file with no behavioral effect, which is exactly the setup
+every existing mocked-client test in this project already runs with
+(confirmed: running the pre-existing `test_jarvis_memory.py`/
+`test_jarvis_okf.py` suites leaves zero stray state file behind).
+Model-bench cooldowns and the empty-completion streak tracker stay
+in-memory, per-process — a real, stated limitation, not something
+carried across separate CLI invocations.
+
+**Proven**: `test_jarvis_model_router.py` (43/43 assertions) — every
+real Anthropic SDK exception type mapped through `classify_exception`
+(constructed as real `httpx2.Request`/`Response` objects, never a live
+call), the `Retry-After`-length heuristic, empty-completion detection,
+the KEY/PLATFORM-vs-MODEL/MODEL_AND_KEY fallback distinction proven
+both ways (a 429 transient tried on exactly one candidate and
+re-raised; a 403 forbidden genuinely falling back to a real second
+candidate that succeeds), a fully-benched pool still getting tried
+(demote, never fully exclude), state persistence skipped for a single
+candidate and real for two, and the full wiring exercised end-to-end
+through `ask_jarvis()`'s real dispatch loop with a mocked Anthropic
+client (same convention as every other dispatch-loop test here) —
+including the case where every candidate is exhausted, which returns a
+plain-English message rather than a raw propagated exception, per this
+project's non-coder communication rule.
+
+**One real bug found and fixed while writing those tests, not assumed
+working from the design**: the first draft of the success path
+unconditionally called `EmptyCompletionTracker.record(model_id, key,
+False)` right after recording an empty completion as `True` within its
+exempt streak — immediately resetting the very streak counter just
+incremented, so a model could *never* actually reach 3 consecutive
+empty completions regardless of how many it returned. Caught by a
+dedicated 3-in-a-row test failing on the real first run (the streak
+stayed at 0 after every call); fixed by returning immediately after
+accepting an exempt empty completion, without touching the streak
+tracker again. A second, separate issue surfaced in this round's own
+*tests*, not the module: with both candidates starting from an
+identical Beta(1,1) prior, Thompson-sampled ranking is genuinely random
+per call, so two early test drafts assumed a fixed candidate order and
+flaked roughly half the time — fixed by either forcing a deterministic
+rank order via a monkeypatch (for tests about streak/benching logic
+specifically) or asserting on *which* candidate was tried, not
+assuming a name (for the full `ask_jarvis()` wiring test), confirmed
+stable across 5 repeated real runs afterward.
+
+## Standing cross-surface coverage test
+
+`test_surface_coverage.py` + `coverage_map.py` (the latter copied in
+unmodified from `/builds/surface-coverage-guard/`, same convention as
+`memory_layer.py`/`persistence.py`/`okf_navigator.py` elsewhere in this
+build). That build extracted a generalized drift checker from
+`vincanger/linkly-api-mcp-cli`'s own test suite — a real source list of
+identifiers, a hand-maintained map to a target id or an explained
+exclusion, and bidirectional exhaustiveness assertions — and proved it
+once, by hand, against this project's own real, already-deliberate
+three-way asymmetry across `jarvis_orchestrator.py`'s 3 Claude
+prop_firm tools, `prop-firm-mcp-server`'s 5 MCP tools, and
+`run_strategy.py`'s 4 CLI action flags (`prop_firm_compare_sizes` is
+CLI-only by design; `prop_firm_refresh_compare_sizes` is app-only and
+has neither a Claude tool nor a CLI flag).
+
+This file turns that one-off proof into a standing regression test.
+Every real source list is read from the live artifact, not retyped:
+the Claude tools come from a real `import jarvis_orchestrator` and its
+actual `TOOLS` list; the MCP tools are grepped from `prop-firm-
+mcp-server/test_client.py`'s own real `names == {...}` assertion
+(the same "read the real source, never retype it" discipline that
+assertion's own author used on Linkly's `waspOperationNames()`); the
+CLI flags come from a real `run_strategy.py --help` subprocess call,
+since that script builds its `argparse` parser inline under
+`if __name__ == "__main__"` rather than in an importable function.
+A planted-drift check (a renamed tool with a stale map entry) proves
+the detector actually fires, not just that it stays quiet on data
+already correct. 7/7 checks pass on the real run — if a future round
+adds a Claude tool, an MCP tool, or a CLI flag without updating the
+hand-maintained map in this file, it will fail here before it ships.
+
+## Idempotent tool-call admission
+
+`jarvis_command_inbox.py` wires `/builds/command-inbox/`'s idempotent
+admission in front of `_run_tool()`'s own `if name == "...":` dispatch
+— the 2-3 weeks follow-up from `/notes/zcode-command-inbox-analysis.md`,
+applied to a genuinely different dispatch shape than
+`/builds/interface-lift-toolkit/`'s `ToolRegistry` (the first build this
+mechanism was wired into): there's no schema-derivation layer here to
+wrap, only the call site inside `ask_jarvis()`'s own loop.
+`command_inbox.py` is copied in unmodified.
+
+One `CommandInbox` per `ask_jarvis()` conversation (`new_conversation_
+inbox()`, constructed fresh at the top of each call) — never a module-
+level global shared across unrelated conversations, since two different
+users legitimately asking about the same symbol at the same moment must
+never be treated as duplicates of each other. Within one conversation,
+the model repeating an identical tool call (same name, same input)
+across tool-dispatch turns resolves to the cached result instead of
+re-running the tool — most consequential for this build's two write-
+side-effect tools, `remember_preference`/`supersede_preference`, each of
+which mints a brand-new random `memory_id` on every call: a retried
+call without admission would otherwise create a SECOND memory row for
+the same logical statement.
+
+**A real field-collision risk found by reading `jarvis_memory.
+remember_preference()` before writing any admission code, avoided by
+design rather than caught by a failing test afterward**: that tool's
+own return dict already carries a `"status"` key (the memory record's
+own live/superseded status). CommandInbox's own duplicate-ack
+convention tacks a `"status": "duplicate"` marker onto whatever ack it's
+given — merging a tool's real result directly into that ack would let
+the marker silently overwrite the real field on every retry. Avoided by
+always nesting the real result under a dedicated `"cached"` key instead
+of merging it into the ack at all, so CommandInbox's own bookkeeping can
+never collide with any key any `_run_tool` branch returns, now or
+later.
+
+**Proven**: `test_jarvis_command_inbox.py` (11/11 assertions) — a
+retried `remember_preference` call reuses the exact same `memory_id`
+with its real `"status"` field confirmed untouched; a DIFFERENT
+conversation's identical request is deliberately NOT deduped against
+the first (proving the scoping is real, not a global cache); a retried
+read-only tool (`check_module_impact`) returns an identical cached
+result harmlessly; and the full mocked-Anthropic dispatch loop, with
+the model calling `remember_preference` twice with identical input
+across two separate turns of one conversation, produces exactly one
+real memory record. Zero regression across all four pre-existing test
+files (96/96 total across the whole build, up from 85). No bug found in
+this round's wiring — the one real risk here was caught by reading the
+code first.
 
 ## What's deliberately out of scope, and why
 
@@ -278,6 +574,32 @@ Proven in this build environment, without live EODHD/FMP/Anthropic keys
   `CONTRACTS:AVG_PNL:PNL_STD` format rather than a raw parse exception.
 - `data_pipeline.fetch_eod()` fails fast and locally on a missing/
   placeholder API key, before any request goes out.
+- The three session-memory tools (`remember_preference`,
+  `recall_preferences`, `supersede_preference`) proven directly via
+  `_run_tool()` against a real, isolated `SQLiteMemoryStore` (16/16
+  assertions in `test_jarvis_memory.py`): a stored preference round-
+  trips exactly, a second preference gets a genuinely new `memory_id`,
+  recall ranks the higher-importance preference first (real
+  `score_candidates()` logic, not insertion order), supersede correctly
+  removes the old preference from recall and persists the new one, and
+  superseding a `memory_id` never actually seen from `recall_preferences`
+  raises `KeyError` rather than silently creating a dangling link —
+  then proven again through the full `ask_jarvis()` tool-dispatch loop
+  with a mocked Anthropic client, confirming a preference the mocked
+  model asks to remember is actually, durably persisted via the real
+  store, not just echoed back by the mock.
+- The fourth tool, `check_module_impact` (19/19 assertions in
+  `test_jarvis_okf.py`), proven directly against the real
+  `okf_knowledge/` bundle: a real `.py` filename and the bundle's own
+  concept-file name both resolve correctly, the real 1-hop-vs-2-hop
+  distinction in this codebase's own import graph holds exactly
+  (`persistence.py`'s real consumer `jarvis_memory.py` is 1 hop,
+  `jarvis_orchestrator.py` a real 2 hops, only surfacing once `max_hops`
+  widens), an unrecognized module returns a plain error naming all 13
+  known modules rather than raising, and every concept honestly reports
+  `machine-confirmed` trust (never `human-reviewed`) — then proven
+  again through the full `ask_jarvis()` tool-dispatch loop with a mocked
+  Anthropic client.
 
 **Not yet run against live EODHD/FMP/Anthropic APIs from this
 environment** — that needs a real API key and a network path this sandbox

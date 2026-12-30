@@ -1,0 +1,129 @@
+Build Your Own AI Architecture From Scratch
+Complete Open Source AI Stack
+https://blog.vijayasekhardeepak.com/build-your-own-ai-architecture-from-scratch-dba293a201d8
+
+The first time you build an AI application, the architecture looks deceptively simple.
+You connect an LLM to an API, write a prompt, pass the user's question, and display the response. It works beautifully for a demo.
+Then you try building something more useful.
+You want the AI to remember previous conversations, search internal documents, browse websites, execute multi-step tasks, recover from failures, and explain why it produced a particular answer.
+Suddenly, a single LLM API call isn't enough.
+You need an architecture.
+The good news is that developers can build a capable AI stack using open-source models and self-hostable infrastructure. You don't need to depend entirely on proprietary AI platforms to get started.
+In this article, we'll explore a practical open-source AI stack, covering the model, agent orchestration, retrieval, memory, web data extraction, and observability.
+The goal is to give developers a starting architecture they can understand, customize, and eventually run in their own infrastructure.
+
+1. Understanding the complete open-source AI stack
+Before selecting tools, understand the responsibilities of an AI application.
+Imagine building an AI research assistant. A user asks:
+"Research the latest developments in React Server Components and prepare a technical summary."
+Your application needs to:
+1. Understand the request and decide what actions to perform.
+2. Search the web for relevant information.
+3. Retrieve useful information from previously indexed sources.
+4. Remember relevant user preferences.
+5. Generate a response using an LLM.
+6. Record execution details so developers can investigate failures.
+Each responsibility belongs to a different architectural layer.
+Here is the stack I recommend:
+These tools address different problems. Together, they provide a foundation for building an AI application without tying the entire architecture to one proprietary platform.
+
+2. Choose an open-weight AI model from Hugging Face
+Everything starts with the model.
+For an open-source AI architecture, I recommend starting with a small instruct model available through Hugging Face.
+Hugging Face is a model hub where developers can discover, download, evaluate, and share machine learning models.
+For an AI agent, look for an instruct-tuned model because it is designed to follow instructions and respond to conversational inputs.
+When selecting a model, consider:
+* Model size and available GPU memory.
+* Quality of instruction following.
+* Tool-calling capabilities.
+* Context window.
+* License and commercial usage restrictions.
+You don't need to start with a massive model. A smaller model is often easier to experiment with and deploy locally.
+One important distinction: Hugging Face provides access to models, weights, and related tooling. You still need an inference runtime or provider to execute the model.
+For local experimentation, Ollama is a convenient option.
+
+3. Workflow orchestration: LangGraph
+An AI agent needs a way to decide what happens next.
+Consider the research assistant example. It might need to search the web, retrieve relevant documents, evaluate the results, and generate a final response.
+You need explicit control over that execution flow.
+This is where LangGraph fits.
+LangGraph is an open-source orchestration framework and runtime for building stateful, long-running AI agents.
+It allows developers to define workflows using:
+* Nodes: Individual operations such as calling an LLM, searching a database, or executing a tool.
+* Edges: Connections that determine where execution moves next.
+* State: Shared information maintained throughout the workflow.
+LangGraph also supports checkpointing, streaming, interruption, and human-in-the-loop workflows.
+An interesting capability is its persistence model. Checkpointers preserve thread-level execution state, while stores can hold information across threads. This is useful when agents need to resume interrupted work or retain context between interactions.
+When should you use LangGraph?
+Use it when you need predictable control over complex agent workflows, conditional execution, retries, or human approval before an action.
+
+4. Retrieval layer: Qdrant
+An LLM cannot automatically search your private knowledge base.
+Suppose your application contains thousands of technical documents, internal engineering guides, and API references. You need a retrieval system that can find relevant information based on a user's question.
+This is where vector databases come in.
+Qdrant is an open-source vector search engine designed for AI applications.
+Here's how the retrieval process works:
+1. Convert documents into numerical representations called embeddings.
+2. Store those embeddings in a Qdrant collection.
+3. Convert the user's question into an embedding.
+4. Search for semantically similar content.
+5. Return relevant documents to the LLM as context.
+Qdrant also supports metadata filtering and hybrid search, combining semantic similarity with keyword-based retrieval.
+That matters when searching technical documentation where exact identifiers, function names, and configuration keys are important.
+When should you use Qdrant?
+Use it when building RAG applications, semantic search systems, knowledge assistants, or agents that need access to large collections of information.
+
+5. Long-term memory: Mem0
+Memory is one of the most interesting parts of an AI agent.
+Imagine interacting with an AI coding assistant today. You tell it that your project uses React, Node.js, and PostgreSQL.
+Tomorrow, you return and ask: "Suggest an architecture for my next feature."
+You don't want to repeat your entire technology stack.
+You want the agent to remember relevant information from previous interactions.
+That's the problem Mem0 addresses.
+Mem0 provides a memory layer for AI applications. It helps extract, store, update, and retrieve information from conversations so agents can use relevant facts in future interactions.
+The next time the user asks a technical question, the application can retrieve relevant memories and include them in the model's context.
+Mem0's open-source implementation can be self-hosted, giving developers control over their memory infrastructure.
+One architectural distinction is worth understanding:
+* Conversation history stores what happened in a conversation.
+* Long-term memory stores selected information that may be useful across conversations.
+* Vector retrieval finds relevant information from a larger knowledge collection.
+These responsibilities can overlap, but they solve different problems.
+When should you use Mem0?
+Use it for personalized assistants, conversational applications, and agents that need persistent user context.
+
+6. Web data extraction: Firecrawl
+AI applications frequently need information that isn't available in their internal knowledge base.
+Your agent needs to access external websites, extract their content, and convert it into a format the LLM can process.
+Firecrawl is a web data extraction tool that can scrape websites and convert their content into LLM-friendly formats, including Markdown.
+It provides several useful capabilities:
+* Scrape: Extract content from individual web pages.
+* Crawl: Discover and process multiple pages from a website.
+* Search: Find relevant web pages.
+* Extract: Retrieve structured information using defined schemas.
+Firecrawl also has an open-source codebase. However, check the licensing and deployment requirements of the specific components you use.
+When should you use Firecrawl?
+Use it for research agents, competitive analysis tools, documentation assistants, and applications that need external website content.
+
+7. Observability and evaluation: Braintrust
+There is a problem many developers discover after deploying their first AI agent.
+The application works, but when something goes wrong, debugging becomes difficult.
+Looking only at the final response won't tell you.
+This is why observability matters.
+Braintrust provides observability and evaluation capabilities for AI applications.
+It helps developers inspect execution traces, monitor model calls, evaluate outputs, and investigate application failures.
+One distinction: Braintrust is a managed observability platform, not a fully self-hosted open-source replacement for every component in this stack. If strict self-hosting is a requirement, evaluate its deployment and data-handling options before adopting it.
+When should you use Braintrust?
+Use it when developing agents that need systematic testing, debugging, and ongoing quality evaluation.
+
+8. Additional tools worth knowing
+LlamaIndex: For document-centric AI applications.
+Ollama: For running models locally.
+Hermes Agent: Understand how agent harnesses work. Hermes Agent is worth studying if you want to understand how a complete agent harness is organized.
+
+9. Putting everything together: Recommended architecture
+Notice that these tools don't all need to run inside one process. You can deploy them independently and connect them through APIs and SDKs.
+For a genuinely self-hosted deployment, use an open-source observability alternative if your requirements exclude managed services. Braintrust can remain an optional managed component.
+
+Final thoughts
+Open-source AI development gives developers considerable control over how their applications are built and deployed.
+My recommendation is to start with Hugging Face, Ollama, LangGraph, and Qdrant. Once the basic application works, introduce Mem0, Firecrawl, and observability.

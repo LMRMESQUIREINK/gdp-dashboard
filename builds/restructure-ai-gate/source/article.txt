@@ -1,0 +1,28 @@
+What One AI System That Runs a Whole Business Actually Does
+
+Over 200 hours went into building an AI system that runs an entire business. It runs the marketing, the sales, the finance, and the rest of the operation.
+
+Over 200 hours went into building an AI system that runs an entire business. It runs the marketing, the sales, the finance, and the rest of the operation. And the owner never gets cut out of the loop. Every big move still needs their sign-off. Forty-one agents, nine departments, two models doing different jobs: Claude does the thinking, Jev makes the quick calls. Here is how it works, written for two audiences at once: the owner who wants to know what it does, and the engineering team that needs to know how it's built.
+Module 1: Marketing
+
+Claude runs the marketing the way a growth team runs a launch: which ads bring in leads, and what people search right before they buy. Jev scores every ad on real leads, not likes, so the budget follows what works.
+
+How it's built: Claude handles the reasoning (angles, briefs, what to say) and Jev handles the typed judgment (is this ad producing real leads, yes or no). Spend is reallocated against lead quality, not engagement, so the money moves toward what actually converts instead of what looks busy.
+Module 2: Sales
+
+A lead messages at 11pm. Most businesses reply the next morning, and by then that lead already hired someone else. This system replies in under a minute, and Jev tells the owner who's actually ready to buy. It answers missed calls, books the meeting, and Claude turns the call into a proposal. Then it follows up until that lead says yes or no.
+
+How it's built: inbound from every channel hits a sub-minute response, Jev scores readiness to buy, booking is automated, and Claude drafts the proposal from the call. The follow-up sequence runs until the lead resolves either way, so nothing goes cold in an inbox. Speed to first reply is the single biggest lever in local sales, and this module owns it.
+Module 3: Finance
+
+Every morning, the owner gets one page. Not a dashboard, one page. Jev flags what's losing money, and Claude tells them why. This ad is losing forty dollars a day. Three invoices are overdue, and the reminders already went out. It finds the money already being lost before it hunts for new money.
+
+How it's built: Jev flags the anomalies (an ad bleeding spend, an overdue invoice) and Claude explains the cause and the fix in plain language. Dunning reminders fire on their own. The output is one page a day, not a wall of charts, because the point is a decision, not a data dump.
+The layer that runs it all
+
+Running the whole thing is Claude Code, the chief of staff that never needs a day off. Claude does the thinking. Jev makes the quick calls. Forty-one agents, nine departments, and if anything breaks, the owner hears about it first.
+
+How it's built: the orchestration layer keeps every agent in sync over a shared data layer, routes work across the nine departments, and escalates before the owner would ever find a problem on their own. It runs the business. It never overrides the person running it.
+Why this matters
+
+AI does the work. The owner makes the decisions. Every big move still needs a sign-off. That is the real shift, and it's an architecture decision, not a pile of apps: split the reasoning from the quick judgment, unify every number in one place, and gate every important move behind a human. Get that boundary right, and one person runs the output of a full company, with a system that surfaces problems before they cost money and a human on every call that matters.

@@ -1,0 +1,7 @@
+id,rule,decision,source,owner,on_breach,message,status
+RULE-01,The policy must be in force on the service date.,D-01,Claims Policy 4.2,Head of Underwriting,Block,The policy was not in force on the service date.,Agreed
+RULE-02,The procedure must be covered by the plan version in effect on the service date.,D-01,Claims Policy 5.3,Head of Claims Operations,Block,The procedure is not covered by the plan in effect on the service date.,Agreed: needs plan-version data (Part 4)
+RULE-03,A claim above the auto-approve limit must be reviewed by a person.,D-01,Claims Policy 7.1,Chief Risk Officer,Escalate,The amount is above the auto-approve limit of 1000.,Agreed
+RULE-04,The provider must not be suspended on the service date.,D-01,Provider Policy 2.4,(not yet named),Block,The provider was suspended on the service date.,Open: no owner for provider data yet
+RULE-05,Every required document must have arrived before a claim is approved.,D-01,Claims Policy 3.1,Head of Claims Operations,Block,Required documents are still outstanding.,Agreed: added in G
+RULE-06,"A claim must not duplicate a paid claim for the same policy, service date and amount.",D-01,Claims Policy 6.2,Head of Claims Operations,Escalate,This claim may duplicate a claim that has already been paid.,Agreed

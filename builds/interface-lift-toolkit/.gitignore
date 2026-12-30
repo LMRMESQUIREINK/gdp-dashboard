@@ -1,0 +1,3 @@
+# test_toolkit.py's run_chain demo writes a real file here as proof
+# the outward-effect tool actually ran -- test-run output, not source.
+outbox/

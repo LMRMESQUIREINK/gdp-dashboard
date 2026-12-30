@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Decision Toolkit</title>
+<meta name="description" content="A weighted model scorecard and a cost-per-successful-outcome calculator, built from a RUTHLESS GATE audit's credited findings.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231D2024%22/><circle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%234FA3E0%22/></svg>">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Model Decision Toolkit</h1>
+    <p class="sub">Two mechanisms credited in a RUTHLESS GATE audit of
+      <em>The AI Models Handbook for Developers</em> (2026 Edition),
+      made real and computable — see
+      <a href="../ai-models-handbook-gate/index.html">the gate page</a>.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="scorecard">Model Scorecard</button>
+    <button class="tab-btn" data-tab="cost">Cost Per Success</button>
+  </div>
+
+  <section id="panel-scorecard" class="panel active">
+    <div class="card">
+      <h2>1. Set the criteria weights</h2>
+      <p class="hint">Defaults to the Handbook's own stated framework
+        (Task quality 30% / Reliability 20% / Cost 15% / Latency 10% /
+        Tool-agent capability 10% / Privacy-deployment 10% / Ecosystem fit
+        5% — a real framework credited in the gate for summing to exactly
+        100). Edit any weight for your own product; the tool will not
+        compute a ranking until the weights sum back to exactly 100.</p>
+      <div id="weights-form"></div>
+      <div id="weight-sum" class="weight-sum"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Score each candidate (0–10 per criterion)</h2>
+      <div id="candidates-form"></div>
+      <button class="add" id="add-candidate">+ Add candidate</button>
+    </div>
+
+    <button class="compute" id="compute-scorecard">Rank candidates</button>
+    <div id="scorecard-results"></div>
+    <div id="scorecard-error" class="error-box"></div>
+  </section>
+
+  <section id="panel-cost" class="panel">
+    <div class="card">
+      <h2>Cost per successful outcome</h2>
+      <p class="hint">The Handbook's own repeated teaching device —
+        "the cheaper option might actually cost more once you account for
+        failures" — recomputed properly: enter a price-per-task and a
+        success rate for two candidates. The gate found the Handbook's own
+        four worked examples never carry this arithmetic through; this
+        tool does.</p>
+      <div id="cost-form"></div>
+    </div>
+    <button class="compute" id="compute-cost">Compute</button>
+    <div id="cost-results"></div>
+    <div id="breakeven-results"></div>
+    <div id="cost-error" class="error-box"></div>
+  </section>
+
+  <footer>
+    Zero-dependency, local-only — no account, no API key, no network call.
+    Built from <code>assets/logic.js</code>, the same pure module
+    <code>test_pure.js</code> tests directly.
+  </footer>
+</div>
+
+<script src="assets/logic.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

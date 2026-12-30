@@ -1,0 +1,44 @@
+@prefix kc:   <https://example.org/kestrel#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# R - Represent the meaning.
+# Every definition comes from the business glossary, not from the database.
+
+kc:Member a owl:Class ;
+    rdfs:label "Member" ;
+    rdfs:comment "A person covered by a Kestrel Mutual policy." .
+
+kc:Policy a owl:Class ;
+    rdfs:label "Policy" ;
+    rdfs:comment "A contract that covers a member between a start date and an end date." .
+
+kc:Claim a owl:Class ;
+    rdfs:label "Claim" ;
+    rdfs:comment "A request to pay for a service provided to a member under a policy." .
+
+kc:holder a owl:ObjectProperty ;
+    rdfs:domain kc:Policy ; rdfs:range kc:Member ;
+    rdfs:label "holder" .
+
+kc:underPolicy a owl:ObjectProperty ;
+    rdfs:domain kc:Claim ; rdfs:range kc:Policy ;
+    rdfs:label "under policy" .
+
+kc:startDate a owl:DatatypeProperty ;
+    rdfs:domain kc:Policy ; rdfs:range xsd:date ;
+    rdfs:label "start date" .
+
+kc:endDate a owl:DatatypeProperty ;
+    rdfs:domain kc:Policy ; rdfs:range xsd:date ;
+    rdfs:label "end date" .
+
+kc:serviceDate a owl:DatatypeProperty ;
+    rdfs:domain kc:Claim ; rdfs:range xsd:date ;
+    rdfs:label "service date" ;
+    rdfs:comment "The date the service was provided, not the date the claim was received." .
+
+kc:amount a owl:DatatypeProperty ;
+    rdfs:domain kc:Claim ; rdfs:range xsd:decimal ;
+    rdfs:label "amount" .
